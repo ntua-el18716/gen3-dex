@@ -1,0 +1,244 @@
+import Database from "better-sqlite3";
+import { and, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+
+import { formatFatherLearn, sharesEggGroup, SMEARGLE_ID } from "@/lib/breeding";
+
+import { getEggMoveBreeding } from "./breeding-queries";
+import * as schema from "./schema";
+
+const DB_PATH = path.resolve("assets/db/gen3.db");
+
+describe.skipIf(!existsSync(DB_PATH))("breeding-queries", () => {
+  const sqlite = new Database(DB_PATH, { readonly: true });
+  const db = drizzle(sqlite, { schema });
+  afterAll(() => sqlite.close());
+
+  const moveIdByName = (name: string) => {
+    const row = db
+      .select({ id: schema.move.id })
+      .from(schema.move)
+      .where(eq(schema.move.name, name))
+      .get();
+    if (!row) throw new Error(`Unknown move ${name}`);
+    return row.id;
+  };
+
+  it("finds direct fathers for Charmander + Dragon Dance and collapses evolution lines", () => {
+    const plan = getEggMoveBreeding(
+      db,
+      4,
+      moveIdByName("Dragon Dance"),
+      "emerald",
+    )!;
+    expect(plan).not.toBeNull();
+    expect(plan.impossible).toBe(false);
+    expect(plan.mother.eggSpecies.name).toBe("Charmander");
+    const names = plan.directFathers.map((f) => f.species.name);
+    expect(names).toContain("Horsea");
+    expect(names).toContain("Altaria");
+    expect(names).toContain("Gyarados");
+    // Seadra and Kingdra are collapsed into Horsea.
+    expect(names).not.toContain("Seadra");
+    expect(names).not.toContain("Kingdra");
+    const horsea = plan.directFathers.find((f) => f.species.name === "Horsea")!;
+    expect(formatFatherLearn(horsea.learn)).toBe("Lv 50");
+  });
+
+  it("resolves evolved Pokémon to their egg species (Charizard -> Charmander)", () => {
+    const plan = getEggMoveBreeding(
+      db,
+      6,
+      moveIdByName("Dragon Dance"),
+      "emerald",
+    )!;
+    expect(plan.target.name).toBe("Charizard");
+    expect(plan.mother.eggSpecies.name).toBe("Charmander");
+    expect(plan.mother.mothers.map((m) => m.name)).toEqual([
+      "Charmander",
+      "Charmeleon",
+      "Charizard",
+    ]);
+  });
+
+  it("distinguishes Azurill (Sea Incense) vs Marill (no Sea Incense) egg moves on Azumarill", () => {
+    const encore = getEggMoveBreeding(
+      db,
+      184,
+      moveIdByName("Encore"),
+      "emerald",
+    )!;
+    expect(encore.mother.eggSpecies.name).toBe("Azurill");
+    expect(encore.mother.incense).toBe("Sea Incense");
+    expect(encore.mother.mothers.map((m) => m.name)).toEqual([
+      "Marill",
+      "Azumarill",
+    ]);
+
+    const bellyDrum = getEggMoveBreeding(
+      db,
+      184,
+      moveIdByName("Belly Drum"),
+      "emerald",
+    )!;
+    expect(bellyDrum.mother.eggSpecies.name).toBe("Marill");
+    expect(bellyDrum.mother.incense).toBeNull();
+    expect(bellyDrum.mother.note).toContain("without Sea Incense");
+  });
+
+  it("handles special gender-split mothers (Nidoran♂ from Nidoran♀, Volbeat from Illumise)", () => {
+    const nido = getEggMoveBreeding(
+      db,
+      32,
+      moveIdByName("Amnesia"),
+      "emerald",
+    )!;
+    expect(nido.mother.mothers.map((m) => m.name)).toEqual(["Nidoran♀"]);
+    expect(nido.directFathers.length).toBeGreaterThan(0);
+
+    const volbeat = getEggMoveBreeding(
+      db,
+      313,
+      moveIdByName("Baton Pass"),
+      "emerald",
+    )!;
+    expect(volbeat.mother.mothers.map((m) => m.name)).toEqual(["Illumise"]);
+    expect(volbeat.directFathers.map((f) => f.species.name)).toContain(
+      "Ninjask",
+    );
+  });
+
+  it("handles Tyrogue's all-male Ditto breeding and flags Helping Hand as impossible", () => {
+    const rapidSpin = getEggMoveBreeding(
+      db,
+      236,
+      moveIdByName("Rapid Spin"),
+      "emerald",
+    )!;
+    expect(rapidSpin.mother.dittoOnly).toBe(true);
+    expect(rapidSpin.directFathers.map((f) => f.species.name)).toEqual([
+      "Hitmontop",
+    ]);
+    expect(rapidSpin.impossible).toBe(false);
+
+    const helpingHand = getEggMoveBreeding(
+      db,
+      236,
+      moveIdByName("Helping Hand"),
+      "emerald",
+    )!;
+    expect(helpingHand.impossible).toBe(true);
+    expect(helpingHand.otherGames).toEqual([]);
+  });
+
+  it("finds multi-step non-Smeargle chains (e.g. Exeggcute + AncientPower, Smoochum + Wish)", () => {
+    const ancientPower = getEggMoveBreeding(
+      db,
+      102,
+      moveIdByName("AncientPower"),
+      "emerald",
+    )!;
+    expect(ancientPower.directFathers).toEqual([]);
+    expect(ancientPower.chains.length).toBeGreaterThan(0);
+    expect(ancientPower.chains[0]!.steps).toHaveLength(3);
+    expect(ancientPower.chains[0]!.usesSmeargle).toBe(false);
+
+    const smoochumWish = getEggMoveBreeding(
+      db,
+      238,
+      moveIdByName("Wish"),
+      "emerald",
+    )!;
+    expect(smoochumWish.mother.mothers.map((m) => m.name)).toEqual(["Jynx"]);
+    expect(smoochumWish.chains.length).toBeGreaterThan(0);
+    expect(smoochumWish.chains[0]!.steps).toHaveLength(3);
+  });
+
+  it("handles Smeargle-only direct moves without redundant chains, and Smeargle chains when required", () => {
+    const meditate = getEggMoveBreeding(
+      db,
+      56,
+      moveIdByName("Meditate"),
+      "emerald",
+    )!;
+    expect(meditate.directFathers).toEqual([]);
+    expect(meditate.smeargleFather?.species.id).toBe(SMEARGLE_ID);
+    expect(meditate.chains).toEqual([]);
+    expect(meditate.impossible).toBe(false);
+
+    const icicleSpear = getEggMoveBreeding(
+      db,
+      90,
+      moveIdByName("Icicle Spear"),
+      "emerald",
+    )!;
+    expect(icicleSpear.directFathers).toEqual([]);
+    expect(icicleSpear.smeargleFather).toBeNull();
+    expect(icicleSpear.chains.length).toBeGreaterThan(0);
+    expect(icicleSpear.chains[0]!.usesSmeargle).toBe(true);
+    expect(icicleSpear.chains[0]!.steps[0]!.father.id).toBe(SMEARGLE_ID);
+  });
+
+  it("reports cross-game availability for Ruby Move Tutor egg moves", () => {
+    const ruby = getEggMoveBreeding(
+      db,
+      69,
+      moveIdByName("Swords Dance"),
+      "ruby",
+    )!;
+    expect(ruby.impossible).toBe(true);
+    expect(ruby.otherGames).toEqual(["emerald", "firered", "leafgreen"]);
+
+    const emerald = getEggMoveBreeding(
+      db,
+      69,
+      moveIdByName("Swords Dance"),
+      "emerald",
+    )!;
+    expect(emerald.impossible).toBe(false);
+    expect(emerald.directFathers.length).toBeGreaterThan(0);
+  });
+
+  it("returns null when a move is not an egg move of that line", () => {
+    expect(
+      getEggMoveBreeding(db, 25, moveIdByName("Thunderbolt"), "emerald"),
+    ).toBeNull();
+  });
+
+  it(
+    "produces valid compatible steps for every single egg move in Emerald",
+    { timeout: 15000 },
+    () => {
+      const rows = db
+        .select({
+          pokemonId: schema.learnset.pokemonId,
+          moveId: schema.learnset.moveId,
+        })
+        .from(schema.learnset)
+        .where(
+          and(
+            eq(schema.learnset.method, "egg"),
+            eq(schema.learnset.game, "emerald"),
+          ),
+        )
+        .all();
+
+      for (const r of rows) {
+        const plan = getEggMoveBreeding(db, r.pokemonId, r.moveId, "emerald")!;
+        expect(plan).not.toBeNull();
+        for (const chain of plan.chains) {
+          for (const step of chain.steps) {
+            expect(sharesEggGroup(step.father, step.mother)).toBe(true);
+          }
+          expect(chain.steps.at(-1)!.hatches.id).toBe(
+            plan.mother.eggSpecies.id,
+          );
+        }
+      }
+      expect(rows.length).toBeGreaterThan(900);
+    },
+  );
+});

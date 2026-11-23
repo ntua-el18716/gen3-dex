@@ -1,12 +1,16 @@
 import { Link } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { CategoryIcon } from "@/components/category-icon";
+import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
-import { Card, Label, Segmented, TABULAR, Tag } from "@/components/ui";
+import { Card, Chevron, Label, Segmented, TABULAR, Tag } from "@/components/ui";
+import { useDb } from "@/db";
+import { getEggMoveBreeding } from "@/db/breeding-queries";
 import type { LearnsetMove, LearnsetSection } from "@/db/queries";
 import type { Game, LearnMethod } from "@/db/schema";
+import { formatFatherLearn } from "@/lib/breeding";
 import { damageClass } from "@/lib/damage-class";
 import { GAME_INFO } from "@/lib/games";
 
@@ -19,9 +23,11 @@ const METHOD_LABELS: Record<LearnMethod, string> = {
 
 /** The Moves tab: one learn method at a time, one line per move. */
 export function MovesPage({
+  pokemonId,
   sections,
   game,
 }: {
+  pokemonId: number;
   sections: LearnsetSection[];
   game: Game;
 }) {
@@ -68,6 +74,8 @@ export function MovesPage({
           {section.data.map((move, i) => (
             <MoveRow
               key={`${move.moveId}-${move.level}`}
+              pokemonId={pokemonId}
+              game={game}
               move={move}
               showLabel={label !== ""}
               first={i === 0}
@@ -79,12 +87,16 @@ export function MovesPage({
   );
 }
 
-/** One move; tapping it shows its description, PP and whether it makes contact. */
+/** One move; tapping it shows its description, PP and (for egg moves) how to breed it. */
 function MoveRow({
+  pokemonId,
+  game,
   move,
   showLabel,
   first,
 }: {
+  pokemonId: number;
+  game: Game;
   move: LearnsetMove;
   showLabel: boolean;
   first: boolean;
@@ -138,12 +150,19 @@ function MoveRow({
       </View>
       {open && (
         <View
-          className="gap-2 pb-0.5 pt-2"
+          className="gap-2.5 pb-0.5 pt-2"
           style={showLabel ? { paddingLeft: 44 } : null}
         >
           <Text className="text-callout text-ink-muted">
             {move.description}
           </Text>
+          {move.method === "egg" && (
+            <EggMoveHint
+              pokemonId={pokemonId}
+              moveId={move.moveId}
+              game={game}
+            />
+          )}
           <View className="flex-row items-center gap-1.5">
             <Tag>{`PP ${move.pp}`}</Tag>
             <Tag>{cls[0]!.toUpperCase() + cls.slice(1)}</Tag>
@@ -159,5 +178,108 @@ function MoveRow({
         </View>
       )}
     </Pressable>
+  );
+}
+
+/**
+ * Inline breeding summary inside an expanded egg move row; tapping opens the
+ * full breeding guide (/breed) with all fathers, chains and game switching.
+ */
+function EggMoveHint({
+  pokemonId,
+  moveId,
+  game,
+}: {
+  pokemonId: number;
+  moveId: number;
+  game: Game;
+}) {
+  const db = useDb();
+  const plan = useMemo(
+    () => getEggMoveBreeding(db, pokemonId, moveId, game),
+    [db, pokemonId, moveId, game],
+  );
+  if (!plan) return null;
+
+  const gameName = GAME_INFO[game].name;
+  const { directFathers, smeargleFather, chains, mother } = plan;
+
+  let summary: string;
+  let spriteIds: number[] = [];
+
+  if (directFathers.length > 0) {
+    const shown = directFathers.slice(0, 3);
+    spriteIds = shown.map((f) => f.species.id);
+    const list = shown
+      .map((f) => `${f.species.name} (${formatFatherLearn(f.learn)})`)
+      .join(", ");
+    const extra =
+      directFathers.length > shown.length
+        ? ` +${directFathers.length - shown.length} more`
+        : "";
+    summary = mother.dittoOnly
+      ? `Breed ♂ ${list}${extra} with Ditto`
+      : `♂ ${list}${extra}`;
+  } else if (chains.length > 0) {
+    const best = chains[0]!;
+    spriteIds = [
+      ...best.steps.map((s) => s.father.id),
+      best.steps.at(-1)!.hatches.id,
+    ];
+    const path = [
+      ...best.steps.map((s) => `♂ ${s.father.name}`),
+      best.steps.at(-1)!.hatches.name,
+    ].join(" → ");
+    summary = `Chain: ${path}`;
+  } else if (smeargleFather) {
+    spriteIds = [smeargleFather.species.id];
+    summary = "♂ Smeargle (Sketch in battle)";
+  } else if (plan.otherGames.length > 0) {
+    summary = `Can't be bred in ${gameName} (available in ${plan.otherGames
+      .map((g) => GAME_INFO[g].name)
+      .join(", ")})`;
+  } else {
+    summary = `Can't be bred in ${gameName}`;
+  }
+
+  return (
+    <Link
+      href={{
+        pathname: "/breed",
+        params: { pokemon: pokemonId, move: moveId },
+      }}
+      asChild
+    >
+      <Pressable className="gap-1.5 rounded-tile bg-sunken px-3 py-2.5 active:opacity-70">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className="text-caption font-semibold text-ink">
+            How to breed
+            {mother.incense ? ` · Hold ${mother.incense}` : ""}
+          </Text>
+          <View className="flex-row items-center gap-0.5">
+            <Text className="text-caption font-semibold text-accent">
+              Full guide
+            </Text>
+            <Chevron />
+          </View>
+        </View>
+        {spriteIds.length > 0 && (
+          <View className="flex-row items-center gap-1">
+            {spriteIds.map((id, idx) => (
+              <View
+                key={`${id}-${idx}`}
+                className="flex-row items-center gap-1"
+              >
+                {chains.length > 0 && directFathers.length === 0 && idx > 0 && (
+                  <Text className="text-caption text-ink-subtle">→</Text>
+                )}
+                <Sprite id={id} size={32} />
+              </View>
+            ))}
+          </View>
+        )}
+        <Text className="text-caption text-ink-muted">{summary}</Text>
+      </Pressable>
+    </Link>
   );
 }

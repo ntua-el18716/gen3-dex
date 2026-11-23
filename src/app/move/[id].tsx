@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 
 import { CategoryIcon } from "@/components/category-icon";
 import { GamePicker } from "@/components/game-picker";
@@ -127,6 +127,22 @@ export default function MoveScreen() {
               >
                 {l.level === 0 ? "Evolve" : `Lv ${l.level}`}
               </Text>
+            ) : section?.method === "egg" ? (
+              <Pressable
+                onPress={(e) => {
+                  e.stopPropagation();
+                  router.push({
+                    pathname: "/breed",
+                    params: { pokemon: l.pokemonId, move: detail.id },
+                  });
+                }}
+                hitSlop={6}
+                className="rounded-tile bg-sunken px-2.5 py-1 active:opacity-60"
+              >
+                <Text className="text-caption font-semibold text-accent">
+                  How to breed
+                </Text>
+              </Pressable>
             ) : null
           }
         />

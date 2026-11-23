@@ -90,7 +90,13 @@ export default function PokemonScreen() {
           },
           {
             key: "moves",
-            content: <MovesPage sections={learnset} game={game} />,
+            content: (
+              <MovesPage
+                pokemonId={pokemon.id}
+                sections={learnset}
+                game={game}
+              />
+            ),
           },
           {
             key: "evolution",
