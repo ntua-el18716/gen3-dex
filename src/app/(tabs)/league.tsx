@@ -146,6 +146,20 @@ function PlacesLink() {
         title="Wild Pokémon by place"
         subtitle="Routes, caves and towns, with levels and rates"
       />
+      <Divider className="ml-[68px]" />
+      <LinkRow
+        href="/ev-spots"
+        icon={{ ios: "bolt.fill", android: "bolt", web: "bolt" }}
+        title="EV training spots"
+        subtitle="Best routes and water spots per stat"
+      />
+      <Divider className="ml-[68px]" />
+      <LinkRow
+        href="/iv-calc"
+        icon={{ ios: "slider.horizontal.3", android: "tune", web: "tune" }}
+        title="IV & Hidden Power"
+        subtitle="Narrow IV ranges across levels and check Hidden Power"
+      />
     </View>
   );
 }
@@ -156,7 +170,7 @@ function LinkRow({
   title,
   subtitle,
 }: {
-  href: "/map" | "/places";
+  href: "/map" | "/places" | "/ev-spots" | "/iv-calc";
   icon: { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
   title: string;
   subtitle: string;

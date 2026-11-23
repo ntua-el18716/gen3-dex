@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { useDb } from "@/db";
 import { getTeamDetails, type TeamMemberDetail } from "@/db/team-queries";
+import { hiddenPower } from "@/lib/damage";
 import { DISPLAY_STATS, natureTone, STAT_NAME } from "@/lib/stat-labels";
 import { natureEffect } from "@/lib/team-labels";
 import {
@@ -368,6 +369,80 @@ function Editor({
               </View>
             );
           })}
+          <Divider />
+          {(() => {
+            const hp = hiddenPower(member.ivs);
+            return (
+              <View className="flex-row items-center justify-between gap-2">
+                <Label>Hidden Power</Label>
+                <View className="flex-row items-center gap-2">
+                  <TypeBadge type={hp.type} small />
+                  <Text
+                    className="text-callout font-bold text-ink"
+                    style={TABULAR}
+                  >
+                    {hp.power}
+                  </Text>
+                </View>
+              </View>
+            );
+          })()}
+          <Divider />
+          <View className="flex-row items-center justify-between gap-3 pt-0.5">
+            <Link
+              href={{
+                pathname: "/iv-calc",
+                params: {
+                  pokemon: member.pokemonId,
+                  level: member.level,
+                  nature: member.natureId,
+                },
+              }}
+              asChild
+            >
+              <Pressable className="flex-row items-center gap-1 active:opacity-60">
+                <Text className="text-callout font-semibold text-accent">
+                  IV calculator
+                </Text>
+                <SymbolView
+                  name={{
+                    ios: "chevron.right",
+                    android: "chevron_right",
+                    web: "chevron_right",
+                  }}
+                  tintColor={colors["ink-subtle"]}
+                  size={15}
+                />
+              </Pressable>
+            </Link>
+            <Link
+              href={{
+                pathname: "/ev-spots",
+                params: {
+                  stat: DISPLAY_STATS.reduce(
+                    (best, s) => (member.evs[s] > member.evs[best] ? s : best),
+                    DISPLAY_STATS[0]!,
+                  ),
+                },
+              }}
+              asChild
+            >
+              <Pressable className="flex-row items-center gap-1 active:opacity-60">
+                <Text className="text-callout font-semibold text-accent">
+                  EV training spots
+                </Text>
+                <SymbolView
+                  name={{
+                    ios: "chevron.right",
+                    android: "chevron_right",
+                    web: "chevron_right",
+                  }}
+                  tintColor={colors["ink-subtle"]}
+                  size={15}
+                />
+              </Pressable>
+            </Link>
+          </View>
         </Card>
         <Text className="px-1 text-caption text-ink-subtle">
           Up to 255 EVs per stat. IVs go from 0 to 31. Red is raised by the
