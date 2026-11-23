@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { DatabaseProvider } from "@/db";
 import { CurrentGameProvider } from "@/state/current-game";
+import { DexTrackerProvider } from "@/state/dex-tracker";
 import { TeamsProvider } from "@/state/teams";
 import { AppThemeProvider, useColors } from "@/theme/theme";
 
@@ -16,9 +17,11 @@ export default function RootLayout() {
       <CurrentGameProvider>
         <AppThemeProvider>
           <DatabaseProvider>
-            <TeamsProvider>
-              <ThemedStack />
-            </TeamsProvider>
+            <DexTrackerProvider>
+              <TeamsProvider>
+                <ThemedStack />
+              </TeamsProvider>
+            </DexTrackerProvider>
           </DatabaseProvider>
         </AppThemeProvider>
       </CurrentGameProvider>

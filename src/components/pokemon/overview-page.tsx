@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
 import {
@@ -15,11 +16,13 @@ import { ItemLink } from "@/components/reference/item-link";
 import type { PokedexEntry, PokemonDetail } from "@/db/queries";
 import type { Game, Stat } from "@/db/schema";
 import { captureChance } from "@/lib/catch-rate";
-import { gamesLabel } from "@/lib/games";
+import { GAME_INFO, gamesLabel } from "@/lib/games";
 import { HELD_CHANCE } from "@/lib/reference-labels";
 import { femaleShare, genderLabel, titleCase } from "@/lib/pokemon-format";
 import { DISPLAY_STATS, STAT_NAME } from "@/lib/stat-labels";
 import { statRange } from "@/lib/stats";
+import { useDexTracker } from "@/state/dex-tracker";
+import { useColors } from "@/theme/theme";
 
 const STAT_ROWS = DISPLAY_STATS.map((stat) => ({
   stat,
@@ -48,6 +51,10 @@ export function OverviewPage({
   entries: PokedexEntry[];
   game: Game;
 }) {
+  const colors = useColors();
+  const { isCaught, isShiny, toggleCaught, toggleShiny } = useDexTracker();
+  const caught = isCaught(game, pokemon.id);
+  const shiny = isShiny(game, pokemon.id);
   const evYield = STAT_ROWS.filter(
     ({ stat }) => (pokemon[EV_FIELDS[stat]] as number) > 0,
   )
@@ -65,6 +72,72 @@ export function OverviewPage({
 
   return (
     <View className="gap-6 px-4 pb-12 pt-5">
+      <Card className="flex-row items-center gap-2 p-3">
+        <Pressable
+          onPress={() => toggleCaught(game, pokemon.id)}
+          role="checkbox"
+          aria-checked={caught}
+          className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-tile py-2.5 active:opacity-70 ${
+            caught ? "bg-accent" : "bg-sunken"
+          }`}
+        >
+          <SymbolView
+            name={{ ios: "checkmark", android: "check", web: "check" }}
+            tintColor={caught ? colors["on-accent"] : colors["ink-muted"]}
+            size={16}
+          />
+          <Text
+            className={`text-callout font-semibold ${
+              caught ? "text-on-accent" : "text-ink"
+            }`}
+          >
+            {caught ? `Caught in ${GAME_INFO[game].short}` : "Mark caught"}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => toggleShiny(game, pokemon.id)}
+          role="checkbox"
+          aria-checked={shiny}
+          className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile py-2.5 active:opacity-70"
+          style={{ backgroundColor: shiny ? "#E2B33C" : colors.sunken }}
+        >
+          <SymbolView
+            name={{
+              ios: "sparkles",
+              android: "auto_awesome",
+              web: "auto_awesome",
+            }}
+            tintColor={shiny ? "#FFFFFF" : colors["ink-muted"]}
+            size={16}
+          />
+          <Text
+            className={`text-callout font-semibold ${
+              shiny ? "text-white" : "text-ink"
+            }`}
+          >
+            {shiny ? "Shiny caught" : "Mark shiny"}
+          </Text>
+        </Pressable>
+
+        <Link href="/tracker" asChild>
+          <Pressable
+            aria-label="Open Caught and Shiny tracker"
+            className="h-10 w-10 items-center justify-center rounded-tile bg-sunken active:opacity-70"
+          >
+            <SymbolView
+              name={{
+                ios: "checklist",
+                android: "checklist",
+                web: "checklist",
+              }}
+              tintColor={colors.ink}
+              size={18}
+            />
+          </Pressable>
+        </Link>
+      </Card>
+
       <View className="gap-2">
         <SectionTitle>Pokédex entry</SectionTitle>
         <Card>
@@ -285,6 +358,21 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
             Right: lowest to highest at Lv {level}
           </Text>
         </View>
+        <Divider />
+        <Link
+          href={{
+            pathname: "/iv-calc",
+            params: { pokemon: pokemon.id, level },
+          }}
+          asChild
+        >
+          <Pressable className="flex-row items-center justify-between active:opacity-60">
+            <Text className="text-callout font-semibold text-accent">
+              Calculate IVs & Hidden Power
+            </Text>
+            <Chevron />
+          </Pressable>
+        </Link>
       </Card>
     </View>
   );

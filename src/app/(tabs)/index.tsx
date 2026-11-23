@@ -11,6 +11,7 @@ import { useDb } from "@/db";
 import { listPokemon } from "@/db/queries";
 import { GAME_INFO } from "@/lib/games";
 import { useCurrentGame } from "@/state/current-game";
+import { useDexTracker } from "@/state/dex-tracker";
 import { useListLayout, type ListLayout } from "@/state/list-layout";
 
 /** Content never gets wider than this, so big screens get margins. */
@@ -24,6 +25,9 @@ const PADDING = 16;
 export default function PokedexScreen() {
   const db = useDb();
   const { game } = useCurrentGame();
+  const { caughtSetFor, shinySetFor } = useDexTracker();
+  const caughtSet = caughtSetFor(game);
+  const shinySet = shinySetFor(game);
   const all = useMemo(() => listPokemon(db), [db]);
   const [query, setQuery] = useState("");
   const { layout, setLayout } = useListLayout();
@@ -48,15 +52,31 @@ export default function PokedexScreen() {
       ? `${all.length} Pokémon`
       : `${shown.length} of ${all.length}`;
 
+  const caughtNote =
+    caughtSet.size > 0
+      ? shinySet.size > 0
+        ? ` · ${caughtSet.size} caught · ${shinySet.size} shiny`
+        : ` · ${caughtSet.size} caught`
+      : "";
+
   return (
     <View className="flex-1">
       {/* Outside the list, so search stays in reach while scrolling. */}
       <View className="self-center" style={{ width: contentWidth }}>
         <ScreenHeader
           title="Pokédex"
-          subtitle={`${count} in ${GAME_INFO[game].name}`}
+          subtitle={`${count} in ${GAME_INFO[game].name}${caughtNote}`}
           actions={
             <View className="flex-row gap-2">
+              <IconButton
+                name={{
+                  ios: "checkmark.circle",
+                  android: "checklist",
+                  web: "checklist",
+                }}
+                label="Caught and Shiny tracker"
+                onPress={() => router.push("/tracker")}
+              />
               <IconButton
                 name={{ ios: "book", android: "dictionary", web: "dictionary" }}
                 label="Moves, abilities and items"
@@ -95,9 +115,19 @@ export default function PokedexScreen() {
         keyExtractor={(p) => String(p.id)}
         renderItem={({ item }) =>
           columns === 1 ? (
-            <PokemonRow pokemon={item} layout={layout} />
+            <PokemonRow
+              pokemon={item}
+              layout={layout}
+              caught={caughtSet.has(item.id)}
+              shiny={shinySet.has(item.id)}
+            />
           ) : (
-            <PokemonCard pokemon={item} width={cardWidth} />
+            <PokemonCard
+              pokemon={item}
+              width={cardWidth}
+              caught={caughtSet.has(item.id)}
+              shiny={shinySet.has(item.id)}
+            />
           )
         }
         columnWrapperStyle={

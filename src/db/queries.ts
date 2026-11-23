@@ -617,3 +617,65 @@ export function getPlace(db: Db, id: number, game: Game) {
 }
 
 export type PlaceDetail = NonNullable<ReturnType<typeof getPlace>>;
+
+/** All 386 Pokémon with their Hoenn Dex number, for the Caught / Living Dex tracker. */
+export function listDexTrackerEntries(db: Db) {
+  return db
+    .select({
+      id: pokemon.id,
+      name: pokemon.name,
+      type1: pokemon.type1,
+      type2: pokemon.type2,
+      hoennDexNumber: pokemon.hoennDexNumber,
+    })
+    .from(pokemon)
+    .orderBy(asc(pokemon.id))
+    .all();
+}
+
+export type DexTrackerEntry = ReturnType<typeof listDexTrackerEntries>[number];
+
+/**
+ * Every Pokémon obtainable in a single cartridge of `game`: directly caught or
+ * gifted/traded in-game, plus anything in the same evolution family (evolving
+ * up or breeding down from an obtainable stage). Excludes unused maps.
+ */
+export function getObtainablePokemonIds(db: Db, game: Game): Set<number> {
+  const seeds = new Set<number>([
+    ...db
+      .selectDistinct({ id: encounter.pokemonId, key: location.key })
+      .from(encounter)
+      .innerJoin(location, eq(location.id, encounter.locationId))
+      .where(eq(encounter.game, game))
+      .all()
+      .filter((r) => !isUnusedMap(r.key))
+      .map((r) => r.id),
+    ...db
+      .selectDistinct({ id: staticEncounter.pokemonId })
+      .from(staticEncounter)
+      .where(eq(staticEncounter.game, game))
+      .all()
+      .map((r) => r.id),
+  ]);
+
+  const edges = db
+    .select({ from: evolution.fromPokemonId, to: evolution.toPokemonId })
+    .from(evolution)
+    .all();
+
+  // Propagate across evolution families (evolving up and breeding down).
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const e of edges) {
+      if (seeds.has(e.from) && !seeds.has(e.to)) {
+        seeds.add(e.to);
+        changed = true;
+      } else if (seeds.has(e.to) && !seeds.has(e.from)) {
+        seeds.add(e.from);
+        changed = true;
+      }
+    }
+  }
+  return seeds;
+}

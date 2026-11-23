@@ -1,5 +1,6 @@
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
 import type { PokemonListItem } from "@/db/queries";
@@ -14,9 +15,13 @@ import { TypeBadge } from "./type-badge";
 export function PokemonCard({
   pokemon,
   width,
+  caught = false,
+  shiny = false,
 }: {
   pokemon: PokemonListItem;
   width: number;
+  caught?: boolean;
+  shiny?: boolean;
 }) {
   const colors = useColors();
   const gradient = useTypeGradient(pokemon);
@@ -41,11 +46,39 @@ export function PokemonCard({
             size={150}
             style={{ position: "absolute", right: -30, bottom: -30 }}
           />
-          <Text className="self-start px-3 text-caption font-semibold text-ink-subtle">
-            {dexNumber(pokemon.id)}
-          </Text>
+          <View className="w-full flex-row items-center justify-between px-3">
+            <Text className="text-caption font-semibold text-ink-subtle">
+              {dexNumber(pokemon.id)}
+            </Text>
+            {(caught || shiny) && (
+              <View className="flex-row items-center gap-1">
+                {caught && (
+                  <SymbolView
+                    name={{
+                      ios: "checkmark.circle.fill",
+                      android: "check_circle",
+                      web: "check_circle",
+                    }}
+                    tintColor={colors.accent}
+                    size={15}
+                  />
+                )}
+                {shiny && (
+                  <SymbolView
+                    name={{
+                      ios: "sparkles",
+                      android: "auto_awesome",
+                      web: "auto_awesome",
+                    }}
+                    tintColor="#E2B33C"
+                    size={15}
+                  />
+                )}
+              </View>
+            )}
+          </View>
           {/* 2× keeps the pixel art evenly scaled. */}
-          <Sprite id={pokemon.id} size={128} />
+          <Sprite id={pokemon.id} size={128} shiny={shiny} />
         </View>
         <View className="items-center gap-2 px-2 py-3">
           <Text className="text-headline font-bold text-ink" numberOfLines={1}>

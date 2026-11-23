@@ -1,5 +1,6 @@
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
 import type { PokemonListItem } from "@/db/queries";
@@ -49,9 +50,13 @@ export function useTypeGradient(
 export function PokemonRow({
   pokemon,
   layout,
+  caught = false,
+  shiny = false,
 }: {
   pokemon: PokemonListItem;
   layout: ListLayout;
+  caught?: boolean;
+  shiny?: boolean;
 }) {
   const colors = useColors();
   const gradient = useTypeGradient(pokemon);
@@ -87,20 +92,48 @@ export function PokemonRow({
           >
             <View className="flex-1 gap-1.5">
               <View
-                className={`flex-row items-baseline gap-2 ${left ? "justify-between" : ""}`}
+                className={`flex-row items-center gap-1.5 ${left ? "justify-between" : ""}`}
               >
-                <Text
-                  className="text-headline font-bold text-ink"
-                  numberOfLines={1}
-                >
-                  {pokemon.name}
-                </Text>
-                <Text
-                  className="text-caption font-semibold text-ink-subtle"
-                  style={TABULAR}
-                >
-                  {dexNumber(pokemon.id)}
-                </Text>
+                <View className="flex-row items-baseline gap-2">
+                  <Text
+                    className="text-headline font-bold text-ink"
+                    numberOfLines={1}
+                  >
+                    {pokemon.name}
+                  </Text>
+                  <Text
+                    className="text-caption font-semibold text-ink-subtle"
+                    style={TABULAR}
+                  >
+                    {dexNumber(pokemon.id)}
+                  </Text>
+                </View>
+                {(caught || shiny) && (
+                  <View className="flex-row items-center gap-1">
+                    {caught && (
+                      <SymbolView
+                        name={{
+                          ios: "checkmark.circle.fill",
+                          android: "check_circle",
+                          web: "check_circle",
+                        }}
+                        tintColor={colors.accent}
+                        size={15}
+                      />
+                    )}
+                    {shiny && (
+                      <SymbolView
+                        name={{
+                          ios: "sparkles",
+                          android: "auto_awesome",
+                          web: "auto_awesome",
+                        }}
+                        tintColor="#E2B33C"
+                        size={15}
+                      />
+                    )}
+                  </View>
+                )}
               </View>
               <View className="flex-row gap-1.5">
                 <TypeBadge type={pokemon.type1} small />
@@ -108,7 +141,7 @@ export function PokemonRow({
               </View>
             </View>
             <View className="mx-2.5">
-              <Sprite id={pokemon.id} size={72} />
+              <Sprite id={pokemon.id} size={72} shiny={shiny} />
             </View>
           </View>
         </Pressable>
