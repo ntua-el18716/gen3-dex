@@ -288,19 +288,37 @@ function MemberCard({
               </View>
               {detail && (
                 <>
-                  <Text
-                    className="text-callout text-ink-muted"
-                    numberOfLines={1}
-                  >
-                    {detail.itemName ? (
-                      <Text className="font-semibold text-ink">
-                        {detail.itemName}
-                      </Text>
+                  <View className="flex-row flex-wrap items-center gap-1">
+                    {detail.itemName && member.itemId !== null ? (
+                      <Pressable
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          router.push({
+                            pathname: "/item/[id]",
+                            params: { id: member.itemId! },
+                          });
+                        }}
+                        hitSlop={4}
+                        className="active:opacity-60"
+                      >
+                        <Text className="text-callout font-semibold text-ink underline decoration-ink-subtle">
+                          {detail.itemName}
+                        </Text>
+                      </Pressable>
                     ) : (
-                      "No item"
+                      <Text className="text-callout text-ink-muted">
+                        No item
+                      </Text>
                     )}
-                    {detail.abilityName ? ` · ${detail.abilityName}` : ""}
-                  </Text>
+                    {detail.abilityName ? (
+                      <Text
+                        className="text-callout text-ink-muted"
+                        numberOfLines={1}
+                      >
+                        · {detail.abilityName}
+                      </Text>
+                    ) : null}
+                  </View>
                   <Text className="text-callout text-ink-muted">
                     <Text className="font-semibold text-ink">
                       {detail.nature.name}
@@ -316,9 +334,16 @@ function MemberCard({
             (detail.moves.length > 0 ? (
               <View className="flex-row flex-wrap gap-1.5">
                 {detail.moves.map((m) => (
-                  <View
+                  <Pressable
                     key={m.id}
-                    className="w-[48.5%] flex-row items-center gap-1.5 rounded-lg bg-surface/70 py-1 pl-1 pr-2.5"
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      router.push({
+                        pathname: "/move/[id]",
+                        params: { id: m.id },
+                      });
+                    }}
+                    className="w-[48.5%] flex-row items-center gap-1.5 rounded-lg bg-surface/70 py-1 pl-1 pr-2.5 active:opacity-60"
                   >
                     <TypeDot type={m.type} size={18} />
                     <Text
@@ -327,7 +352,7 @@ function MemberCard({
                     >
                       {m.name}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
               </View>
             ) : (

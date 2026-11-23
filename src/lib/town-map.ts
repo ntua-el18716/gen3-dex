@@ -44,6 +44,16 @@ export function areaFor(
 }
 
 /**
+ * Isolated ocean islands whose drawn pixel art spills into adjacent tiles
+ * around their single-tile pret layout spot, with empty ocean all around them.
+ * Giving them a 1-tile tap margin lets tapping anywhere on the island work.
+ */
+const ISOLATED_ISLAND_KEYS = new Set([
+  "kanto:MAPSEC_NAVEL_ROCK",
+  "kanto:MAPSEC_BIRTH_ISLAND",
+]);
+
+/**
  * The areas covering a tile, smallest first: a cave drawn on top of a
  * route (Granite Cave on Route 106) comes before the route.
  */
@@ -54,15 +64,16 @@ export function areasAt(
   row: number,
 ): TownMapArea[] {
   return Object.entries(TOWN_MAP_AREAS)
-    .filter(
-      ([key, a]) =>
-        key.startsWith(`${region}:`) &&
-        a.map === map &&
-        col >= a.x &&
-        col < a.x + a.width &&
-        row >= a.y &&
-        row < a.y + a.height,
-    )
+    .filter(([key, a]) => {
+      if (!key.startsWith(`${region}:`) || a.map !== map) return false;
+      const pad = ISOLATED_ISLAND_KEYS.has(key) ? 1 : 0;
+      return (
+        col >= a.x - pad &&
+        col < a.x + a.width + pad &&
+        row >= a.y - pad &&
+        row < a.y + a.height + pad
+      );
+    })
     .map(([key, a]) => ({ key, ...a }))
     .sort(
       (a, b) =>

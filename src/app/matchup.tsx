@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SideConditionsPanel } from "@/components/battle/side-conditions";
 import { PokeballMark } from "@/components/pokeball-mark";
 import { useTypeGradient } from "@/components/pokemon-row";
+import { ItemLink } from "@/components/reference/item-link";
 import { Sprite } from "@/components/sprite";
 import { PurposeIcon } from "@/components/teams/purpose-icon";
 import { TypeDot } from "@/components/type-badge";
@@ -311,7 +312,7 @@ function FoeCard({
           </Text>
           <Text className="text-callout text-ink-muted">
             {foe.itemName ? (
-              <Text className="font-semibold text-ink">{foe.itemName}</Text>
+              <ItemLink id={foe.itemId} name={foe.itemName} />
             ) : (
               "No item"
             )}
@@ -482,13 +483,20 @@ function MoveList({
         return (
           <View key={move.id} className="gap-1.5">
             <View className="flex-row items-center gap-2">
-              <TypeDot type={move.type} size={20} />
-              <Text
-                className="flex-shrink text-body font-semibold text-ink"
-                numberOfLines={1}
+              <Link
+                href={{ pathname: "/move/[id]", params: { id: move.id } }}
+                asChild
               >
-                {move.name}
-              </Text>
+                <Pressable className="flex-shrink flex-row items-center gap-2 active:opacity-60">
+                  <TypeDot type={move.type} size={20} />
+                  <Text
+                    className="flex-shrink text-body font-semibold text-ink"
+                    numberOfLines={1}
+                  >
+                    {move.name}
+                  </Text>
+                </Pressable>
+              </Link>
               {effective && <Tag>{effective}</Tag>}
               <Text
                 className={`ml-auto text-body font-bold ${

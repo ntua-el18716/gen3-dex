@@ -25,6 +25,17 @@ describe("Town Map", () => {
     expect(areaFor("hoenn", "MAPSEC_NAVEL_ROCK")).toBeNull();
   });
 
+  it("lets taps anywhere on Navel Rock and Birth Island match the island", () => {
+    // Top tip of Birth Island's triangle sits on (19, 13), one tile above (19, 14).
+    expect(areasAt("kanto", "sevii-67", 19, 13).map((a) => a.name)).toEqual([
+      "Birth Island",
+    ]);
+    // Top edge of Navel Rock's circle sits on (11, 8), one tile above (11, 9).
+    expect(areasAt("kanto", "sevii-45", 11, 8).map((a) => a.name)).toEqual([
+      "Navel Rock",
+    ]);
+  });
+
   it("lists a cave before the route it's drawn on", () => {
     const granite = areaFor("hoenn", "MAPSEC_GRANITE_CAVE")!;
     const names = areasAt("hoenn", "hoenn", granite.x, granite.y).map(

@@ -38,7 +38,8 @@ export type Combatant = {
   name: string;
   battler: Battler;
   moves: (BattleMove & { id: number; name: string })[];
-  /** The held item's name, for display. */
+  /** The held item's id and name, for display and linking. */
+  itemId: number | null;
   itemName: string | null;
   /** The abilities its species can have (the battler has one of them). */
   abilities: { id: number; key: string; name: string }[];
@@ -166,6 +167,7 @@ function buildMany(db: Db, builds: Build[]): (Combatant | null)[] {
         .filter((m): m is number => m !== null)
         .map((id) => moveRows.find((m) => m.id === id))
         .filter((m) => m !== undefined),
+      itemId: held?.id ?? null,
       itemName: held?.name ?? null,
       abilities,
       nature: natureRow ?? null,
