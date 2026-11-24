@@ -14,6 +14,7 @@ import {
 import { View } from "react-native";
 
 import { readPreference, writePreference } from "@/lib/preferences";
+import { GAMES, type Game } from "@/db/schema";
 import { useCurrentGame } from "@/state/current-game";
 
 import { GAME_ACCENTS, type Rgb } from "./colors";
@@ -68,6 +69,51 @@ function useScheme(): Scheme {
   return useColorScheme().colorScheme === "dark" ? "dark" : "light";
 }
 
+// Precompute all 10 (scheme, game) palettes, colour strings, and NativeWind
+// CSS variable bundles once at load so switching games does zero allocations.
+type ThemeBundle = {
+  rgb: Record<ColorToken, Rgb>;
+  colors: Record<ColorToken, string>;
+  themeVars: ReturnType<typeof vars>;
+};
+
+const BUNDLES: Record<Scheme, Record<Game, ThemeBundle>> = {
+  light: Object.fromEntries(
+    GAMES.map((game) => {
+      const rgb: Record<ColorToken, Rgb> = {
+        ...PALETTE.light,
+        accent: GAME_ACCENTS.light[game],
+      };
+      const colors = Object.fromEntries(
+        Object.entries(rgb).map(([t, c]) => [t, toRgb(c)]),
+      ) as Record<ColorToken, string>;
+      const themeVars = vars(
+        Object.fromEntries(
+          Object.entries(rgb).map(([token, c]) => [`--${token}`, c.join(" ")]),
+        ),
+      );
+      return [game, { rgb, colors, themeVars }];
+    }),
+  ) as Record<Game, ThemeBundle>,
+  dark: Object.fromEntries(
+    GAMES.map((game) => {
+      const rgb: Record<ColorToken, Rgb> = {
+        ...PALETTE.dark,
+        accent: GAME_ACCENTS.dark[game],
+      };
+      const colors = Object.fromEntries(
+        Object.entries(rgb).map(([t, c]) => [t, toRgb(c)]),
+      ) as Record<ColorToken, string>;
+      const themeVars = vars(
+        Object.fromEntries(
+          Object.entries(rgb).map(([token, c]) => [`--${token}`, c.join(" ")]),
+        ),
+      );
+      return [game, { rgb, colors, themeVars }];
+    }),
+  ) as Record<Game, ThemeBundle>,
+};
+
 /**
  * The palette as RGB triples, with the current game's colour as the accent
  * (e.g. green in Emerald, orange in FireRed). For colour maths like tints.
@@ -75,38 +121,20 @@ function useScheme(): Scheme {
 export function usePalette(): Record<ColorToken, Rgb> {
   const scheme = useScheme();
   const { game } = useCurrentGame();
-  return useMemo(
-    () => ({ ...PALETTE[scheme], accent: GAME_ACCENTS[scheme][game] }),
-    [scheme, game],
-  );
+  return BUNDLES[scheme][game].rgb;
 }
 
 /** Real colour strings for props that can't take a className. */
 export function useColors(): Record<ColorToken, string> {
-  const rgb = usePalette();
-  return useMemo(
-    () =>
-      Object.fromEntries(
-        Object.entries(rgb).map(([t, c]) => [t, toRgb(c)]),
-      ) as Record<ColorToken, string>,
-    [rgb],
-  );
+  const scheme = useScheme();
+  const { game } = useCurrentGame();
+  return BUNDLES[scheme][game].colors;
 }
 
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   const scheme = useScheme();
-  const rgb = usePalette();
-  const colors = useColors();
-  // The CSS variables behind bg-surface, text-accent etc.
-  const themeVars = useMemo(
-    () =>
-      vars(
-        Object.fromEntries(
-          Object.entries(rgb).map(([token, c]) => [`--${token}`, c.join(" ")]),
-        ),
-      ),
-    [rgb],
-  );
+  const { game } = useCurrentGame();
+  const { colors, themeVars } = BUNDLES[scheme][game];
 
   const [preference, setPreferenceState] = useState(initialPreference);
   const setPreference = useCallback((next: ThemePreference) => {

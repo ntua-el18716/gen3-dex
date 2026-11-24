@@ -1,6 +1,6 @@
 import { SymbolView } from "expo-symbols";
 import { useColorScheme } from "nativewind";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 
 import { GAMES, type Game } from "@/db/schema";
@@ -38,8 +38,13 @@ export function GamePicker({
   const activeColor = rgbString(GAME_ACCENTS[scheme][game]);
 
   const choose = (next: Game) => {
-    setGame(next);
     setOpen(false);
+    if (next === game) return;
+    // Let the modal close immediately on the next frame, then apply the
+    // app-wide game & theme switch as a non-blocking transition.
+    requestAnimationFrame(() => {
+      startTransition(() => setGame(next));
+    });
   };
 
   return (

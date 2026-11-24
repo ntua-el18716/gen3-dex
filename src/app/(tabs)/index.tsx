@@ -65,6 +65,29 @@ const SHINY_GOLD = "#E2B33C";
 type TrackerMode = "game" | "living";
 type StatusFilter = "all" | "missing" | "caught" | "shiny";
 
+const obtainableCache = new WeakMap<
+  ReturnType<typeof useDb>,
+  Map<string, PokedexEntryRow[]>
+>();
+
+function getCachedObtainable(
+  db: ReturnType<typeof useDb>,
+  game: Parameters<typeof getObtainablePokemonIds>[1],
+  all: PokedexEntryRow[],
+): PokedexEntryRow[] {
+  let byGame = obtainableCache.get(db);
+  if (!byGame) {
+    byGame = new Map();
+    obtainableCache.set(db, byGame);
+  }
+  const existing = byGame.get(game);
+  if (existing) return existing;
+  const ids = getObtainablePokemonIds(db, game);
+  const list = all.filter((p) => ids.has(p.id));
+  byGame.set(game, list);
+  return list;
+}
+
 export default function PokedexScreen() {
   const db = useDb();
   const colors = useColors();
@@ -88,14 +111,6 @@ export default function PokedexScreen() {
     [all],
   );
   const kantoList = useMemo(() => all.filter((p) => p.id <= 151), [all]);
-  const obtainable = useMemo(
-    () => getObtainablePokemonIds(db, game),
-    [db, game],
-  );
-  const obtainableList = useMemo(
-    () => all.filter((p) => obtainable.has(p.id)),
-    [all, obtainable],
-  );
 
   const [query, setQuery] = useState("");
   const [showTracker, setShowTracker] = useState(false);
@@ -106,7 +121,8 @@ export default function PokedexScreen() {
   const [filter, setFilter] = useState<PokedexFilter>(DEFAULT_POKEDEX_FILTER);
   const { layout } = useListLayout();
 
-  // Defer list recomputation so picker / filter taps update immediately.
+  // Defer list recomputation so game / picker / filter taps update immediately.
+  const deferredGame = useDeferredValue(game);
   const deferredQuery = useDeferredValue(query);
   const deferredMode = useDeferredValue(mode);
   const deferredScope = useDeferredValue(scope);
@@ -117,22 +133,22 @@ export default function PokedexScreen() {
   const shinySet = mode === "living" ? livingShiny : shinySetFor(game);
 
   const listCaughtSet =
-    deferredMode === "living" ? livingCaught : caughtSetFor(game);
+    deferredMode === "living" ? livingCaught : caughtSetFor(deferredGame);
   const listShinySet =
-    deferredMode === "living" ? livingShiny : shinySetFor(game);
+    deferredMode === "living" ? livingShiny : shinySetFor(deferredGame);
 
   const listForScope = useCallback(
-    (s: DexScope) => {
+    (s: DexScope, g: typeof game) => {
       if (s === "hoenn") return hoennList;
       if (s === "kanto") return kantoList;
-      if (s === "obtainable") return obtainableList;
+      if (s === "obtainable") return getCachedObtainable(db, g, all);
       return all;
     },
-    [all, hoennList, kantoList, obtainableList],
+    [db, all, hoennList, kantoList],
   );
 
   // Progress reflects the active Pokédex immediately.
-  const activeScoped = listForScope(scope);
+  const activeScoped = listForScope(scope, game);
   const progress = useMemo(
     () =>
       showTracker
@@ -145,7 +161,7 @@ export default function PokedexScreen() {
     [showTracker, caughtSet, shinySet, activeScoped],
   );
 
-  const listScoped = listForScope(deferredScope);
+  const listScoped = listForScope(deferredScope, deferredGame);
   const q = deferredQuery.trim().toLowerCase();
   const shown = useMemo(() => {
     const filtered = applyPokedexFilter(
@@ -228,9 +244,9 @@ export default function PokedexScreen() {
       national: all.length,
       hoenn: hoennList.length,
       kanto: kantoList.length,
-      obtainable: obtainableList.length,
+      obtainable: getCachedObtainable(db, deferredGame, all).length,
     }),
-    [all.length, hoennList.length, kantoList.length, obtainableList.length],
+    [db, deferredGame, all, hoennList.length, kantoList.length],
   );
 
   const handleTypesChange = useCallback((types: PokedexFilter["types"]) => {

@@ -52,10 +52,13 @@ export function Sprite({
       ? castformForm
       : null;
 
+  const gameSpecific = gameFrontSprites[`${activeGame}:${id}`];
+  const frlgSpecific = frlg ? frlgFrontSprites[id] : undefined;
+
   const normalSource =
     (formKey ? castformSprites[formKey] : undefined) ??
-    gameFrontSprites[`${activeGame}:${id}`] ??
-    (frlg ? frlgFrontSprites[id] : undefined) ??
+    gameSpecific ??
+    frlgSpecific ??
     frontSprites[id];
 
   const shinySource =
@@ -68,6 +71,12 @@ export function Sprite({
     ImageProps["source"] | undefined;
   const fallback = normalSource as ImageProps["placeholder"];
 
+  // Only vary recyclingKey when the underlying sprite asset actually differs
+  // (e.g. Castform form, Deoxys per-game form, or FRLG vs RSE Kanto art) so
+  // switching between Ruby/Sapphire/Emerald doesn't reload unchanged sprites.
+  const variant =
+    formKey ?? (gameSpecific ? activeGame : frlgSpecific ? "frlg" : "rse");
+
   return (
     <Image
       source={source}
@@ -78,7 +87,7 @@ export function Sprite({
       contentFit="contain"
       transition={0}
       cachePolicy="memory-disk"
-      recyclingKey={`${activeGame}:${id}:${formKey ?? "normal"}`}
+      recyclingKey={`${id}:${variant}`}
       style={[{ width: size, height: size }, PIXELATED]}
     />
   );
