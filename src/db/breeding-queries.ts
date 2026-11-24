@@ -349,3 +349,127 @@ export function listEggGroupCatalog(db: Db): EggGroupCatalogEntry[] {
   eggGroupCatalogCache.set(db, catalog);
   return catalog;
 }
+
+export type BreedingGoalMeta = {
+  species: EggGroupMember;
+  /** The species that actually hatches from the egg (e.g. Bagon for Salamence). */
+  eggSpecies: EggGroupMember;
+  eggGroups: EggGroup[];
+  canBreed: boolean;
+  dittoOnly: boolean;
+  /** Required held item on the mother for Gen 3 baby incense species, if any. */
+  incense: string | null;
+  eggMoves: EggMoveSummary[];
+  /** Compatible species sharing at least one breedable Egg Group (excluding self). */
+  partners: EggGroupMember[];
+};
+
+const INCENSE_FOR_BABY: Record<number, string> = {
+  298: "Sea Incense", // Azurill
+  360: "Lax Incense", // Wynaut
+};
+
+/**
+ * Resolves everything a Breeding Goal card needs for one target Pokémon in
+ * `game`: egg species, hatch cycles, Egg Groups, Incense, egg moves, and
+ * compatible breeding partners.
+ */
+export function getBreedingGoalMeta(
+  db: Db,
+  pokemonId: number,
+  game: Game,
+): BreedingGoalMeta | null {
+  const catalog = listEggGroupCatalog(db);
+  const allById = new Map<number, EggGroupMember>();
+  for (const entry of catalog) {
+    for (const m of entry.members) allById.set(m.id, m);
+  }
+  const species = allById.get(pokemonId);
+  if (!species) return null;
+
+  const { evolutions } = getStaticData(db);
+  const parentOf = new Map<number, number>();
+  for (const e of evolutions) {
+    if (!parentOf.has(e.to)) parentOf.set(e.to, e.from);
+  }
+
+  // Walk down to the lowest base stage that hatches from an egg.
+  let base = species;
+  const visited = new Set<number>([base.id]);
+  while (parentOf.has(base.id)) {
+    const prevId = parentOf.get(base.id)!;
+    if (visited.has(prevId)) break;
+    visited.add(prevId);
+    const prev = allById.get(prevId);
+    if (!prev) break;
+    base = prev;
+  }
+
+  // If the target itself is a baby (e.g. Pichu), its egg groups are Undiscovered,
+  // so the breedable parent stage is its evolution (Pikachu).
+  let breedingStage = species;
+  if (species.eggGroup1 === "undiscovered") {
+    const evo = evolutions.find((e) => e.from === species.id);
+    if (evo) {
+      const next = allById.get(evo.to);
+      if (next && next.eggGroup1 !== "undiscovered") breedingStage = next;
+    }
+  }
+
+  const eggGroups: EggGroup[] = [
+    breedingStage.eggGroup1,
+    breedingStage.eggGroup2,
+  ].filter(
+    (g): g is EggGroup => g !== null && g !== "undiscovered" && g !== "ditto",
+  );
+
+  const canBreed = eggGroups.length > 0;
+  // Genderless (255) or always-male (0) species must breed with Ditto to produce eggs.
+  const dittoOnly =
+    canBreed &&
+    (breedingStage.genderRatio === 255 || breedingStage.genderRatio === 0);
+
+  // If targeting Marill/Azumarill or Wobbuffet, standard egg hatches as Marill/Wobbuffet;
+  // only targeting the baby directly requires Incense.
+  const eggSpecies =
+    base.id === 298 && species.id !== 298
+      ? (allById.get(183) ?? base)
+      : base.id === 360 && species.id !== 360
+        ? (allById.get(202) ?? base)
+        : base;
+
+  const incense = INCENSE_FOR_BABY[eggSpecies.id] ?? null;
+
+  const eggMoveEntry = listEggMoveSpecies(db, game).find(
+    (e) => e.id === species.id,
+  );
+  const eggMoves = eggMoveEntry?.moves ?? [];
+
+  const partnerMap = new Map<number, EggGroupMember>();
+  if (canBreed) {
+    const ditto = allById.get(132);
+    if (ditto) partnerMap.set(ditto.id, ditto);
+    if (!dittoOnly) {
+      for (const g of eggGroups) {
+        const entry = catalog.find((c) => c.group === g);
+        for (const m of entry?.members ?? []) {
+          // Only species that can be male (genderRatio < 254) can father eggs.
+          if (m.genderRatio < 254) partnerMap.set(m.id, m);
+        }
+      }
+    }
+  }
+
+  return {
+    species,
+    eggSpecies,
+    eggGroups,
+    canBreed,
+    dittoOnly,
+    incense,
+    eggMoves,
+    partners: [...partnerMap.values()].sort((a, b) =>
+      a.id === 132 ? -1 : b.id === 132 ? 1 : a.id - b.id,
+    ),
+  };
+}

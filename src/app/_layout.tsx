@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { DatabaseProvider } from "@/db";
 import { AppSettingsProvider } from "@/state/app-settings";
+import { BreedingGoalsProvider } from "@/state/breeding-goals";
 import { CurrentGameProvider } from "@/state/current-game";
 import { DexTrackerProvider } from "@/state/dex-tracker";
 import { FrontierSymbolsProvider } from "@/state/frontier-symbols";
@@ -24,9 +25,11 @@ export default function RootLayout() {
               <DexTrackerProvider>
                 <FrontierSymbolsProvider>
                   <NuzlockeProvider>
-                    <TeamsProvider>
-                      <ThemedStack />
-                    </TeamsProvider>
+                    <BreedingGoalsProvider>
+                      <TeamsProvider>
+                        <ThemedStack />
+                      </TeamsProvider>
+                    </BreedingGoalsProvider>
                   </NuzlockeProvider>
                 </FrontierSymbolsProvider>
               </DexTrackerProvider>

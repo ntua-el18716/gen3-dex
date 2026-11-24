@@ -27,6 +27,7 @@ import {
 import { livingDexSets } from "@/lib/dex-tracker";
 import { frontierSymbolSummary } from "@/lib/frontier-symbols";
 import { useAppSettings } from "@/state/app-settings";
+import { useBreedingGoals } from "@/state/breeding-goals";
 import { useDexTracker } from "@/state/dex-tracker";
 import { useFrontierSymbols } from "@/state/frontier-symbols";
 import { useListLayout, type ListLayout } from "@/state/list-layout";
@@ -73,6 +74,8 @@ export default function SettingsScreen() {
     replaceState: replaceNuzlockeState,
   } = useNuzlocke();
   const { symbols, replaceSymbols } = useFrontierSymbols();
+  const { goals: breedingGoals, replaceGoals: replaceBreedingGoals } =
+    useBreedingGoals();
 
   const [exportOpen, setExportOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -91,8 +94,9 @@ export default function SettingsScreen() {
       dexTracker: dexState,
       nuzlocke: nuzlockeState,
       frontierSymbols: symbols,
+      breedingGoals,
     });
-  }, [exportOpen, teams, dexState, nuzlockeState, symbols]);
+  }, [exportOpen, teams, dexState, nuzlockeState, symbols, breedingGoals]);
 
   const handleShareBackup = async () => {
     try {
@@ -110,6 +114,7 @@ export default function SettingsScreen() {
     replaceDexState(data.dexTracker);
     replaceNuzlockeState(data.nuzlocke);
     replaceSymbols(data.frontierSymbols);
+    if (data.breedingGoals) replaceBreedingGoals(data.breedingGoals);
     setRestoreOpen(false);
     setStatusMessage("Backup restored successfully.");
   };

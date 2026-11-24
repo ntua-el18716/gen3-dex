@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { formatFatherLearn, sharesEggGroup, SMEARGLE_ID } from "@/lib/breeding";
 
 import {
+  getBreedingGoalMeta,
   getEggMoveBreeding,
   listEggGroupCatalog,
   listEggMoveSpecies,
@@ -258,5 +259,38 @@ describe.skipIf(!existsSync(DB_PATH))("breeding-queries", () => {
     const dragon = catalog.find((c) => c.group === "dragon")!;
     expect(dragon.members.some((m) => m.name === "Salamence")).toBe(true);
     expect(dragon.bridgeCount).toBeGreaterThan(0);
+  });
+
+  it("resolves breeding goal metadata for Frontier sweepers, baby incense, genderless, and legendaries", () => {
+    const salamence = getBreedingGoalMeta(db, 373, "emerald")!;
+    expect(salamence.canBreed).toBe(true);
+    expect(salamence.dittoOnly).toBe(false);
+    expect(salamence.eggSpecies.name).toBe("Bagon");
+    expect(salamence.eggGroups).toEqual(["dragon"]);
+    expect(salamence.incense).toBeNull();
+    expect(salamence.eggMoves.some((m) => m.name === "Dragon Dance")).toBe(
+      true,
+    );
+    expect(salamence.partners[0]?.name).toBe("Ditto");
+    expect(salamence.partners.some((p) => p.name === "Gyarados")).toBe(true);
+
+    const azurill = getBreedingGoalMeta(db, 298, "emerald")!;
+    expect(azurill.canBreed).toBe(true);
+    expect(azurill.eggSpecies.name).toBe("Azurill");
+    expect(azurill.incense).toBe("Sea Incense");
+
+    const azumarill = getBreedingGoalMeta(db, 184, "emerald")!;
+    expect(azumarill.eggSpecies.name).toBe("Marill");
+    expect(azumarill.incense).toBeNull();
+
+    const metagross = getBreedingGoalMeta(db, 376, "emerald")!;
+    expect(metagross.canBreed).toBe(true);
+    expect(metagross.dittoOnly).toBe(true);
+    expect(metagross.eggSpecies.name).toBe("Beldum");
+    expect(metagross.partners.map((p) => p.name)).toEqual(["Ditto"]);
+
+    const rayquaza = getBreedingGoalMeta(db, 384, "emerald")!;
+    expect(rayquaza.canBreed).toBe(false);
+    expect(rayquaza.partners).toEqual([]);
   });
 });
