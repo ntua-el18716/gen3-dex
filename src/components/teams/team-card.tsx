@@ -11,8 +11,8 @@ import { useColors, usePalette } from "@/theme/theme";
 
 import { PurposeIcon } from "./purpose-icon";
 
-const SLOT = 52;
-const SPRITE = 64;
+const SLOT = 44;
+const SPRITE = 50;
 
 /**
  * A team in a list. No card around it: the Pokémon are the picture, each
@@ -55,7 +55,7 @@ export function TeamCard({ team }: { team: Team }) {
             No Pokémon yet. Tap to add some.
           </Text>
         ) : (
-          <View className="flex-row justify-between px-1">
+          <View className="flex-row items-center justify-between gap-1 px-1 py-1">
             {Array.from({ length: MAX_TEAM_SIZE }, (_, i) => {
               const member = team.members[i];
               const own = member && spriteColors[member.pokemonId];
