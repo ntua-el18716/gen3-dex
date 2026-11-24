@@ -14,6 +14,7 @@ import {
   type EncounterPlacement,
   type NuzlockeEncounter,
 } from "@/lib/nuzlocke";
+import { useCurrentGame } from "@/state/current-game";
 import { useColors } from "@/theme/theme";
 
 /** Quick actions for a caught Pokémon in Party, Box, or Graveyard. */
@@ -87,6 +88,7 @@ function MonActionContent({
   onEditRoute: () => void;
 }) {
   const colors = useColors();
+  const { setGame } = useCurrentGame();
   const [markingDead, setMarkingDead] = useState(false);
   const [cause, setCause] = useState(encounter.causeOfDeath ?? "");
 
@@ -184,7 +186,7 @@ function MonActionContent({
               <TextInput
                 value={cause}
                 onChangeText={setCause}
-                placeholder="e.g. Norman's Slaking Retaliate"
+                placeholder="e.g. Norman's Slaking Facade"
                 placeholderTextColor={colors["ink-subtle"]}
                 autoFocus
                 className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
@@ -203,9 +205,9 @@ function MonActionContent({
                     onMove("dead", cause);
                     onClose();
                   }}
-                  className="h-11 flex-1 items-center justify-center rounded-tile bg-ink active:opacity-80"
+                  className="h-11 flex-1 items-center justify-center rounded-tile bg-red-500 active:opacity-80"
                 >
-                  <Text className="text-callout font-bold text-canvas">
+                  <Text className="text-callout font-bold text-white">
                     Send to Graveyard
                   </Text>
                 </Pressable>
@@ -248,6 +250,7 @@ function MonActionContent({
                 <ActionButton
                   icon={{ ios: "heart.slash", android: "heart_broken" }}
                   label="Mark Fallen (Graveyard)"
+                  danger
                   onPress={() => setMarkingDead(true)}
                 />
               )}
@@ -266,6 +269,7 @@ function MonActionContent({
                 </Pressable>
                 <Pressable
                   onPress={() => {
+                    setGame(game);
                     onClose();
                     router.push({
                       pathname: "/pokemon/[id]",
@@ -291,22 +295,25 @@ function ActionButton({
   icon,
   label,
   accent = false,
+  danger = false,
   disabled = false,
   onPress,
 }: {
   icon: { ios: string; android: string };
   label: string;
   accent?: boolean;
+  danger?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
+  const tint = accent ? colors["on-accent"] : danger ? "#EF4444" : colors.ink;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       className={`h-11 flex-row items-center justify-center gap-2 rounded-tile active:opacity-75 ${
-        accent ? "bg-accent" : "bg-sunken"
+        accent ? "bg-accent" : danger ? "bg-red-500/10" : "bg-sunken"
       }`}
       style={{ opacity: disabled ? 0.5 : 1 }}
     >
@@ -318,12 +325,12 @@ function ActionButton({
             web: icon.android,
           } as never
         }
-        tintColor={accent ? colors["on-accent"] : colors.ink}
+        tintColor={tint}
         size={17}
       />
       <Text
         className={`text-callout font-semibold ${
-          accent ? "text-on-accent" : "text-ink"
+          accent ? "text-on-accent" : danger ? "text-red-500" : "text-ink"
         }`}
       >
         {label}

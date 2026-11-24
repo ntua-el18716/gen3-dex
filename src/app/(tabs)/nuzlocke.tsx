@@ -1,6 +1,7 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { EncounterModal } from "@/components/nuzlocke/encounter-modal";
@@ -36,21 +37,30 @@ import {
   deadMembers,
   MAX_PARTY_SIZE,
   partyMembers,
+  type EncounterPlacement,
   type NuzlockeEncounter,
 } from "@/lib/nuzlocke";
 import { newMember } from "@/lib/teams";
 import { useCurrentGame } from "@/state/current-game";
 import { useNuzlocke } from "@/state/nuzlocke";
 import { useTeams } from "@/state/teams";
-import { useColors } from "@/theme/theme";
+import { hexToRgb, mix, typeColor } from "@/theme/colors";
+import { useColors, usePalette } from "@/theme/theme";
 
 type NuzlockeTab = "squad" | "routes" | "graveyard";
 type RouteFilter = "all" | "open" | "logged";
+type UndoToast = {
+  runId: string;
+  locationId: number;
+  previousPlacement: EncounterPlacement;
+  message: string;
+};
 
 /** 5th tab: Gen 3 Nuzlocke companion (can be hidden in Settings). */
 export default function NuzlockeScreen() {
   const db = useDb();
   const colors = useColors();
+  const { surface, accent: accentRgb } = usePalette();
   const { game: currentGame, setGame } = useCurrentGame();
   const { addTeams } = useTeams();
   const {
@@ -71,9 +81,11 @@ export default function NuzlockeScreen() {
   const [tab, setTab] = useState<NuzlockeTab>("squad");
   const [routeFilter, setRouteFilter] = useState<RouteFilter>("all");
   const [routeQuery, setRouteQuery] = useState("");
+  const deferredRouteQuery = useDeferredValue(routeQuery);
   const [showAllCaps, setShowAllCaps] = useState(false);
   /** Location ID of a boxed mon currently choosing a party slot to swap with. */
   const [swappingBoxLocId, setSwappingBoxLocId] = useState<number | null>(null);
+  const [undoToast, setUndoToast] = useState<UndoToast | null>(null);
 
   const [runModalOpen, setRunModalOpen] = useState(false);
   const [runModalTab, setRunModalTab] = useState<"runs" | "new">("runs");
@@ -125,7 +137,7 @@ export default function NuzlockeScreen() {
   );
 
   const filteredLocations = useMemo(() => {
-    const q = routeQuery.trim().toLowerCase();
+    const q = deferredRouteQuery.trim().toLowerCase();
     return locations.filter((loc) => {
       const hasEnc = encounterByLoc.has(loc.id);
       if (routeFilter === "open" && hasEnc) return false;
@@ -133,7 +145,9 @@ export default function NuzlockeScreen() {
       if (!q) return true;
       return loc.name.toLowerCase().includes(q);
     });
-  }, [locations, encounterByLoc, routeFilter, routeQuery]);
+  }, [locations, encounterByLoc, routeFilter, deferredRouteQuery]);
+
+  const openRouteCount = locations.length - encounterByLoc.size;
 
   const openRunModal = (initial: "runs" | "new") => {
     setRunModalTab(initial);
@@ -221,6 +235,29 @@ export default function NuzlockeScreen() {
       inductRun(activeRun.id);
     }
     setHofOpen(true);
+  };
+
+  const quickMove = (
+    enc: NuzlockeEncounter,
+    nextPlacement: EncounterPlacement,
+    displayName: string,
+  ) => {
+    const prev = enc.placement;
+    moveEncounter(activeRun.id, enc.locationId, nextPlacement);
+    const dest =
+      nextPlacement === "party"
+        ? "Party"
+        : nextPlacement === "box"
+          ? prev === "dead"
+            ? "PC Box (revived)"
+            : "PC Box"
+          : "Graveyard";
+    setUndoToast({
+      runId: activeRun.id,
+      locationId: enc.locationId,
+      previousPlacement: prev,
+      message: `${displayName} → ${dest}`,
+    });
   };
 
   const runWon =
@@ -408,6 +445,30 @@ export default function NuzlockeScreen() {
                   </View>
                 </View>
 
+                {/* Visual milestone progress track (8 Gyms + E4 + Champion) */}
+                <View className="flex-row gap-1">
+                  {levelCaps.map((cap, idx) => {
+                    const cleared = idx < activeRun.badges;
+                    const current = idx === activeRun.badges;
+                    const isChamp = idx === levelCaps.length - 1;
+                    return (
+                      <View
+                        key={cap.label}
+                        className="h-1.5 flex-1 rounded-full"
+                        style={{
+                          backgroundColor: cleared
+                            ? isChamp
+                              ? "#E2B33C"
+                              : colors.accent
+                            : current
+                              ? mix(accentRgb, surface, 0.4)
+                              : colors.sunken,
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+
                 <Pressable
                   onPress={() => setShowAllCaps((v) => !v)}
                   className="flex-row items-center justify-between rounded-tile bg-sunken/70 px-3 py-2 active:opacity-70"
@@ -493,17 +554,31 @@ export default function NuzlockeScreen() {
               </View>
             )}
 
-            {/* Quick run counters */}
+            {/* Quick run counters (tap to jump to section) */}
             <View className="flex-row gap-2">
               <StatPill
                 label="Party"
                 value={`${party.length}/${MAX_PARTY_SIZE}`}
+                active={tab === "squad"}
+                onPress={() => setTab("squad")}
               />
-              <StatPill label="Box" value={String(box.length)} />
-              <StatPill label="Fallen" value={String(dead.length)} />
+              <StatPill
+                label="Box"
+                value={String(box.length)}
+                onPress={() => setTab("squad")}
+              />
+              <StatPill
+                label="Fallen"
+                value={String(dead.length)}
+                active={tab === "graveyard"}
+                danger={dead.length > 0}
+                onPress={() => setTab("graveyard")}
+              />
               <StatPill
                 label="Routes"
                 value={`${activeRun.encounters.length}/${locations.length}`}
+                active={tab === "routes"}
+                onPress={() => setTab("routes")}
               />
             </View>
 
@@ -629,13 +704,25 @@ export default function NuzlockeScreen() {
                       if (!sp) return null;
                       const canEvolve =
                         (evolutionsOf.get(sp.id)?.length ?? 0) > 0;
+                      const displayName = enc.nickname || sp.name;
+                      const tint = hexToRgb(typeColor(sp.type1));
+                      const cardGradient = [
+                        mix(tint, surface, 0.16),
+                        mix(tint, surface, 0.03),
+                      ] as const;
                       return (
                         <Pressable
                           key={enc.locationId}
                           onPress={() => setSelectedMon(enc)}
-                          className="rounded-card bg-surface p-3 active:opacity-80"
+                          className="overflow-hidden rounded-card bg-surface p-3 active:opacity-80"
                           style={{ width: "48.5%" }}
                         >
+                          <LinearGradient
+                            colors={cardGradient}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={{ position: "absolute", inset: 0 }}
+                          />
                           <View className="flex-row items-center justify-between">
                             <View className="flex-row gap-1">
                               <TypeDot type={sp.type1} size={16} />
@@ -680,7 +767,7 @@ export default function NuzlockeScreen() {
                             className="text-center text-callout font-bold text-ink"
                             numberOfLines={1}
                           >
-                            {enc.nickname || sp.name}
+                            {displayName}
                           </Text>
                           <Text
                             className="text-center text-caption text-ink-subtle"
@@ -694,15 +781,11 @@ export default function NuzlockeScreen() {
                             <Pressable
                               onPress={(e) => {
                                 e.stopPropagation();
-                                moveEncounter(
-                                  activeRun.id,
-                                  enc.locationId,
-                                  "box",
-                                );
+                                quickMove(enc, "box", displayName);
                               }}
                               hitSlop={4}
-                              aria-label={`Move ${enc.nickname || sp.name} to PC Box`}
-                              className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-sunken py-1.5 active:opacity-60"
+                              aria-label={`Move ${displayName} to PC Box`}
+                              className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-surface/85 py-1.5 active:opacity-60"
                             >
                               <SymbolView
                                 name={{
@@ -720,15 +803,11 @@ export default function NuzlockeScreen() {
                             <Pressable
                               onPress={(e) => {
                                 e.stopPropagation();
-                                moveEncounter(
-                                  activeRun.id,
-                                  enc.locationId,
-                                  "dead",
-                                );
+                                quickMove(enc, "dead", displayName);
                               }}
                               hitSlop={4}
-                              aria-label={`Mark ${enc.nickname || sp.name} fallen`}
-                              className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-sunken py-1.5 active:opacity-60"
+                              aria-label={`Mark ${displayName} fallen`}
+                              className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-red-500/10 py-1.5 active:opacity-60"
                             >
                               <SymbolView
                                 name={{
@@ -736,10 +815,10 @@ export default function NuzlockeScreen() {
                                   android: "heart_broken",
                                   web: "heart_broken",
                                 }}
-                                tintColor={colors["ink-muted"]}
+                                tintColor="#EF4444"
                                 size={12}
                               />
-                              <Text className="text-[11px] font-semibold text-ink-muted">
+                              <Text className="text-[11px] font-semibold text-red-500">
                                 RIP
                               </Text>
                             </Pressable>
@@ -806,10 +885,10 @@ export default function NuzlockeScreen() {
                                   );
                                 } else {
                                   setSwappingBoxLocId(null);
-                                  moveEncounter(
-                                    activeRun.id,
-                                    enc.locationId,
+                                  quickMove(
+                                    enc,
                                     "party",
+                                    enc.nickname || sp.name,
                                   );
                                 }
                               }}
@@ -864,15 +943,11 @@ export default function NuzlockeScreen() {
                               onPress={(e) => {
                                 e.stopPropagation();
                                 setSwappingBoxLocId(null);
-                                moveEncounter(
-                                  activeRun.id,
-                                  enc.locationId,
-                                  "dead",
-                                );
+                                quickMove(enc, "dead", enc.nickname || sp.name);
                               }}
                               hitSlop={6}
                               aria-label={`Mark ${enc.nickname || sp.name} fallen`}
-                              className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-60"
+                              className="h-8 w-8 items-center justify-center rounded-full bg-red-500/10 active:opacity-60"
                             >
                               <SymbolView
                                 name={{
@@ -880,7 +955,7 @@ export default function NuzlockeScreen() {
                                   android: "heart_broken",
                                   web: "heart_broken",
                                 }}
-                                tintColor={colors["ink-muted"]}
+                                tintColor="#EF4444"
                                 size={14}
                               />
                             </Pressable>
@@ -950,9 +1025,18 @@ export default function NuzlockeScreen() {
               />
               <Segmented
                 options={[
-                  { value: "all" as RouteFilter, label: "All" },
-                  { value: "open" as RouteFilter, label: "Open" },
-                  { value: "logged" as RouteFilter, label: "Logged" },
+                  {
+                    value: "all" as RouteFilter,
+                    label: `All (${locations.length})`,
+                  },
+                  {
+                    value: "open" as RouteFilter,
+                    label: `Open (${openRouteCount})`,
+                  },
+                  {
+                    value: "logged" as RouteFilter,
+                    label: `Logged (${encounterByLoc.size})`,
+                  },
                 ]}
                 value={routeFilter}
                 onChange={setRouteFilter}
@@ -967,12 +1051,15 @@ export default function NuzlockeScreen() {
                     enc?.pokemonId !== null && enc?.pokemonId !== undefined
                       ? pokemonById.get(enc.pokemonId)
                       : undefined;
+                  const isUnpickedStarter = loc.kind === "starter" && !enc;
                   return (
                     <View key={loc.id}>
                       {i > 0 && <Divider className="ml-4" />}
                       <Pressable
                         onPress={() => setEditingLocation(loc)}
-                        className="flex-row items-center gap-3 px-4 py-3 active:bg-sunken"
+                        className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
+                          isUnpickedStarter ? "bg-accent/10" : ""
+                        }`}
                       >
                         {sp ? (
                           <View
@@ -992,7 +1079,11 @@ export default function NuzlockeScreen() {
                             />
                           </View>
                         ) : (
-                          <View className="h-[42px] w-[42px] items-center justify-center rounded-tile bg-sunken">
+                          <View
+                            className={`h-[42px] w-[42px] items-center justify-center rounded-tile ${
+                              isUnpickedStarter ? "bg-accent/20" : "bg-sunken"
+                            }`}
+                          >
                             <SymbolView
                               name={{
                                 ios:
@@ -1003,7 +1094,11 @@ export default function NuzlockeScreen() {
                                   loc.kind === "starter" ? "star" : "place",
                                 web: loc.kind === "starter" ? "star" : "place",
                               }}
-                              tintColor={colors["ink-subtle"]}
+                              tintColor={
+                                isUnpickedStarter
+                                  ? colors.accent
+                                  : colors["ink-subtle"]
+                              }
                               size={18}
                             />
                           </View>
@@ -1037,19 +1132,21 @@ export default function NuzlockeScreen() {
                           )}
                         </View>
                         {enc ? (
-                          <Tag>
-                            {enc.status === "missed"
-                              ? "Missed"
-                              : enc.placement === "party"
-                                ? "Party"
-                                : enc.placement === "dead"
-                                  ? "RIP"
-                                  : "Box"}
-                          </Tag>
+                          <RouteStatusPill encounter={enc} />
                         ) : (
-                          <View className="rounded-full bg-sunken px-3 py-1">
-                            <Text className="text-caption font-semibold text-ink-muted">
-                              Log
+                          <View
+                            className={`rounded-full px-3 py-1 ${
+                              isUnpickedStarter ? "bg-accent" : "bg-sunken"
+                            }`}
+                          >
+                            <Text
+                              className={`text-caption font-semibold ${
+                                isUnpickedStarter
+                                  ? "text-on-accent"
+                                  : "text-ink-muted"
+                              }`}
+                            >
+                              {isUnpickedStarter ? "Pick" : "Log"}
                             </Text>
                           </View>
                         )}
@@ -1122,11 +1219,7 @@ export default function NuzlockeScreen() {
                           <Pressable
                             onPress={(e) => {
                               e.stopPropagation();
-                              moveEncounter(
-                                activeRun.id,
-                                enc.locationId,
-                                "box",
-                              );
+                              quickMove(enc, "box", enc.nickname || sp.name);
                             }}
                             hitSlop={6}
                             aria-label={`Revive ${enc.nickname || sp.name} to PC Box`}
@@ -1142,7 +1235,7 @@ export default function NuzlockeScreen() {
                               size={12}
                             />
                             <Text className="text-caption font-semibold text-ink-muted">
-                              Box
+                              Revive
                             </Text>
                           </Pressable>
                         </Pressable>
@@ -1226,17 +1319,107 @@ export default function NuzlockeScreen() {
         onClose={() => setHofOpen(false)}
         onUpdateSnapshot={() => inductRun(activeRun.id)}
       />
+
+      {/* 1-tap Undo banner after quick Party/Box/RIP moves */}
+      {undoToast && undoToast.runId === activeRun.id && (
+        <View className="absolute bottom-3 left-4 right-4 flex-row items-center justify-between gap-3 rounded-card bg-ink px-4 py-3 shadow-md">
+          <Text
+            className="flex-1 text-callout font-semibold text-canvas"
+            numberOfLines={1}
+          >
+            {undoToast.message}
+          </Text>
+          <Pressable
+            onPress={() => {
+              moveEncounter(
+                undoToast.runId,
+                undoToast.locationId,
+                undoToast.previousPlacement,
+              );
+              setUndoToast(null);
+            }}
+            hitSlop={8}
+            className="rounded-full bg-accent px-3 py-1 active:opacity-80"
+          >
+            <Text className="text-caption font-bold text-on-accent">Undo</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setUndoToast(null)}
+            hitSlop={8}
+            aria-label="Dismiss"
+          >
+            <SymbolView
+              name={{ ios: "xmark", android: "close", web: "close" }}
+              tintColor={colors.canvas}
+              size={14}
+            />
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
 
-function StatPill({ label, value }: { label: string; value: string }) {
+function RouteStatusPill({ encounter }: { encounter: NuzlockeEncounter }) {
+  if (encounter.status === "missed") {
+    return (
+      <View className="rounded-full bg-sunken/70 px-2.5 py-0.5">
+        <Text className="text-caption font-semibold text-ink-subtle">
+          Missed
+        </Text>
+      </View>
+    );
+  }
+  if (encounter.placement === "party") {
+    return (
+      <View className="rounded-full bg-accent/15 px-2.5 py-0.5">
+        <Text className="text-caption font-semibold text-accent">Party</Text>
+      </View>
+    );
+  }
+  if (encounter.placement === "dead") {
+    return (
+      <View className="rounded-full bg-red-500/15 px-2.5 py-0.5">
+        <Text className="text-caption font-semibold text-red-500">RIP</Text>
+      </View>
+    );
+  }
   return (
-    <View className="flex-1 items-center rounded-tile bg-sunken py-2">
-      <Text className="text-callout font-bold text-ink" style={TABULAR}>
+    <View className="rounded-full bg-sunken px-2.5 py-0.5">
+      <Text className="text-caption font-semibold text-ink-muted">Box</Text>
+    </View>
+  );
+}
+
+function StatPill({
+  label,
+  value,
+  active = false,
+  danger = false,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  active?: boolean;
+  danger?: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      className={`flex-1 items-center rounded-tile py-2 active:opacity-70 ${
+        active ? "bg-accent/15" : "bg-sunken"
+      }`}
+    >
+      <Text
+        className={`text-callout font-bold ${
+          danger ? "text-red-500" : active ? "text-accent" : "text-ink"
+        }`}
+        style={TABULAR}
+      >
         {value}
       </Text>
       <Text className="text-caption text-ink-subtle">{label}</Text>
-    </View>
+    </Pressable>
   );
 }

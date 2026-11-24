@@ -74,7 +74,6 @@ export function HeroHeader({
   width: number;
 }) {
   const { canvas } = usePalette();
-  const colors = useColors();
   const [shiny, setShiny] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [defensesOpen, setDefensesOpen] = useState(false);
@@ -234,21 +233,10 @@ export function HeroHeader({
           onPress={() => setDefensesOpen(true)}
           hitSlop={8}
           aria-label="View type weaknesses and resistances"
-          className="flex-row items-center gap-2 rounded-full active:opacity-70"
+          className="flex-row items-center gap-2 active:opacity-70"
         >
           <TypeBadge type={pokemon.type1} />
           {pokemon.type2 && <TypeBadge type={pokemon.type2} />}
-          <View className="h-6 w-6 items-center justify-center rounded-full bg-surface/70">
-            <SymbolView
-              name={{
-                ios: "info.circle",
-                android: "info",
-                web: "info",
-              }}
-              tintColor={colors["ink-muted"]}
-              size={14}
-            />
-          </View>
         </Pressable>
         <View className="w-full flex-row gap-2">
           <Fact label="Height" value={formatHeight(pokemon.heightDm)} />

@@ -30,9 +30,38 @@ function rgbString([r, g, b]: readonly [number, number, number]) {
 }
 
 /** Modal to start a new Nuzlocke run or switch between saved runs. */
-export function RunModal({
-  visible,
-  initialTab = "runs",
+export function RunModal(props: {
+  visible: boolean;
+  initialTab?: "runs" | "new";
+  defaultGame: Game;
+  runs: NuzlockeRun[];
+  activeRunId: string | null;
+  onClose: () => void;
+  onSelectRun: (id: string) => void;
+  onCreateRun: (name: string, game: Game, rules: NuzlockeRules) => void;
+  onDeleteRun: (id: string) => void;
+}) {
+  const { visible, onClose, initialTab = "runs", runs } = props;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      {visible && (
+        <RunModalContent
+          key={`${initialTab}:${runs.length === 0 ? "empty" : "list"}`}
+          {...props}
+          initialTab={initialTab}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function RunModalContent({
+  initialTab,
   defaultGame,
   runs,
   activeRunId,
@@ -41,8 +70,7 @@ export function RunModal({
   onCreateRun,
   onDeleteRun,
 }: {
-  visible: boolean;
-  initialTab?: "runs" | "new";
+  initialTab: "runs" | "new";
   defaultGame: Game;
   runs: NuzlockeRun[];
   activeRunId: string | null;
@@ -85,242 +113,235 @@ export function RunModal({
   const showNewForm = tab === "new" || runs.length === 0;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+    <Pressable
+      onPress={onClose}
+      className="flex-1 items-center justify-center px-4 py-8"
+      style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
       <Pressable
-        onPress={onClose}
-        className="flex-1 items-center justify-center px-4 py-8"
-        style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
+        onPress={(e) => e.stopPropagation()}
+        className="max-h-[85%] w-full max-w-[400px] overflow-hidden rounded-card bg-surface"
       >
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          className="max-h-[85%] w-full max-w-[400px] overflow-hidden rounded-card bg-surface"
-        >
-          <View className="flex-row items-center justify-between px-4 py-3.5">
-            <Text className="text-headline font-bold text-ink">
-              {showNewForm ? "New Nuzlocke Run" : "Your Runs"}
-            </Text>
-            <View className="flex-row items-center gap-2">
-              {runs.length > 0 && (
-                <Pressable
-                  onPress={() => setTab(showNewForm ? "runs" : "new")}
-                  hitSlop={6}
-                  className="rounded-full bg-sunken px-3 py-1.5 active:opacity-70"
-                >
-                  <Text className="text-caption font-semibold text-ink">
-                    {showNewForm ? "Saved runs" : "+ New"}
-                  </Text>
-                </Pressable>
-              )}
+        <View className="flex-row items-center justify-between px-4 py-3.5">
+          <Text className="text-headline font-bold text-ink">
+            {showNewForm ? "New Nuzlocke Run" : "Your Runs"}
+          </Text>
+          <View className="flex-row items-center gap-2">
+            {runs.length > 0 && (
               <Pressable
-                onPress={onClose}
+                onPress={() => setTab(showNewForm ? "runs" : "new")}
                 hitSlop={6}
-                className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
+                className="rounded-full bg-sunken px-3 py-1.5 active:opacity-70"
               >
-                <SymbolView
-                  name={{ ios: "xmark", android: "close", web: "close" }}
-                  tintColor={colors.ink}
-                  size={15}
-                />
+                <Text className="text-caption font-semibold text-ink">
+                  {showNewForm ? "Saved runs" : "+ New"}
+                </Text>
               </Pressable>
-            </View>
+            )}
+            <Pressable
+              onPress={onClose}
+              hitSlop={6}
+              className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
+            >
+              <SymbolView
+                name={{ ios: "xmark", android: "close", web: "close" }}
+                tintColor={colors.ink}
+                size={15}
+              />
+            </Pressable>
           </View>
-          <Divider />
+        </View>
+        <Divider />
 
-          {showNewForm ? (
-            <ScrollView contentContainerClassName="gap-4 p-4">
-              <View className="gap-1.5">
-                <Label>Game version</Label>
-                <View className="flex-row gap-1.5">
-                  {GAMES.map((g) => {
-                    const active = g === game;
-                    const c = rgbString(GAME_ACCENTS[scheme][g]);
-                    return (
-                      <Pressable
-                        key={g}
-                        onPress={() => setGame(g)}
-                        className="flex-1 items-center justify-center rounded-tile py-2.5 active:opacity-75"
-                        style={{
-                          backgroundColor: active ? c : colors.sunken,
-                        }}
-                      >
-                        <Text
-                          className="text-callout font-bold"
-                          style={{
-                            color: active ? colors["on-accent"] : colors.ink,
-                          }}
-                        >
-                          {GAME_INFO[g].short}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <Text className="text-caption text-ink-subtle">
-                  Pokémon {GAME_INFO[game].name}
-                </Text>
-              </View>
-
-              <View className="gap-1.5">
-                <Label>Run name</Label>
-                <TextInput
-                  value={name}
-                  onChangeText={setName}
-                  placeholder={`${GAME_INFO[game].name} Nuzlocke`}
-                  placeholderTextColor={colors["ink-subtle"]}
-                  className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
-                />
-              </View>
-
-              <View className="gap-2.5">
-                <Label>Ruleset</Label>
-                <RuleToggle
-                  title="Hardcore Level Caps"
-                  note="Track exact Gym Leader & League ace level caps"
-                  value={rules.hardcore}
-                  onChange={(hardcore) => setRules((r) => ({ ...r, hardcore }))}
-                />
-                <RuleToggle
-                  title="Dupes Clause"
-                  note="Flag already-caught evolution lines on each route"
-                  value={rules.dupesClause}
-                  onChange={(dupesClause) =>
-                    setRules((r) => ({ ...r, dupesClause }))
-                  }
-                />
-                <RuleToggle
-                  title="Shiny Clause"
-                  note="Allow catching shinies even if their line is a dupe"
-                  value={rules.shinyClause}
-                  onChange={(shinyClause) =>
-                    setRules((r) => ({ ...r, shinyClause }))
-                  }
-                />
-              </View>
-
-              <Pressable
-                onPress={handleStart}
-                className="h-12 items-center justify-center rounded-tile bg-accent active:opacity-80"
-              >
-                <Text className="text-body font-bold text-on-accent">
-                  Start {GAME_INFO[game].name} Run
-                </Text>
-              </Pressable>
-            </ScrollView>
-          ) : (
-            <ScrollView contentContainerClassName="pb-2">
-              {runs.map((run, i) => {
-                const active = run.id === activeRunId;
-                const c = rgbString(GAME_ACCENTS[scheme][run.game]);
-                const partyCount = partyMembers(run).length;
-                const deadCount = deadMembers(run).length;
-                return (
-                  <View key={run.id}>
-                    {i > 0 && <Divider className="ml-14" />}
+        {showNewForm ? (
+          <ScrollView contentContainerClassName="gap-4 p-4">
+            <View className="gap-1.5">
+              <Label>Game version</Label>
+              <View className="flex-row gap-1.5">
+                {GAMES.map((g) => {
+                  const active = g === game;
+                  const c = rgbString(GAME_ACCENTS[scheme][g]);
+                  return (
                     <Pressable
-                      onPress={() => {
-                        onSelectRun(run.id);
-                        onClose();
+                      key={g}
+                      onPress={() => setGame(g)}
+                      className="flex-1 items-center justify-center rounded-tile py-2.5 active:opacity-75"
+                      style={{
+                        backgroundColor: active ? c : colors.sunken,
                       }}
-                      className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
-                        active ? "bg-sunken/60" : ""
-                      }`}
                     >
-                      <View
-                        className="h-9 w-9 items-center justify-center rounded-full"
-                        style={{ backgroundColor: c }}
-                      >
-                        <Text
-                          className="text-caption font-bold"
-                          style={{ color: colors["on-accent"] }}
-                        >
-                          {GAME_INFO[run.game].short}
-                        </Text>
-                      </View>
-                      <View className="flex-1 gap-0.5">
-                        <View className="flex-row items-center gap-1.5">
-                          <Text
-                            className="shrink text-body font-semibold text-ink"
-                            numberOfLines={1}
-                          >
-                            {run.name}
-                          </Text>
-                          {(run.hallOfFame || run.badges >= 10) && (
-                            <View
-                              className="flex-row items-center gap-0.5 rounded-full px-1.5 py-0.5"
-                              style={{
-                                backgroundColor: "rgba(226, 179, 60, 0.2)",
-                              }}
-                            >
-                              <SymbolView
-                                name={{
-                                  ios: "crown.fill",
-                                  android: "workspace_premium",
-                                  web: "workspace_premium",
-                                }}
-                                tintColor="#E2B33C"
-                                size={11}
-                              />
-                              <Text
-                                className="text-[10px] font-bold"
-                                style={{ color: "#E2B33C" }}
-                              >
-                                HoF
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                        <Text className="text-caption text-ink-subtle">
-                          {GAME_INFO[run.game].name} ·{" "}
-                          {run.hallOfFame || run.badges >= 10
-                            ? "Champion"
-                            : `${Math.min(run.badges, 8)}/8 badges`}{" "}
-                          · Party {partyCount} · RIP {deadCount}
-                        </Text>
-                      </View>
-                      {active && (
-                        <SymbolView
-                          name={{
-                            ios: "checkmark",
-                            android: "check",
-                            web: "check",
-                          }}
-                          tintColor={c}
-                          size={18}
-                        />
-                      )}
-                      <Pressable
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          confirmDelete(run);
+                      <Text
+                        className="text-callout font-bold"
+                        style={{
+                          color: active ? colors["on-accent"] : colors.ink,
                         }}
-                        hitSlop={8}
-                        aria-label={`Delete ${run.name}`}
-                        className="h-8 w-8 items-center justify-center rounded-full active:bg-sunken"
                       >
-                        <SymbolView
-                          name={{
-                            ios: "trash",
-                            android: "delete",
-                            web: "delete",
-                          }}
-                          tintColor={colors["ink-subtle"]}
-                          size={16}
-                        />
-                      </Pressable>
+                        {GAME_INFO[g].short}
+                      </Text>
                     </Pressable>
-                  </View>
-                );
-              })}
-            </ScrollView>
-          )}
-        </Pressable>
+                  );
+                })}
+              </View>
+              <Text className="text-caption text-ink-subtle">
+                Pokémon {GAME_INFO[game].name}
+              </Text>
+            </View>
+
+            <View className="gap-1.5">
+              <Label>Run name</Label>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder={`${GAME_INFO[game].name} Nuzlocke`}
+                placeholderTextColor={colors["ink-subtle"]}
+                className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
+              />
+            </View>
+
+            <View className="gap-2.5">
+              <Label>Ruleset</Label>
+              <RuleToggle
+                title="Hardcore Level Caps"
+                note="Track exact Gym Leader & League ace level caps"
+                value={rules.hardcore}
+                onChange={(hardcore) => setRules((r) => ({ ...r, hardcore }))}
+              />
+              <RuleToggle
+                title="Dupes Clause"
+                note="Flag already-caught evolution lines on each route"
+                value={rules.dupesClause}
+                onChange={(dupesClause) =>
+                  setRules((r) => ({ ...r, dupesClause }))
+                }
+              />
+              <RuleToggle
+                title="Shiny Clause"
+                note="Allow catching shinies even if their line is a dupe"
+                value={rules.shinyClause}
+                onChange={(shinyClause) =>
+                  setRules((r) => ({ ...r, shinyClause }))
+                }
+              />
+            </View>
+
+            <Pressable
+              onPress={handleStart}
+              className="h-12 items-center justify-center rounded-tile bg-accent active:opacity-80"
+            >
+              <Text className="text-body font-bold text-on-accent">
+                Start {GAME_INFO[game].name} Run
+              </Text>
+            </Pressable>
+          </ScrollView>
+        ) : (
+          <ScrollView contentContainerClassName="pb-2">
+            {runs.map((run, i) => {
+              const active = run.id === activeRunId;
+              const c = rgbString(GAME_ACCENTS[scheme][run.game]);
+              const partyCount = partyMembers(run).length;
+              const deadCount = deadMembers(run).length;
+              return (
+                <View key={run.id}>
+                  {i > 0 && <Divider className="ml-14" />}
+                  <Pressable
+                    onPress={() => {
+                      onSelectRun(run.id);
+                      onClose();
+                    }}
+                    className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
+                      active ? "bg-sunken/60" : ""
+                    }`}
+                  >
+                    <View
+                      className="h-9 w-9 items-center justify-center rounded-full"
+                      style={{ backgroundColor: c }}
+                    >
+                      <Text
+                        className="text-caption font-bold"
+                        style={{ color: colors["on-accent"] }}
+                      >
+                        {GAME_INFO[run.game].short}
+                      </Text>
+                    </View>
+                    <View className="flex-1 gap-0.5">
+                      <View className="flex-row items-center gap-1.5">
+                        <Text
+                          className="shrink text-body font-semibold text-ink"
+                          numberOfLines={1}
+                        >
+                          {run.name}
+                        </Text>
+                        {(run.hallOfFame || run.badges >= 10) && (
+                          <View
+                            className="flex-row items-center gap-0.5 rounded-full px-1.5 py-0.5"
+                            style={{
+                              backgroundColor: "rgba(226, 179, 60, 0.2)",
+                            }}
+                          >
+                            <SymbolView
+                              name={{
+                                ios: "crown.fill",
+                                android: "workspace_premium",
+                                web: "workspace_premium",
+                              }}
+                              tintColor="#E2B33C"
+                              size={11}
+                            />
+                            <Text
+                              className="text-[10px] font-bold"
+                              style={{ color: "#E2B33C" }}
+                            >
+                              HoF
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text className="text-caption text-ink-subtle">
+                        {GAME_INFO[run.game].name} ·{" "}
+                        {run.hallOfFame || run.badges >= 10
+                          ? "Champion"
+                          : `${Math.min(run.badges, 8)}/8 badges`}{" "}
+                        · Party {partyCount} · RIP {deadCount}
+                      </Text>
+                    </View>
+                    {active && (
+                      <SymbolView
+                        name={{
+                          ios: "checkmark",
+                          android: "check",
+                          web: "check",
+                        }}
+                        tintColor={c}
+                        size={18}
+                      />
+                    )}
+                    <Pressable
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        confirmDelete(run);
+                      }}
+                      hitSlop={8}
+                      aria-label={`Delete ${run.name}`}
+                      className="h-8 w-8 items-center justify-center rounded-full active:bg-sunken"
+                    >
+                      <SymbolView
+                        name={{
+                          ios: "trash",
+                          android: "delete",
+                          web: "delete",
+                        }}
+                        tintColor={colors["ink-subtle"]}
+                        size={16}
+                      />
+                    </Pressable>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </ScrollView>
+        )}
       </Pressable>
-    </Modal>
+    </Pressable>
   );
 }
 

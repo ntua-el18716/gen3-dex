@@ -250,13 +250,15 @@ function EncounterModalContent({
           contentContainerClassName="gap-4 p-4"
           keyboardShouldPersistTaps="handled"
         >
-          <Segmented
-            options={STATUS_OPTIONS}
-            value={status}
-            onChange={setStatus}
-            fill
-            small
-          />
+          {location.kind !== "starter" && (
+            <Segmented
+              options={STATUS_OPTIONS}
+              value={status}
+              onChange={setStatus}
+              fill
+              small
+            />
+          )}
 
           {/* Species picker */}
           <View className="gap-2">
@@ -265,7 +267,10 @@ function EncounterModalContent({
                 {status === "missed" ? "Species (optional)" : "Pokémon"}
               </Label>
               <Pressable
-                onPress={() => setShowAllSpecies((v) => !v)}
+                onPress={() => {
+                  setShowAllSpecies((v) => !v);
+                  setSearch("");
+                }}
                 hitSlop={6}
                 className="rounded-full bg-sunken px-2.5 py-1 active:opacity-70"
               >
@@ -431,7 +436,11 @@ function EncounterModalContent({
               </View>
             </>
           )}
+        </ScrollView>
 
+        {/* Sticky Save Footer */}
+        <Divider />
+        <View className="p-3.5">
           <Pressable
             onPress={handleSave}
             disabled={!canSave}
@@ -447,7 +456,7 @@ function EncounterModalContent({
               {existing ? "Update Encounter" : "Log Encounter"}
             </Text>
           </Pressable>
-        </ScrollView>
+        </View>
       </Pressable>
     </Pressable>
   );
