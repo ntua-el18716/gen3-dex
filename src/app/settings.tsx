@@ -208,8 +208,8 @@ export default function SettingsScreen() {
                   Breeding tab
                 </Text>
                 <Text className="text-caption text-ink-subtle">
-                  Egg move finder, 15 Egg Groups with bridge species, and Gen 3
-                  IV inheritance rules.
+                  15 Egg Groups with bridge species, hatch steps, and Gen 3 IV
+                  inheritance rules.
                 </Text>
               </View>
             </View>

@@ -11,6 +11,25 @@ import { titleCase } from "@/lib/pokemon-format";
 
 const STEPS_PER_CYCLE = 256;
 
+/** Iconic Gen 3 representative sprite for each Egg Group pill. */
+const EGG_GROUP_MASCOT: Record<EggGroup, number> = {
+  monster: 248, // Tyranitar
+  "water-1": 260, // Swampert
+  bug: 212, // Scizor
+  flying: 277, // Swellow
+  field: 25, // Pikachu
+  fairy: 35, // Clefairy
+  grass: 254, // Sceptile
+  "human-like": 65, // Alakazam
+  "water-3": 342, // Crawdaunt
+  mineral: 376, // Metagross
+  amorphous: 94, // Gengar
+  "water-2": 130, // Gyarados
+  ditto: 132, // Ditto
+  dragon: 373, // Salamence
+  undiscovered: 384, // Rayquaza
+};
+
 type Props = {
   catalog: EggGroupCatalogEntry[];
   game: Game;
@@ -68,10 +87,21 @@ export function EggGroupsTab({ catalog, game }: Props) {
               }}
               role="tab"
               aria-selected={on}
-              className={`flex-row items-center gap-1.5 rounded-full px-3 py-1.5 active:opacity-70 ${
+              className={`flex-row items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 active:opacity-70 ${
                 on ? "bg-accent" : "bg-surface"
               }`}
             >
+              <View
+                className={`h-6 w-6 items-center justify-center rounded-full ${
+                  on ? "bg-white/20" : "bg-sunken"
+                }`}
+              >
+                <Sprite
+                  id={EGG_GROUP_MASCOT[entry.group]}
+                  size={22}
+                  game={game}
+                />
+              </View>
               <Text
                 className={`text-caption font-semibold ${
                   on ? "text-on-accent" : "text-ink"

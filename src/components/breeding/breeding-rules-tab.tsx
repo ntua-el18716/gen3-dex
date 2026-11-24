@@ -1,9 +1,16 @@
 import { SymbolView } from "expo-symbols";
 import { Text, View } from "react-native";
 
+import { ItemIcon } from "@/components/item-icon";
+import { Sprite } from "@/components/sprite";
 import { Card, Divider, SectionTitle, TABULAR, Tag } from "@/components/ui";
 import type { Game } from "@/db/schema";
 import { useColors } from "@/theme/theme";
+
+const ITEM_POKE_BALL = 4;
+const ITEM_EVERSTONE = 195;
+const ITEM_SEA_INCENSE = 220;
+const ITEM_LAX_INCENSE = 221;
 
 const EGG_ODDS = [
   {
@@ -149,13 +156,23 @@ export function BreedingRulesTab({ game }: { game: Game }) {
       {/* Emerald-only Nature & Hatching */}
       <View className="gap-2">
         <SectionTitle>Nature &amp; Hatch Speed</SectionTitle>
-        <Card className="gap-3 p-4">
-          <View className="gap-1">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-body font-bold text-ink">
-                Everstone Nature Passing
-              </Text>
-              <Tag>Emerald only</Tag>
+        <Card className="gap-3.5 p-4">
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-1 flex-row items-center gap-2">
+                <View className="h-9 w-9 items-center justify-center rounded-tile bg-sunken">
+                  <ItemIcon id={ITEM_EVERSTONE} size={26} />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-body font-bold text-ink">
+                    Everstone Nature Passing
+                  </Text>
+                  <Text className="text-micro text-ink-subtle">
+                    50% chance · Emerald only
+                  </Text>
+                </View>
+              </View>
+              <Sprite id={132} size={34} game={game} />
             </View>
             <Text className="text-caption text-ink-muted">
               Give an <Text className="font-semibold text-ink">Everstone</Text>{" "}
@@ -173,12 +190,20 @@ export function BreedingRulesTab({ game }: { game: Game }) {
 
           <Divider />
 
-          <View className="gap-1">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-body font-bold text-ink">
-                Flame Body / Magma Armor
-              </Text>
-              <Tag>Emerald only</Tag>
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-1">
+                <Text className="text-body font-bold text-ink">
+                  Flame Body / Magma Armor
+                </Text>
+                <Text className="text-micro text-ink-subtle">
+                  Halves hatch steps · Emerald only
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <Sprite id={218} size={32} game={game} />
+                <Sprite id={323} size={32} game={game} />
+              </View>
             </View>
             <Text className="text-caption text-ink-muted">
               Every egg cycle is{" "}
@@ -230,32 +255,72 @@ export function BreedingRulesTab({ game }: { game: Game }) {
       {/* Moves, Incense & Quirks */}
       <View className="gap-2">
         <SectionTitle>Moves, Species &amp; Incense</SectionTitle>
-        <Card className="gap-2.5 p-4">
-          <RuleBullet
-            title="Moves come from the Father"
-            body="Only the Father passes Egg Moves and TM/HM moves (in Gen 3, Mothers cannot pass Egg Moves). A Level-Up move is passed only if both parents know it."
-          />
+        <Card className="gap-3 p-4">
+          <View className="flex-row items-start gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-tile bg-sunken">
+              <Sprite id={235} size={34} game={game} />
+            </View>
+            <View className="flex-1 gap-0.5">
+              <Text className="text-callout font-bold text-ink">
+                Moves come from the Father
+              </Text>
+              <Text className="text-caption text-ink-muted">
+                Only the Father passes Egg Moves and TM/HM moves (Mothers cannot
+                pass Egg Moves in Gen 3). Level-Up moves pass only if both
+                parents know them.
+              </Text>
+            </View>
+          </View>
+
           <Divider />
-          <RuleBullet
-            title="Baby Incense (Gen 3)"
-            body="Hold Sea Incense on Marill/Azumarill to hatch Azurill; hold Lax Incense on Wobbuffet to hatch Wynaut."
-          />
+
+          <View className="gap-2">
+            <Text className="text-callout font-bold text-ink">
+              Baby Incense (Gen 3)
+            </Text>
+            <View className="flex-row gap-2">
+              <View className="flex-1 flex-row items-center gap-2 rounded-tile bg-sunken/70 px-2.5 py-2">
+                <ItemIcon id={ITEM_SEA_INCENSE} size={24} />
+                <View className="flex-1">
+                  <Text className="text-caption font-semibold text-ink">
+                    Sea Incense
+                  </Text>
+                  <Text className="text-micro text-ink-subtle">→ Azurill</Text>
+                </View>
+                <Sprite id={298} size={30} game={game} />
+              </View>
+              <View className="flex-1 flex-row items-center gap-2 rounded-tile bg-sunken/70 px-2.5 py-2">
+                <ItemIcon id={ITEM_LAX_INCENSE} size={24} />
+                <View className="flex-1">
+                  <Text className="text-caption font-semibold text-ink">
+                    Lax Incense
+                  </Text>
+                  <Text className="text-micro text-ink-subtle">→ Wynaut</Text>
+                </View>
+                <Sprite id={360} size={30} game={game} />
+              </View>
+            </View>
+          </View>
+
           <Divider />
-          <RuleBullet
-            title="Abilities & Poké Balls"
-            body="Hidden Abilities and Poké Ball inheritance do not exist in Gen 3. Every hatched egg is in a standard Poké Ball, and dual-ability species roll 50/50."
-          />
+
+          <View className="flex-row items-start gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-tile bg-sunken">
+              <ItemIcon id={ITEM_POKE_BALL} size={26} />
+            </View>
+            <View className="flex-1 gap-0.5">
+              <Text className="text-callout font-bold text-ink">
+                Abilities &amp; Poké Balls
+              </Text>
+              <Text className="text-caption text-ink-muted">
+                Hidden Abilities and Poké Ball inheritance do not exist in Gen
+                3. Every hatched egg is in a standard Poké Ball, and
+                dual-ability species roll 50/50.
+              </Text>
+            </View>
+          </View>
         </Card>
       </View>
-    </View>
-  );
-}
-
-function RuleBullet({ title, body }: { title: string; body: string }) {
-  return (
-    <View className="gap-0.5">
-      <Text className="text-callout font-bold text-ink">{title}</Text>
-      <Text className="text-caption text-ink-muted">{body}</Text>
     </View>
   );
 }
