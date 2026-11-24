@@ -4,6 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
+import { ItemIcon } from "@/components/item-icon";
 import { PokeballMark } from "@/components/pokeball-mark";
 import { useTypeGradient } from "@/components/pokemon-row";
 import { Sprite } from "@/components/sprite";
@@ -12,7 +13,9 @@ import { PurposeIcon } from "@/components/teams/purpose-icon";
 import { TypeDot } from "@/components/type-badge";
 import {
   Card,
+  Chevron,
   Divider,
+  Label,
   Pills,
   SectionTitle,
   Segmented,
@@ -63,58 +66,95 @@ export default function TeamScreen() {
 function TeamEditor({ team }: { team: Team }) {
   const db = useDb();
   const colors = useColors();
-  const { updateTeam, deleteTeam } = useTeams();
+  const { addTeams, updateTeam, deleteTeam } = useTeams();
   const change = (patch: Partial<Team>) =>
     updateTeam(team.id, (t) => ({ ...t, ...patch }));
   const details = useMemo(() => getTeamDetails(db, team), [db, team]);
   const issues = teamIssues(team);
 
+  const duplicateTeam = () => {
+    const [copyId] = addTeams([
+      {
+        name: team.name ? `${team.name} (Copy)` : "Untitled team (Copy)",
+        game: team.game,
+        purpose: team.purpose,
+        levelMode: team.levelMode,
+        note: team.note,
+        members: team.members.map((m) => ({
+          ...m,
+          moveIds: [...m.moveIds],
+          evs: { ...m.evs },
+          ivs: { ...m.ivs },
+        })),
+      },
+    ]);
+    if (copyId) {
+      router.replace({ pathname: "/teams/[id]", params: { id: copyId } });
+    }
+  };
+
   return (
     <ScrollView
-      contentContainerClassName="gap-6 px-4 pb-12 pt-2"
+      contentContainerClassName="gap-6 px-4 pb-12 pt-3"
       keyboardShouldPersistTaps="handled"
     >
-      <Stack.Screen options={{ title: "" }} />
+      <Stack.Screen options={{ title: team.name || "Team" }} />
 
-      <View className="gap-4">
-        <TextInput
-          className="h-11 px-1 text-title font-bold tracking-tight text-ink outline-none"
-          placeholder="Name this team"
-          placeholderTextColor={colors["ink-subtle"]}
-          value={team.name}
-          onChangeText={(name) => change({ name })}
-          maxLength={40}
-        />
-        <Pills
-          options={TEAM_PURPOSES.map((p) => ({
-            value: p,
-            label: purposeName(p).replace("Battle ", ""),
-            a11yLabel: purposeName(p),
-            left: <PurposeIcon purpose={p} game={team.game} size={32} />,
-          }))}
-          value={team.purpose}
-          onChange={(p) => updateTeam(team.id, (t) => withPurpose(t, p))}
-        />
-        {isFrontier(team.purpose) ? (
-          <Segmented
-            options={[
-              { value: "50", label: "Level 50" },
-              { value: "open", label: "Open Level" },
-            ]}
-            value={team.levelMode}
-            onChange={(levelMode) => change({ levelMode })}
-            fill
+      {/* Team setup card */}
+      <Card className="gap-4 p-4">
+        <View className="flex-row items-center gap-3">
+          <PurposeIcon purpose={team.purpose} game={team.game} size={40} />
+          <View className="flex-1">
+            <TextInput
+              className="h-10 text-title font-bold tracking-tight text-ink outline-none"
+              placeholder="Name this team"
+              placeholderTextColor={colors["ink-subtle"]}
+              value={team.name}
+              onChangeText={(name) => change({ name })}
+              maxLength={40}
+            />
+          </View>
+        </View>
+
+        <Divider />
+
+        <View className="gap-2">
+          <Label>Purpose</Label>
+          <Pills
+            options={TEAM_PURPOSES.map((p) => ({
+              value: p,
+              label: purposeName(p).replace("Battle ", ""),
+              a11yLabel: purposeName(p),
+              left: <PurposeIcon purpose={p} game={team.game} size={28} />,
+            }))}
+            value={team.purpose}
+            onChange={(p) => updateTeam(team.id, (t) => withPurpose(t, p))}
           />
-        ) : (
-          <Segmented
-            options={GAME_OPTIONS}
-            value={team.game}
-            onChange={(game) => change({ game })}
-            tone="accent"
-            fill
-          />
-        )}
-      </View>
+        </View>
+
+        <View className="gap-2">
+          <Label>{isFrontier(team.purpose) ? "Level mode" : "Game"}</Label>
+          {isFrontier(team.purpose) ? (
+            <Segmented
+              options={[
+                { value: "50", label: "Level 50" },
+                { value: "open", label: "Open Level" },
+              ]}
+              value={team.levelMode}
+              onChange={(levelMode) => change({ levelMode })}
+              fill
+            />
+          ) : (
+            <Segmented
+              options={GAME_OPTIONS}
+              value={team.game}
+              onChange={(game) => change({ game })}
+              tone="accent"
+              fill
+            />
+          )}
+        </View>
+      </Card>
 
       {issues.length > 0 && team.members.length > 0 && (
         <View className="flex-row gap-3 rounded-card bg-amber-500/15 p-4">
@@ -169,10 +209,14 @@ function TeamEditor({ team }: { team: Team }) {
           >
             <Pressable
               role="button"
-              className="h-16 flex-row items-center justify-center gap-2 rounded-card border border-dashed border-ink-subtle/50 active:opacity-60"
+              className="h-16 flex-row items-center justify-center gap-2 rounded-card border border-dashed border-accent/40 bg-surface active:opacity-70"
             >
               <SymbolView
-                name={{ ios: "plus", android: "add", web: "add" }}
+                name={{
+                  ios: "plus.circle.fill",
+                  android: "add_circle",
+                  web: "add_circle",
+                }}
                 tintColor={colors.accent}
                 size={20}
               />
@@ -200,30 +244,48 @@ function TeamEditor({ team }: { team: Team }) {
         />
       </View>
 
-      {team.members.length > 0 && (
-        <Link
-          href={{ pathname: "/teams/[id]/export", params: { id: team.id } }}
-          asChild
-        >
-          <Pressable
-            role="button"
-            className="h-12 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-60"
+      <View className="flex-row gap-2.5">
+        {team.members.length > 0 && (
+          <Link
+            href={{ pathname: "/teams/[id]/export", params: { id: team.id } }}
+            asChild
           >
-            <SymbolView
-              name={{
-                ios: "square.and.arrow.up",
-                android: "share",
-                web: "share",
-              }}
-              tintColor={colors.ink}
-              size={20}
-            />
-            <Text className="text-body font-semibold text-ink">
-              Share as text
-            </Text>
-          </Pressable>
-        </Link>
-      )}
+            <Pressable
+              role="button"
+              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-70"
+            >
+              <SymbolView
+                name={{
+                  ios: "square.and.arrow.up",
+                  android: "share",
+                  web: "share",
+                }}
+                tintColor={colors.accent}
+                size={18}
+              />
+              <Text className="text-callout font-semibold text-accent">
+                Share text
+              </Text>
+            </Pressable>
+          </Link>
+        )}
+        <Pressable
+          onPress={duplicateTeam}
+          role="button"
+          className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-70"
+        >
+          <SymbolView
+            name={{
+              ios: "doc.on.doc",
+              android: "content_copy",
+              web: "content_copy",
+            }}
+            tintColor={colors.ink}
+            size={18}
+          />
+          <Text className="text-callout font-semibold text-ink">Duplicate</Text>
+        </Pressable>
+      </View>
 
       <DeleteButton
         onDelete={() => {
@@ -277,7 +339,7 @@ function TeamCoverageCard({
       <Card className="gap-3 p-4">
         {mode === "defense" ? (
           <>
-            {summary.unresistedWeaknesses.length > 0 && (
+            {summary.unresistedWeaknesses.length > 0 ? (
               <View className="gap-1.5 rounded-tile bg-amber-500/15 p-3">
                 <Text className="text-caption font-semibold text-ink">
                   Shared weaknesses with no resist:
@@ -295,6 +357,21 @@ function TeamCoverageCard({
                     </View>
                   ))}
                 </View>
+              </View>
+            ) : (
+              <View className="flex-row items-center gap-2 rounded-tile bg-emerald-500/15 px-3 py-2">
+                <SymbolView
+                  name={{
+                    ios: "checkmark.shield.fill",
+                    android: "verified_user",
+                    web: "verified_user",
+                  }}
+                  tintColor="#059669"
+                  size={15}
+                />
+                <Text className="text-caption font-semibold text-emerald-600">
+                  No shared unresisted weaknesses — solid defensive balance!
+                </Text>
               </View>
             )}
             <View className="flex-row flex-wrap gap-1.5">
@@ -458,9 +535,10 @@ function MemberCard({
                   </Text>
                 </View>
                 {detail && (
-                  <View className="ml-auto flex-row gap-1">
-                    <TypeDot type={detail.type1} size={22} />
-                    {detail.type2 && <TypeDot type={detail.type2} size={22} />}
+                  <View className="ml-auto flex-row items-center gap-1">
+                    <TypeDot type={detail.type1} size={20} />
+                    {detail.type2 && <TypeDot type={detail.type2} size={20} />}
+                    <Chevron />
                   </View>
                 )}
               </View>
@@ -477,8 +555,9 @@ function MemberCard({
                           });
                         }}
                         hitSlop={4}
-                        className="active:opacity-60"
+                        className="flex-row items-center gap-1 active:opacity-60"
                       >
+                        <ItemIcon id={member.itemId} size={18} />
                         <Text className="text-callout font-semibold text-ink underline decoration-ink-subtle">
                           {detail.itemName}
                         </Text>
@@ -521,7 +600,7 @@ function MemberCard({
                         params: { id: m.id },
                       });
                     }}
-                    className="w-[48.5%] flex-row items-center gap-1.5 rounded-lg bg-surface/70 py-1 pl-1 pr-2.5 active:opacity-60"
+                    className="w-[48.5%] flex-row items-center gap-1.5 rounded-lg bg-surface/85 py-1.5 pl-1.5 pr-2.5 active:opacity-60"
                   >
                     <TypeDot type={m.type} size={18} />
                     <Text

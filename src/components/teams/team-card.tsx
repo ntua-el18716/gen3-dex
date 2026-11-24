@@ -1,9 +1,13 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
+import { PokeballIcon } from "@/components/pokeball-mark";
 import { Sprite } from "@/components/sprite";
+import { Card, Divider, TABULAR } from "@/components/ui";
 import { spriteColors } from "@/generated/sprite-colors";
+import { facilityInfo } from "@/lib/frontier-facilities";
 import { purposeLabel } from "@/lib/team-labels";
 import {
   FRONTIER_PARTY_SIZE,
@@ -12,22 +16,20 @@ import {
   teamIssues,
   type Team,
 } from "@/lib/teams";
-import { hexToRgb, mix, vivid } from "@/theme/colors";
+import { GAME_ACCENTS, hexToRgb, mix, vivid } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
 import { PurposeIcon } from "./purpose-icon";
 
-const SLOT = 56;
-const SPRITE = 68;
+const SPRITE = 58;
 
 /**
- * A team in a list. No card around it: the Pokémon are the picture, arranged
- * in rows of 3 on coloured discs so even large final evolutions stay big and
- * never touch each other. Empty slots are small dots.
+ * A team summary card: tinted header with purpose badge, title, slot count,
+ * and a sleek 3-column roster grid of softly tinted Pokémon tiles.
  */
 export function TeamCard({ team }: { team: Team }) {
   const colors = useColors();
-  const { canvas } = usePalette();
+  const { surface } = usePalette();
   const blocked = team.members.length > 0 && teamIssues(team).length > 0;
   const totalSlots =
     isFrontier(team.purpose) && team.members.length <= FRONTIER_PARTY_SIZE
@@ -41,82 +43,170 @@ export function TeamCard({ team }: { team: Team }) {
         ]
       : [[0, 1, 2]];
 
+  const facility = isFrontier(team.purpose)
+    ? facilityInfo(team.purpose)
+    : undefined;
+  const accentRgb = facility
+    ? hexToRgb(facility.color)
+    : GAME_ACCENTS.light[team.game];
+  const headerGradient = [
+    mix(accentRgb, surface, 0.14),
+    mix(accentRgb, surface, 0.02),
+  ] as const;
+
+  const trimmedNote = team.note.trim();
+
   return (
     <Link href={{ pathname: "/teams/[id]", params: { id: team.id } }} asChild>
-      <Pressable className="gap-3 py-3 active:opacity-60">
-        <View className="flex-row items-center gap-2.5 px-1">
-          <PurposeIcon purpose={team.purpose} game={team.game} size={28} />
-          <View className="flex-1">
-            <Text
-              className="text-headline font-semibold text-ink"
-              numberOfLines={1}
-            >
-              {team.name || "Untitled team"}
-            </Text>
-            <Text className="text-caption text-ink-muted" numberOfLines={1}>
-              {purposeLabel(team)}
-              {blocked ? " · can’t enter yet" : ""}
-            </Text>
+      <Pressable className="active:opacity-80">
+        <Card className="overflow-hidden">
+          {/* Header */}
+          <View className="overflow-hidden px-3.5 py-3">
+            <LinearGradient
+              colors={headerGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0.8 }}
+              style={{ position: "absolute", inset: 0 }}
+            />
+            <View className="flex-row items-center gap-3">
+              <PurposeIcon purpose={team.purpose} game={team.game} size={36} />
+              <View className="flex-1 gap-0.5">
+                <Text
+                  className="text-headline font-bold text-ink"
+                  numberOfLines={1}
+                >
+                  {team.name || "Untitled team"}
+                </Text>
+                <View className="flex-row items-center gap-1.5">
+                  <Text
+                    className="shrink text-caption font-medium text-ink-muted"
+                    numberOfLines={1}
+                  >
+                    {purposeLabel(team)}
+                  </Text>
+                  {blocked && (
+                    <View className="flex-row items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5">
+                      <SymbolView
+                        name={{
+                          ios: "exclamationmark.triangle.fill",
+                          android: "warning",
+                          web: "warning",
+                        }}
+                        tintColor="#D97706"
+                        size={10}
+                      />
+                      <Text className="text-[10px] font-bold text-amber-600">
+                        Rules
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="rounded-full bg-surface/85 px-2.5 py-1">
+                  <Text
+                    className="text-caption font-bold text-ink-muted"
+                    style={TABULAR}
+                  >
+                    {team.members.length}/{totalSlots}
+                  </Text>
+                </View>
+                <SymbolView
+                  name={{
+                    ios: "chevron.right",
+                    android: "chevron_right",
+                    web: "chevron_right",
+                  }}
+                  tintColor={colors["ink-subtle"]}
+                  size={16}
+                />
+              </View>
+            </View>
           </View>
-          <SymbolView
-            name={{
-              ios: "chevron.right",
-              android: "chevron_right",
-              web: "chevron_right",
-            }}
-            tintColor={colors["ink-subtle"]}
-            size={20}
-          />
-        </View>
-        {team.members.length === 0 ? (
-          <Text className="px-1 text-callout text-ink-subtle">
-            No Pokémon yet. Tap to add some.
-          </Text>
-        ) : (
-          <View className="gap-4 py-2">
-            {rows.map((row, rowIndex) => (
-              <View
-                key={rowIndex}
-                className="flex-row items-center justify-around px-2"
-              >
-                {row.map((i) => {
-                  const member = team.members[i];
-                  const own = member && spriteColors[member.pokemonId];
-                  return (
-                    <View
-                      key={i}
-                      className="items-center justify-center"
-                      style={{ width: SLOT, height: SLOT }}
-                    >
-                      {member ? (
-                        <>
-                          <View
-                            className="absolute inset-0 rounded-full"
-                            style={{
-                              backgroundColor: own
-                                ? mix(vivid(hexToRgb(own[0])), canvas, 0.28)
-                                : colors.sunken,
-                            }}
-                          />
-                          {/* Bigger than its disc, so it stands out of it. */}
-                          <View style={{ margin: (SLOT - SPRITE) / 2 }}>
+
+          <Divider />
+
+          {/* Roster grid */}
+          {team.members.length === 0 ? (
+            <View className="p-3">
+              <View className="flex-row items-center justify-center gap-2 rounded-tile border border-dashed border-line py-4">
+                <SymbolView
+                  name={{
+                    ios: "plus.circle",
+                    android: "add_circle_outline",
+                    web: "add_circle_outline",
+                  }}
+                  tintColor={colors["ink-subtle"]}
+                  size={16}
+                />
+                <Text className="text-callout font-medium text-ink-subtle">
+                  No Pokémon yet · Tap to add
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View className="gap-2 p-3">
+              {rows.map((row, rowIndex) => (
+                <View key={rowIndex} className="flex-row gap-2">
+                  {row.map((i) => {
+                    const member = team.members[i];
+                    const own = member && spriteColors[member.pokemonId];
+                    const tileBg = member
+                      ? own
+                        ? mix(vivid(hexToRgb(own[0])), surface, 0.14)
+                        : colors.sunken
+                      : undefined;
+                    return (
+                      <View
+                        key={i}
+                        className={`h-[76px] flex-1 items-center justify-center rounded-tile ${
+                          member ? "" : "bg-sunken/45"
+                        }`}
+                        style={tileBg ? { backgroundColor: tileBg } : undefined}
+                      >
+                        {member ? (
+                          <>
+                            <View className="absolute right-1.5 top-1 rounded-md bg-surface/80 px-1 py-0.5">
+                              <Text
+                                className="text-[10px] font-bold text-ink-muted"
+                                style={TABULAR}
+                              >
+                                {member.level}
+                              </Text>
+                            </View>
                             <Sprite
                               id={member.pokemonId}
                               size={SPRITE}
                               game={team.game}
                             />
+                          </>
+                        ) : (
+                          <View style={{ opacity: 0.2 }}>
+                            <PokeballIcon
+                              size={20}
+                              color={colors["ink-subtle"]}
+                            />
                           </View>
-                        </>
-                      ) : (
-                        <View className="h-2.5 w-2.5 rounded-full bg-line" />
-                      )}
-                    </View>
-                  );
-                })}
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+          )}
+
+          {trimmedNote.length > 0 && (
+            <>
+              <Divider />
+              <View className="px-3.5 py-2">
+                <Text className="text-caption text-ink-muted" numberOfLines={1}>
+                  {trimmedNote}
+                </Text>
               </View>
-            ))}
-          </View>
-        )}
+            </>
+          )}
+        </Card>
       </Pressable>
     </Link>
   );
