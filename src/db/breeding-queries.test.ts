@@ -7,7 +7,11 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { formatFatherLearn, sharesEggGroup, SMEARGLE_ID } from "@/lib/breeding";
 
-import { getEggMoveBreeding } from "./breeding-queries";
+import {
+  getEggMoveBreeding,
+  listEggGroupCatalog,
+  listEggMoveSpecies,
+} from "./breeding-queries";
 import * as schema from "./schema";
 
 const DB_PATH = path.resolve("assets/db/gen3.db");
@@ -241,4 +245,18 @@ describe.skipIf(!existsSync(DB_PATH))("breeding-queries", () => {
       expect(rows.length).toBeGreaterThan(900);
     },
   );
+
+  it("lists egg move species including evolved forms and all 15 egg groups", () => {
+    const emeraldEggMoves = listEggMoveSpecies(db, "emerald");
+    // Salamence (#373) inherits Bagon's Dragon Dance egg move.
+    const salamence = emeraldEggMoves.find((e) => e.id === 373);
+    expect(salamence).toBeDefined();
+    expect(salamence!.moves.some((m) => m.name === "Dragon Dance")).toBe(true);
+
+    const catalog = listEggGroupCatalog(db);
+    expect(catalog).toHaveLength(15);
+    const dragon = catalog.find((c) => c.group === "dragon")!;
+    expect(dragon.members.some((m) => m.name === "Salamence")).toBe(true);
+    expect(dragon.bridgeCount).toBeGreaterThan(0);
+  });
 });

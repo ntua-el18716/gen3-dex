@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import {
   planEggMoveBreeding,
@@ -10,6 +10,7 @@ import {
 
 import type { Db } from "./queries";
 import {
+  EGG_GROUPS,
   encounter,
   evolution,
   GAMES,
@@ -18,7 +19,9 @@ import {
   move,
   pokemon,
   staticEncounter,
+  type EggGroup,
   type Game,
+  type PokemonType,
 } from "./schema";
 
 type StaticBreedingCache = {
@@ -195,4 +198,154 @@ export function getEggMoveBreeding(
     },
     otherGames,
   };
+}
+
+export type EggMoveSummary = {
+  id: number;
+  name: string;
+  type: PokemonType;
+  power: number;
+};
+
+export type EggMoveSpeciesEntry = {
+  id: number;
+  name: string;
+  type1: PokemonType;
+  type2: PokemonType | null;
+  eggGroup1: EggGroup;
+  eggGroup2: EggGroup | null;
+  /** Egg moves learnable by this species (or inherited from its pre-evo). */
+  moves: EggMoveSummary[];
+};
+
+const eggMoveListCache = new WeakMap<Db, Map<Game, EggMoveSpeciesEntry[]>>();
+
+/**
+ * Every Pokémon that can inherit at least one Egg Move in `game`, sorted by
+ * National Dex number. Evolved Pokémon inherit their base stage's egg moves
+ * so searching "Salamence" or "Dragon Dance" finds both Bagon and Salamence.
+ */
+export function listEggMoveSpecies(db: Db, game: Game): EggMoveSpeciesEntry[] {
+  let byGame = eggMoveListCache.get(db);
+  if (!byGame) {
+    byGame = new Map();
+    eggMoveListCache.set(db, byGame);
+  }
+  const cached = byGame.get(game);
+  if (cached) return cached;
+
+  const { speciesList, evolutions } = getStaticData(db);
+  const directRows = db
+    .select({
+      pokemonId: learnset.pokemonId,
+      id: move.id,
+      name: move.name,
+      type: move.type,
+      power: move.power,
+    })
+    .from(learnset)
+    .innerJoin(move, eq(move.id, learnset.moveId))
+    .where(and(eq(learnset.game, game), eq(learnset.method, "egg")))
+    .orderBy(asc(move.name))
+    .all();
+
+  const movesBySpecies = new Map<number, Map<number, EggMoveSummary>>();
+  for (const r of directRows) {
+    let map = movesBySpecies.get(r.pokemonId);
+    if (!map) {
+      map = new Map();
+      movesBySpecies.set(r.pokemonId, map);
+    }
+    map.set(r.id, { id: r.id, name: r.name, type: r.type, power: r.power });
+  }
+
+  // Propagate egg moves forward along evolution edges (e.g. Bagon → Shelgon → Salamence).
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const edge of evolutions) {
+      const parentMoves = movesBySpecies.get(edge.from);
+      if (!parentMoves || parentMoves.size === 0) continue;
+      let childMoves = movesBySpecies.get(edge.to);
+      if (!childMoves) {
+        childMoves = new Map();
+        movesBySpecies.set(edge.to, childMoves);
+      }
+      for (const [mId, m] of parentMoves) {
+        if (!childMoves.has(mId)) {
+          childMoves.set(mId, m);
+          changed = true;
+        }
+      }
+    }
+  }
+
+  const result: EggMoveSpeciesEntry[] = speciesList
+    .filter((s) => (movesBySpecies.get(s.id)?.size ?? 0) > 0)
+    .sort((a, b) => a.id - b.id)
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      type1: s.type1,
+      type2: s.type2,
+      eggGroup1: s.eggGroup1,
+      eggGroup2: s.eggGroup2,
+      moves: [...movesBySpecies.get(s.id)!.values()].sort((a, b) =>
+        a.name.localeCompare(b.name),
+      ),
+    }));
+
+  byGame.set(game, result);
+  return result;
+}
+
+export type EggGroupMember = {
+  id: number;
+  name: string;
+  type1: PokemonType;
+  type2: PokemonType | null;
+  eggGroup1: EggGroup;
+  eggGroup2: EggGroup | null;
+  eggCycles: number;
+  genderRatio: number;
+};
+
+export type EggGroupCatalogEntry = {
+  group: EggGroup;
+  members: EggGroupMember[];
+  bridgeCount: number;
+};
+
+const eggGroupCatalogCache = new WeakMap<Db, EggGroupCatalogEntry[]>();
+
+/** All 15 Gen 3 Egg Groups with their member species and dual-group bridge counts. */
+export function listEggGroupCatalog(db: Db): EggGroupCatalogEntry[] {
+  const cached = eggGroupCatalogCache.get(db);
+  if (cached) return cached;
+
+  const all = db
+    .select({
+      id: pokemon.id,
+      name: pokemon.name,
+      type1: pokemon.type1,
+      type2: pokemon.type2,
+      eggGroup1: pokemon.eggGroup1,
+      eggGroup2: pokemon.eggGroup2,
+      eggCycles: pokemon.eggCycles,
+      genderRatio: pokemon.genderRatio,
+    })
+    .from(pokemon)
+    .orderBy(asc(pokemon.id))
+    .all();
+
+  const catalog: EggGroupCatalogEntry[] = EGG_GROUPS.map((group) => {
+    const members = all.filter(
+      (p) => p.eggGroup1 === group || p.eggGroup2 === group,
+    );
+    const bridgeCount = members.filter((p) => p.eggGroup2 !== null).length;
+    return { group, members, bridgeCount };
+  });
+
+  eggGroupCatalogCache.set(db, catalog);
+  return catalog;
 }

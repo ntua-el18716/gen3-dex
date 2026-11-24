@@ -11,7 +11,7 @@ import { useColors } from "@/theme/theme";
  */
 export default function TabLayout() {
   const colors = useColors();
-  const { showNuzlockeTab } = useAppSettings();
+  const { showNuzlockeTab, showBreedingTab } = useAppSettings();
   return (
     <Tabs
       screenOptions={{
@@ -105,6 +105,24 @@ export default function TabLayout() {
                 ios: "shield.fill",
                 android: "shield",
                 web: "shield",
+              }}
+              color={color}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="breeding"
+        options={{
+          title: "Breeding",
+          href: showBreedingTab ? "/breeding" : null,
+          tabBarIcon: ({ color, size }) => (
+            <TabIcon
+              name={{
+                ios: "heart.circle.fill",
+                android: "egg",
+                web: "egg",
               }}
               color={color}
               size={size}

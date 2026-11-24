@@ -54,7 +54,12 @@ export default function SettingsScreen() {
   const colors = useColors();
   const { preference, setPreference } = useThemePreference();
   const { layout, setLayout } = useListLayout();
-  const { showNuzlockeTab, setShowNuzlockeTab } = useAppSettings();
+  const {
+    showNuzlockeTab,
+    setShowNuzlockeTab,
+    showBreedingTab,
+    setShowBreedingTab,
+  } = useAppSettings();
 
   const { teams, replaceTeams } = useTeams();
   const {
@@ -152,7 +157,7 @@ export default function SettingsScreen() {
       </View>
 
       <View className="gap-2">
-        <SectionTitle>Nuzlocke Mode</SectionTitle>
+        <SectionTitle>Optional Tabs</SectionTitle>
         <Card className="p-4">
           <View className="flex-row items-center justify-between gap-4">
             <View className="flex-1 flex-row items-center gap-3">
@@ -169,11 +174,11 @@ export default function SettingsScreen() {
               </View>
               <View className="flex-1 gap-0.5">
                 <Text className="text-body font-semibold text-ink">
-                  Show Nuzlocke tab
+                  Nuzlocke tab
                 </Text>
                 <Text className="text-caption text-ink-subtle">
-                  Hide the 5th tab if you don&apos;t play Nuzlockes. Saved runs
-                  are kept safe.
+                  Route encounters, Region Map, Dupes Clause, level caps &amp;
+                  Hall of Fame. Saved runs stay safe if hidden.
                 </Text>
               </View>
             </View>
@@ -184,12 +189,37 @@ export default function SettingsScreen() {
               thumbColor="#FFFFFF"
             />
           </View>
-          <Divider className="my-3" />
-          <Text className="text-caption text-ink-subtle">
-            Includes route encounter tracking, Dupes Clause, exact Gym &amp;
-            League level caps, Party/Box/Graveyard management, and multiple
-            runs.
-          </Text>
+          <Divider className="my-3.5" />
+          <View className="flex-row items-center justify-between gap-4">
+            <View className="flex-1 flex-row items-center gap-3">
+              <View className="h-9 w-9 items-center justify-center rounded-tile bg-sunken">
+                <SymbolView
+                  name={{
+                    ios: "heart.circle.fill",
+                    android: "egg",
+                    web: "egg",
+                  }}
+                  tintColor={colors.accent}
+                  size={18}
+                />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-body font-semibold text-ink">
+                  Breeding tab
+                </Text>
+                <Text className="text-caption text-ink-subtle">
+                  Egg move finder, 15 Egg Groups with bridge species, and Gen 3
+                  IV inheritance rules.
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={showBreedingTab}
+              onValueChange={setShowBreedingTab}
+              trackColor={{ false: colors.sunken, true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
         </Card>
       </View>
 
