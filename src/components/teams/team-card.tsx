@@ -5,24 +5,42 @@ import { Pressable, Text, View } from "react-native";
 import { Sprite } from "@/components/sprite";
 import { spriteColors } from "@/generated/sprite-colors";
 import { purposeLabel } from "@/lib/team-labels";
-import { MAX_TEAM_SIZE, teamIssues, type Team } from "@/lib/teams";
+import {
+  FRONTIER_PARTY_SIZE,
+  isFrontier,
+  MAX_TEAM_SIZE,
+  teamIssues,
+  type Team,
+} from "@/lib/teams";
 import { hexToRgb, mix, vivid } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
 import { PurposeIcon } from "./purpose-icon";
 
-const SLOT = 44;
-const SPRITE = 50;
+const SLOT = 56;
+const SPRITE = 68;
 
 /**
- * A team in a list. No card around it: the Pokémon are the picture, each
- * on a disc of its own colour and a little bigger than the disc, with the
- * team's name and purpose as a caption above. Empty slots are small dots.
+ * A team in a list. No card around it: the Pokémon are the picture, arranged
+ * in rows of 3 on coloured discs so even large final evolutions stay big and
+ * never touch each other. Empty slots are small dots.
  */
 export function TeamCard({ team }: { team: Team }) {
   const colors = useColors();
   const { canvas } = usePalette();
   const blocked = team.members.length > 0 && teamIssues(team).length > 0;
+  const totalSlots =
+    isFrontier(team.purpose) && team.members.length <= FRONTIER_PARTY_SIZE
+      ? FRONTIER_PARTY_SIZE
+      : MAX_TEAM_SIZE;
+  const rows =
+    totalSlots > 3
+      ? [
+          [0, 1, 2],
+          [3, 4, 5],
+        ]
+      : [[0, 1, 2]];
+
   return (
     <Link href={{ pathname: "/teams/[id]", params: { id: team.id } }} asChild>
       <Pressable className="gap-3 py-3 active:opacity-60">
@@ -55,41 +73,48 @@ export function TeamCard({ team }: { team: Team }) {
             No Pokémon yet. Tap to add some.
           </Text>
         ) : (
-          <View className="flex-row items-center justify-between gap-1 px-1 py-1">
-            {Array.from({ length: MAX_TEAM_SIZE }, (_, i) => {
-              const member = team.members[i];
-              const own = member && spriteColors[member.pokemonId];
-              return (
-                <View
-                  key={i}
-                  className="items-center justify-center"
-                  style={{ width: SLOT, height: SLOT }}
-                >
-                  {member ? (
-                    <>
-                      <View
-                        className="absolute inset-0 rounded-full"
-                        style={{
-                          backgroundColor: own
-                            ? mix(vivid(hexToRgb(own[0])), canvas, 0.28)
-                            : colors.sunken,
-                        }}
-                      />
-                      {/* Bigger than its disc, so it stands out of it. */}
-                      <View style={{ margin: (SLOT - SPRITE) / 2 }}>
-                        <Sprite
-                          id={member.pokemonId}
-                          size={SPRITE}
-                          game={team.game}
-                        />
-                      </View>
-                    </>
-                  ) : (
-                    <View className="h-2 w-2 rounded-full bg-line" />
-                  )}
-                </View>
-              );
-            })}
+          <View className="gap-4 py-2">
+            {rows.map((row, rowIndex) => (
+              <View
+                key={rowIndex}
+                className="flex-row items-center justify-around px-2"
+              >
+                {row.map((i) => {
+                  const member = team.members[i];
+                  const own = member && spriteColors[member.pokemonId];
+                  return (
+                    <View
+                      key={i}
+                      className="items-center justify-center"
+                      style={{ width: SLOT, height: SLOT }}
+                    >
+                      {member ? (
+                        <>
+                          <View
+                            className="absolute inset-0 rounded-full"
+                            style={{
+                              backgroundColor: own
+                                ? mix(vivid(hexToRgb(own[0])), canvas, 0.28)
+                                : colors.sunken,
+                            }}
+                          />
+                          {/* Bigger than its disc, so it stands out of it. */}
+                          <View style={{ margin: (SLOT - SPRITE) / 2 }}>
+                            <Sprite
+                              id={member.pokemonId}
+                              size={SPRITE}
+                              game={team.game}
+                            />
+                          </View>
+                        </>
+                      ) : (
+                        <View className="h-2.5 w-2.5 rounded-full bg-line" />
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
           </View>
         )}
       </Pressable>
