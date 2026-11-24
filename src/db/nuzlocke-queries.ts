@@ -173,6 +173,8 @@ export type NuzlockeLocation = {
   id: number;
   name: string;
   kind: "starter" | "route" | "town" | "other";
+  /** pret MAPSEC_* constant for placing on the Town Map (null for Starter). */
+  mapSection: string | null;
   pokemonIds: number[];
 };
 
@@ -183,12 +185,14 @@ export function getNuzlockeLocations(db: Db, game: Game): NuzlockeLocation[] {
     id: 0,
     name: "Starter",
     kind: "starter",
+    mapSection: null,
     pokemonIds: [...STARTERS[region]],
   };
   const places = listPlaces(db, game).map((p) => ({
     id: p.id,
     name: p.name,
     kind: p.kind,
+    mapSection: p.mapSection,
     pokemonIds: p.pokemonIds,
   }));
   return [starterLocation, ...places];

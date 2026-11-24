@@ -66,12 +66,14 @@ describe("nuzlocke-queries", () => {
       id: 0,
       name: "Starter",
       kind: "starter",
+      mapSection: null,
       pokemonIds: [252, 255, 258],
     });
     expect(emeraldLocs.length).toBeGreaterThan(30);
 
     const route101 = emeraldLocs.find((l) => l.name === "Route 101");
     expect(route101).toBeDefined();
+    expect(route101!.mapSection).toBe("MAPSEC_ROUTE_101");
     expect(route101!.pokemonIds).toContain(261); // Poochyena
   });
 });

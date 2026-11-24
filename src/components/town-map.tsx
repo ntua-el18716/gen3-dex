@@ -1,5 +1,5 @@
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Image,
   Platform,
@@ -21,6 +21,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { Sprite } from "@/components/sprite";
+import type { Game } from "@/db/schema";
 import { TOWN_MAP_IMAGES } from "@/generated/town-map-images";
 import { TOWN_MAPS, type TownMapId } from "@/lib/town-map";
 import { useColors } from "@/theme/theme";
@@ -32,22 +34,49 @@ const PIXELATED =
 
 const MAX_ZOOM = 5;
 
-export type MapRect = { x: number; y: number; width: number; height: number };
+export type MapRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Optional custom fill colour (defaults to current game accent). */
+  color?: string;
+  /** Optional custom fill opacity (defaults to 0.85). */
+  opacity?: number;
+};
+
+export type MapSpritePin = {
+  key: string;
+  /** Center X in map tiles. */
+  cx: number;
+  /** Center Y in map tiles. */
+  cy: number;
+  pokemonId: number;
+  game: Game;
+  shiny?: boolean;
+  dimmed?: boolean;
+  ringColor: string;
+};
 
 /**
  * A Town Map picture you can pinch, drag and tap. Rectangles are in the
- * picture's tiles: `marked` are filled with the accent (e.g. where a
- * Pokémon lives), `selected` is outlined. Tapping reports the tile.
+ * picture's tiles: `marked` are filled with the accent (or custom colour),
+ * `selected` is outlined, and `pins` draw mini Pokémon sprites centered on
+ * routes. Tapping reports the tile.
  */
 export function TownMap({
   map,
   marked = [],
   selected = [],
+  pins = [],
+  bottomLeftOverlay,
   onTapTile,
 }: {
   map: TownMapId;
   marked?: MapRect[];
   selected?: MapRect[];
+  pins?: MapSpritePin[];
+  bottomLeftOverlay?: ReactNode;
   onTapTile?: (col: number, row: number) => void;
 }) {
   const colors = useColors();
@@ -188,8 +217,8 @@ export function TownMap({
                       // The accent can be close to the map's own colours
                       // (Emerald's green on grass), so a light ring and a
                       // dark edge keep it visible.
-                      backgroundColor: colors.accent,
-                      opacity: 0.85,
+                      backgroundColor: r.color ?? colors.accent,
+                      opacity: r.opacity ?? 0.85,
                       borderWidth: 1.5,
                       borderColor: "#fff",
                       borderRadius: Math.min(4, tile / 3),
@@ -214,9 +243,44 @@ export function TownMap({
                   ]}
                 />
               ))}
+              {pins.map((pin) => {
+                const pinSize = Math.max(15, Math.min(22, tile * 1.45));
+                return (
+                  <View
+                    key={pin.key}
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      left: pin.cx * tile - pinSize / 2,
+                      top: pin.cy * tile - pinSize / 2,
+                      width: pinSize,
+                      height: pinSize,
+                      borderRadius: pinSize / 2,
+                      backgroundColor: "rgba(15, 23, 42, 0.84)",
+                      borderWidth: 1.25,
+                      borderColor: pin.ringColor,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.55)",
+                    }}
+                  >
+                    <View style={{ opacity: pin.dimmed ? 0.45 : 1 }}>
+                      <Sprite
+                        id={pin.pokemonId}
+                        size={Math.round(pinSize * 0.92)}
+                        game={pin.game}
+                        shiny={pin.shiny}
+                      />
+                    </View>
+                  </View>
+                );
+              })}
             </Animated.View>
           </View>
         </GestureDetector>
+      )}
+      {bottomLeftOverlay && (
+        <View className="absolute bottom-2 left-2">{bottomLeftOverlay}</View>
       )}
       {/* Zoom buttons, for a mouse (web) and for anyone who can't pinch. */}
       <View className="absolute bottom-2 right-2 flex-row gap-1.5">

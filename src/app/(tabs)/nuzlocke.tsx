@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { EncounterModal } from "@/components/nuzlocke/encounter-modal";
 import { HallOfFameModal } from "@/components/nuzlocke/hall-of-fame-modal";
 import { MonActionModal } from "@/components/nuzlocke/mon-action-modal";
+import { NuzlockeRouteMap } from "@/components/nuzlocke/route-map";
 import { RunModal } from "@/components/nuzlocke/run-modal";
 import { ScreenHeader } from "@/components/screen-header";
 import { Sprite } from "@/components/sprite";
@@ -49,6 +50,7 @@ import { useColors, usePalette } from "@/theme/theme";
 
 type NuzlockeTab = "squad" | "routes" | "graveyard";
 type RouteFilter = "all" | "open" | "logged";
+type RouteView = "list" | "map";
 type UndoToast = {
   runId: string;
   locationId: number;
@@ -79,6 +81,7 @@ export default function NuzlockeScreen() {
   } = useNuzlocke();
 
   const [tab, setTab] = useState<NuzlockeTab>("squad");
+  const [routeView, setRouteView] = useState<RouteView>("list");
   const [routeFilter, setRouteFilter] = useState<RouteFilter>("all");
   const [routeQuery, setRouteQuery] = useState("");
   const deferredRouteQuery = useDeferredValue(routeQuery);
@@ -1017,149 +1020,177 @@ export default function NuzlockeScreen() {
           {/* TAB 2: ROUTES */}
           {tab === "routes" && (
             <View className="gap-3">
-              <SearchField
-                value={routeQuery}
-                onChange={setRouteQuery}
-                placeholder="Search route, town, or cave"
-                clearable
-              />
               <Segmented
                 options={[
-                  {
-                    value: "all" as RouteFilter,
-                    label: `All (${locations.length})`,
-                  },
-                  {
-                    value: "open" as RouteFilter,
-                    label: `Open (${openRouteCount})`,
-                  },
-                  {
-                    value: "logged" as RouteFilter,
-                    label: `Logged (${encounterByLoc.size})`,
-                  },
+                  { value: "list" as RouteView, label: "Route List" },
+                  { value: "map" as RouteView, label: "Region Map" },
                 ]}
-                value={routeFilter}
-                onChange={setRouteFilter}
+                value={routeView}
+                onChange={setRouteView}
                 fill
                 small
               />
 
-              <Card>
-                {filteredLocations.map((loc, i) => {
-                  const enc = encounterByLoc.get(loc.id);
-                  const sp =
-                    enc?.pokemonId !== null && enc?.pokemonId !== undefined
-                      ? pokemonById.get(enc.pokemonId)
-                      : undefined;
-                  const isUnpickedStarter = loc.kind === "starter" && !enc;
-                  return (
-                    <View key={loc.id}>
-                      {i > 0 && <Divider className="ml-4" />}
-                      <Pressable
-                        onPress={() => setEditingLocation(loc)}
-                        className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
-                          isUnpickedStarter ? "bg-accent/10" : ""
-                        }`}
-                      >
-                        {sp ? (
-                          <View
-                            style={{
-                              opacity:
-                                enc?.status === "missed" ||
-                                enc?.placement === "dead"
-                                  ? 0.45
-                                  : 1,
-                            }}
-                          >
-                            <Sprite
-                              id={sp.id}
-                              size={42}
-                              game={activeRun.game}
-                              shiny={enc?.shiny}
-                            />
-                          </View>
-                        ) : (
-                          <View
-                            className={`h-[42px] w-[42px] items-center justify-center rounded-tile ${
-                              isUnpickedStarter ? "bg-accent/20" : "bg-sunken"
+              {routeView === "map" ? (
+                <NuzlockeRouteMap
+                  key={activeRun.id}
+                  game={activeRun.game}
+                  locations={locations}
+                  encounterByLoc={encounterByLoc}
+                  pokemonById={pokemonById}
+                  onEditLocation={setEditingLocation}
+                  onSelectMon={setSelectedMon}
+                />
+              ) : (
+                <>
+                  <SearchField
+                    value={routeQuery}
+                    onChange={setRouteQuery}
+                    placeholder="Search route, town, or cave"
+                    clearable
+                  />
+                  <Segmented
+                    options={[
+                      {
+                        value: "all" as RouteFilter,
+                        label: `All (${locations.length})`,
+                      },
+                      {
+                        value: "open" as RouteFilter,
+                        label: `Open (${openRouteCount})`,
+                      },
+                      {
+                        value: "logged" as RouteFilter,
+                        label: `Logged (${encounterByLoc.size})`,
+                      },
+                    ]}
+                    value={routeFilter}
+                    onChange={setRouteFilter}
+                    fill
+                    small
+                  />
+
+                  <Card>
+                    {filteredLocations.map((loc, i) => {
+                      const enc = encounterByLoc.get(loc.id);
+                      const sp =
+                        enc?.pokemonId !== null && enc?.pokemonId !== undefined
+                          ? pokemonById.get(enc.pokemonId)
+                          : undefined;
+                      const isUnpickedStarter = loc.kind === "starter" && !enc;
+                      return (
+                        <View key={loc.id}>
+                          {i > 0 && <Divider className="ml-4" />}
+                          <Pressable
+                            onPress={() => setEditingLocation(loc)}
+                            className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
+                              isUnpickedStarter ? "bg-accent/10" : ""
                             }`}
                           >
-                            <SymbolView
-                              name={{
-                                ios:
-                                  loc.kind === "starter"
-                                    ? "star.fill"
-                                    : "mappin",
-                                android:
-                                  loc.kind === "starter" ? "star" : "place",
-                                web: loc.kind === "starter" ? "star" : "place",
-                              }}
-                              tintColor={
-                                isUnpickedStarter
-                                  ? colors.accent
-                                  : colors["ink-subtle"]
-                              }
-                              size={18}
-                            />
-                          </View>
-                        )}
-                        <View className="flex-1 gap-0.5">
-                          <Text
-                            className="text-body font-semibold text-ink"
-                            numberOfLines={1}
-                          >
-                            {loc.name}
-                          </Text>
-                          {enc ? (
-                            <Text
-                              className="text-caption text-ink-muted"
-                              numberOfLines={1}
-                            >
-                              {enc.status === "missed"
-                                ? sp
-                                  ? `Missed (${sp.name})`
-                                  : "Encounter missed"
-                                : enc.nickname
-                                  ? `${enc.nickname} (${sp?.name ?? ""})`
-                                  : (sp?.name ?? "Logged")}
-                            </Text>
-                          ) : (
-                            <Text className="text-caption text-ink-subtle">
-                              {loc.kind === "starter"
-                                ? "Pick your starter"
-                                : `${loc.pokemonIds.length} species available`}
-                            </Text>
-                          )}
+                            {sp ? (
+                              <View
+                                style={{
+                                  opacity:
+                                    enc?.status === "missed" ||
+                                    enc?.placement === "dead"
+                                      ? 0.45
+                                      : 1,
+                                }}
+                              >
+                                <Sprite
+                                  id={sp.id}
+                                  size={42}
+                                  game={activeRun.game}
+                                  shiny={enc?.shiny}
+                                />
+                              </View>
+                            ) : (
+                              <View
+                                className={`h-[42px] w-[42px] items-center justify-center rounded-tile ${
+                                  isUnpickedStarter
+                                    ? "bg-accent/20"
+                                    : "bg-sunken"
+                                }`}
+                              >
+                                <SymbolView
+                                  name={{
+                                    ios:
+                                      loc.kind === "starter"
+                                        ? "star.fill"
+                                        : "mappin",
+                                    android:
+                                      loc.kind === "starter" ? "star" : "place",
+                                    web:
+                                      loc.kind === "starter" ? "star" : "place",
+                                  }}
+                                  tintColor={
+                                    isUnpickedStarter
+                                      ? colors.accent
+                                      : colors["ink-subtle"]
+                                  }
+                                  size={18}
+                                />
+                              </View>
+                            )}
+                            <View className="flex-1 gap-0.5">
+                              <Text
+                                className="text-body font-semibold text-ink"
+                                numberOfLines={1}
+                              >
+                                {loc.name}
+                              </Text>
+                              {enc ? (
+                                <Text
+                                  className="text-caption text-ink-muted"
+                                  numberOfLines={1}
+                                >
+                                  {enc.status === "missed"
+                                    ? sp
+                                      ? `Missed (${sp.name})`
+                                      : "Encounter missed"
+                                    : enc.nickname
+                                      ? `${enc.nickname} (${sp?.name ?? ""})`
+                                      : (sp?.name ?? "Logged")}
+                                </Text>
+                              ) : (
+                                <Text className="text-caption text-ink-subtle">
+                                  {loc.kind === "starter"
+                                    ? "Pick your starter"
+                                    : `${loc.pokemonIds.length} species available`}
+                                </Text>
+                              )}
+                            </View>
+                            {enc ? (
+                              <RouteStatusPill encounter={enc} />
+                            ) : (
+                              <View
+                                className={`rounded-full px-3 py-1 ${
+                                  isUnpickedStarter ? "bg-accent" : "bg-sunken"
+                                }`}
+                              >
+                                <Text
+                                  className={`text-caption font-semibold ${
+                                    isUnpickedStarter
+                                      ? "text-on-accent"
+                                      : "text-ink-muted"
+                                  }`}
+                                >
+                                  {isUnpickedStarter ? "Pick" : "Log"}
+                                </Text>
+                              </View>
+                            )}
+                          </Pressable>
                         </View>
-                        {enc ? (
-                          <RouteStatusPill encounter={enc} />
-                        ) : (
-                          <View
-                            className={`rounded-full px-3 py-1 ${
-                              isUnpickedStarter ? "bg-accent" : "bg-sunken"
-                            }`}
-                          >
-                            <Text
-                              className={`text-caption font-semibold ${
-                                isUnpickedStarter
-                                  ? "text-on-accent"
-                                  : "text-ink-muted"
-                              }`}
-                            >
-                              {isUnpickedStarter ? "Pick" : "Log"}
-                            </Text>
-                          </View>
-                        )}
-                      </Pressable>
-                    </View>
-                  );
-                })}
-                {filteredLocations.length === 0 && (
-                  <Text className="p-6 text-center text-callout text-ink-muted">
-                    No matching routes.
-                  </Text>
-                )}
-              </Card>
+                      );
+                    })}
+                    {filteredLocations.length === 0 && (
+                      <Text className="p-6 text-center text-callout text-ink-muted">
+                        No matching routes.
+                      </Text>
+                    )}
+                  </Card>
+                </>
+              )}
             </View>
           )}
 
