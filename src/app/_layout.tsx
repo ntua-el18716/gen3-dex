@@ -4,8 +4,11 @@ import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { DatabaseProvider } from "@/db";
+import { AppSettingsProvider } from "@/state/app-settings";
 import { CurrentGameProvider } from "@/state/current-game";
 import { DexTrackerProvider } from "@/state/dex-tracker";
+import { FrontierSymbolsProvider } from "@/state/frontier-symbols";
+import { NuzlockeProvider } from "@/state/nuzlocke";
 import { TeamsProvider } from "@/state/teams";
 import { AppThemeProvider, useColors } from "@/theme/theme";
 
@@ -16,13 +19,19 @@ export default function RootLayout() {
       {/* The current game comes first: its colour is the theme's accent. */}
       <CurrentGameProvider>
         <AppThemeProvider>
-          <DatabaseProvider>
-            <DexTrackerProvider>
-              <TeamsProvider>
-                <ThemedStack />
-              </TeamsProvider>
-            </DexTrackerProvider>
-          </DatabaseProvider>
+          <AppSettingsProvider>
+            <DatabaseProvider>
+              <DexTrackerProvider>
+                <FrontierSymbolsProvider>
+                  <NuzlockeProvider>
+                    <TeamsProvider>
+                      <ThemedStack />
+                    </TeamsProvider>
+                  </NuzlockeProvider>
+                </FrontierSymbolsProvider>
+              </DexTrackerProvider>
+            </DatabaseProvider>
+          </AppSettingsProvider>
         </AppThemeProvider>
       </CurrentGameProvider>
     </GestureHandlerRootView>

@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+
+import { parseAppBackup, serializeAppBackup } from "./app-backup";
+import { emptyDexTracker, toggleShinyInState } from "./dex-tracker";
+import { EMPTY_FRONTIER_SYMBOLS } from "./frontier-symbols";
+import { createRun, upsertEncounter } from "./nuzlocke";
+import { newMember, newTeam } from "./teams";
+
+describe("app-backup", () => {
+  it("round-trips teams, caught/shiny dex, Nuzlocke runs, and Frontier symbols", () => {
+    const team = {
+      ...newTeam("t1", 1000, "emerald", "walkthrough"),
+      name: "Hoenn Squad",
+      members: [newMember(260, 67, 50)],
+    };
+    const dexTracker = toggleShinyInState(emptyDexTracker(), "emerald", 252);
+    const run = upsertEncounter(
+      createRun("Emerald HC", "emerald", undefined, 1000),
+      {
+        locationId: 0,
+        locationName: "Starter",
+        status: "gift",
+        pokemonId: 258,
+        nickname: "Kip",
+        placement: "party",
+        shiny: false,
+      },
+    );
+    const frontierSymbols = {
+      ...EMPTY_FRONTIER_SYMBOLS,
+      tower: "gold" as const,
+      pike: "silver" as const,
+    };
+
+    const json = serializeAppBackup({
+      teams: [team],
+      dexTracker,
+      nuzlocke: { runs: [run], activeRunId: run.id },
+      frontierSymbols,
+    });
+    const restored = parseAppBackup(json);
+    expect(restored).not.toBeNull();
+    expect(restored!.teams).toHaveLength(1);
+    expect(restored!.teams[0]!.name).toBe("Hoenn Squad");
+    expect(restored!.dexTracker.emerald.shiny).toEqual([252]);
+    expect(restored!.nuzlocke.runs).toHaveLength(1);
+    expect(restored!.nuzlocke.runs[0]!.encounters[0]!.nickname).toBe("Kip");
+    expect(restored!.frontierSymbols.tower).toBe("gold");
+    expect(restored!.frontierSymbols.pike).toBe("silver");
+  });
+
+  it("rejects non-backup JSON or garbage text", () => {
+    expect(parseAppBackup("not json")).toBeNull();
+    expect(parseAppBackup('{"app":"other","version":1}')).toBeNull();
+    expect(parseAppBackup("[]")).toBeNull();
+  });
+});

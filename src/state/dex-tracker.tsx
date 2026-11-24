@@ -32,6 +32,7 @@ type DexTrackerStore = {
   livingCaught: ReadonlySet<number>;
   livingShiny: ReadonlySet<number>;
   clearGame: (game: Game) => void;
+  replaceState: (next: DexTrackerState) => void;
 };
 
 const DexTrackerContext = createContext<DexTrackerStore | null>(null);
@@ -55,6 +56,10 @@ export function DexTrackerProvider({ children }: { children: ReactNode }) {
 
   const clearGame = useCallback((game: Game) => {
     setState((s) => ({ ...s, [game]: { caught: [], shiny: [] } }));
+  }, []);
+
+  const replaceState = useCallback((next: DexTrackerState) => {
+    setState(next);
   }, []);
 
   const value = useMemo<DexTrackerStore>(() => {
@@ -85,8 +90,9 @@ export function DexTrackerProvider({ children }: { children: ReactNode }) {
       livingCaught: living.caught,
       livingShiny: living.shiny,
       clearGame,
+      replaceState,
     };
-  }, [state, toggleCaught, toggleShiny, clearGame]);
+  }, [state, toggleCaught, toggleShiny, clearGame, replaceState]);
 
   return <DexTrackerContext value={value}>{children}</DexTrackerContext>;
 }

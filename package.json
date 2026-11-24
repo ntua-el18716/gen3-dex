@@ -66,10 +66,13 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "sprites": "tsx scripts/sprites/build-sprites.ts",
+    "item-icons": "tsx scripts/sprites/build-item-icons.ts",
     "icons": "tsx scripts/icons/build-type-icons.ts",
     "sprite-colors": "tsx scripts/sprites/build-sprite-colors.ts",
     "trainer-pics": "tsx scripts/trainers/build-trainer-pics.ts",
     "town-map": "tsx scripts/town-map/build-town-map.ts",
+    "frontier-map": "tsx scripts/frontier-map/build-frontier-map.ts",
+    "pickup": "tsx scripts/pickup/build-pickup.ts",
     "apk": "tsx scripts/apk/build-apk.ts"
   },
   "private": true,

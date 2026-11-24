@@ -35,6 +35,7 @@ type TeamsStore = {
   /** Replaces a team with `change(team)`. */
   updateTeam: (id: string, change: (team: Team) => Team) => void;
   deleteTeam: (id: string) => void;
+  replaceTeams: (next: Team[]) => void;
 };
 
 const TeamsContext = createContext<TeamsStore | null>(null);
@@ -78,6 +79,9 @@ export function TeamsProvider({ children }: { children: ReactNode }) {
   const deleteTeam = useCallback((id: string) => {
     setTeams((all) => all.filter((t) => t.id !== id));
   }, []);
+  const replaceTeams = useCallback((next: Team[]) => {
+    setTeams(next);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -86,8 +90,9 @@ export function TeamsProvider({ children }: { children: ReactNode }) {
       addTeams,
       updateTeam,
       deleteTeam,
+      replaceTeams,
     }),
-    [teams, createTeam, addTeams, updateTeam, deleteTeam],
+    [teams, createTeam, addTeams, updateTeam, deleteTeam, replaceTeams],
   );
   return <TeamsContext value={value}>{children}</TeamsContext>;
 }

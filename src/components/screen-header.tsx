@@ -1,11 +1,12 @@
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ThemeToggle } from "./theme-toggle";
+import { IconButton } from "./ui";
 
 /**
- * A tab's large title with the theme switch beside it. Tabs hide the
+ * A tab's large title with the Settings button beside it. Tabs hide the
  * navigator's header, so this also keeps clear of the status bar.
  */
 export function ScreenHeader({
@@ -16,7 +17,7 @@ export function ScreenHeader({
 }: {
   title: string;
   subtitle?: string;
-  /** Extra buttons, shown before the theme switch. */
+  /** Extra buttons, shown before the settings button. */
   actions?: ReactNode;
   /** Shown under the title, e.g. search and filters. */
   children?: ReactNode;
@@ -35,7 +36,11 @@ export function ScreenHeader({
         </View>
         <View className="flex-row items-center gap-2">
           {actions}
-          <ThemeToggle />
+          <IconButton
+            name={{ ios: "gearshape", android: "settings", web: "settings" }}
+            label="Settings"
+            onPress={() => router.push("/settings")}
+          />
         </View>
       </View>
       {children}

@@ -1,0 +1,480 @@
+import { Stack } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { useMemo, useState } from "react";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  Share,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import {
+  Card,
+  Divider,
+  SectionTitle,
+  Segmented,
+  TABULAR,
+} from "@/components/ui";
+import {
+  parseAppBackup,
+  serializeAppBackup,
+  type AppBackupData,
+} from "@/lib/app-backup";
+import { livingDexSets } from "@/lib/dex-tracker";
+import { frontierSymbolSummary } from "@/lib/frontier-symbols";
+import { useAppSettings } from "@/state/app-settings";
+import { useDexTracker } from "@/state/dex-tracker";
+import { useFrontierSymbols } from "@/state/frontier-symbols";
+import { useListLayout, type ListLayout } from "@/state/list-layout";
+import { useNuzlocke } from "@/state/nuzlocke";
+import { useTeams } from "@/state/teams";
+import {
+  useColors,
+  useThemePreference,
+  type ThemePreference,
+} from "@/theme/theme";
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "Auto" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+const LAYOUT_OPTIONS: { value: ListLayout; label: string }[] = [
+  { value: "sprite-right", label: "Sprites right" },
+  { value: "sprite-left", label: "Sprites left" },
+];
+
+/** App-wide preferences: theme, Pokédex row layout, Nuzlocke tab, and Backup & Restore. */
+export default function SettingsScreen() {
+  const colors = useColors();
+  const { preference, setPreference } = useThemePreference();
+  const { layout, setLayout } = useListLayout();
+  const { showNuzlockeTab, setShowNuzlockeTab } = useAppSettings();
+
+  const { teams, replaceTeams } = useTeams();
+  const {
+    state: dexState,
+    livingCaught,
+    replaceState: replaceDexState,
+  } = useDexTracker();
+  const {
+    state: nuzlockeState,
+    runs,
+    replaceState: replaceNuzlockeState,
+  } = useNuzlocke();
+  const { symbols, replaceSymbols } = useFrontierSymbols();
+
+  const [exportOpen, setExportOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [restoreKey, setRestoreKey] = useState(0);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const symbolSummary = useMemo(
+    () => frontierSymbolSummary(symbols),
+    [symbols],
+  );
+
+  const backupJson = useMemo(() => {
+    if (!exportOpen) return "";
+    return serializeAppBackup({
+      teams,
+      dexTracker: dexState,
+      nuzlocke: nuzlockeState,
+      frontierSymbols: symbols,
+    });
+  }, [exportOpen, teams, dexState, nuzlockeState, symbols]);
+
+  const handleShareBackup = async () => {
+    try {
+      await Share.share({
+        title: "Gen 3 Companion Backup",
+        message: backupJson,
+      });
+    } catch {
+      // User cancelled share sheet
+    }
+  };
+
+  const handleRestore = (data: AppBackupData) => {
+    replaceTeams(data.teams);
+    replaceDexState(data.dexTracker);
+    replaceNuzlockeState(data.nuzlocke);
+    replaceSymbols(data.frontierSymbols);
+    setRestoreOpen(false);
+    setStatusMessage("Backup restored successfully.");
+  };
+
+  return (
+    <ScrollView contentContainerClassName="gap-6 px-4 pb-12 pt-3">
+      <Stack.Screen options={{ title: "Settings" }} />
+
+      <View className="gap-2">
+        <SectionTitle>Appearance</SectionTitle>
+        <Card className="gap-3 p-4">
+          <View className="gap-1">
+            <Text className="text-body font-semibold text-ink">Theme</Text>
+            <Text className="text-caption text-ink-subtle">
+              Match your device or lock light/dark mode.
+            </Text>
+          </View>
+          <Segmented
+            options={THEME_OPTIONS}
+            value={preference}
+            onChange={setPreference}
+            fill
+          />
+        </Card>
+      </View>
+
+      <View className="gap-2">
+        <SectionTitle>Pokédex</SectionTitle>
+        <Card className="gap-3 p-4">
+          <View className="gap-1">
+            <Text className="text-body font-semibold text-ink">
+              List sprite side
+            </Text>
+            <Text className="text-caption text-ink-subtle">
+              Choose which side sprites appear on in the Pokédex list.
+            </Text>
+          </View>
+          <Segmented
+            options={LAYOUT_OPTIONS}
+            value={layout}
+            onChange={setLayout}
+            fill
+          />
+        </Card>
+      </View>
+
+      <View className="gap-2">
+        <SectionTitle>Nuzlocke Mode</SectionTitle>
+        <Card className="p-4">
+          <View className="flex-row items-center justify-between gap-4">
+            <View className="flex-1 flex-row items-center gap-3">
+              <View className="h-9 w-9 items-center justify-center rounded-tile bg-sunken">
+                <SymbolView
+                  name={{
+                    ios: "shield.fill",
+                    android: "shield",
+                    web: "shield",
+                  }}
+                  tintColor={colors.accent}
+                  size={18}
+                />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-body font-semibold text-ink">
+                  Show Nuzlocke tab
+                </Text>
+                <Text className="text-caption text-ink-subtle">
+                  Hide the 5th tab if you don&apos;t play Nuzlockes. Saved runs
+                  are kept safe.
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={showNuzlockeTab}
+              onValueChange={setShowNuzlockeTab}
+              trackColor={{ false: colors.sunken, true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          <Divider className="my-3" />
+          <Text className="text-caption text-ink-subtle">
+            Includes route encounter tracking, Dupes Clause, exact Gym &amp;
+            League level caps, Party/Box/Graveyard management, and multiple
+            runs.
+          </Text>
+        </Card>
+      </View>
+
+      <View className="gap-2">
+        <SectionTitle>Backup &amp; Restore</SectionTitle>
+        <Card className="gap-3.5 p-4">
+          <View className="gap-1">
+            <Text className="text-body font-semibold text-ink">
+              Saved progress
+            </Text>
+            <Text className="text-caption text-ink-subtle" style={TABULAR}>
+              {teams.length} {teams.length === 1 ? "team" : "teams"} ·{" "}
+              {livingCaught.size} caught · {runs.length}{" "}
+              {runs.length === 1 ? "run" : "runs"} · {symbolSummary.earned}/
+              {symbolSummary.total} symbols
+            </Text>
+          </View>
+
+          {statusMessage && (
+            <View className="flex-row items-center gap-2 rounded-tile bg-accent/15 px-3 py-2">
+              <SymbolView
+                name={{
+                  ios: "checkmark.circle.fill",
+                  android: "check_circle",
+                  web: "check_circle",
+                }}
+                tintColor={colors.accent}
+                size={16}
+              />
+              <Text className="text-caption font-semibold text-accent">
+                {statusMessage}
+              </Text>
+            </View>
+          )}
+
+          <View className="flex-row gap-2.5">
+            <Pressable
+              onPress={() => {
+                setStatusMessage(null);
+                setExportOpen(true);
+              }}
+              className="flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-accent py-2.5 active:opacity-80"
+            >
+              <SymbolView
+                name={{
+                  ios: "square.and.arrow.up",
+                  android: "ios_share",
+                  web: "ios_share",
+                }}
+                tintColor={colors["on-accent"]}
+                size={16}
+              />
+              <Text className="text-callout font-bold text-on-accent">
+                Export data
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setStatusMessage(null);
+                setRestoreKey((k) => k + 1);
+                setRestoreOpen(true);
+              }}
+              className="flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-sunken py-2.5 active:opacity-80"
+            >
+              <SymbolView
+                name={{
+                  ios: "square.and.arrow.down",
+                  android: "download",
+                  web: "download",
+                }}
+                tintColor={colors.ink}
+                size={16}
+              />
+              <Text className="text-callout font-semibold text-ink">
+                Restore
+              </Text>
+            </Pressable>
+          </View>
+
+          <Text className="text-caption text-ink-subtle">
+            Saves all teams, caught/shiny Pokédex progress, Nuzlocke runs, and
+            Battle Frontier symbols into one portable JSON backup.
+          </Text>
+        </Card>
+      </View>
+
+      {/* Export Modal */}
+      <Modal
+        visible={exportOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setExportOpen(false)}
+      >
+        <Pressable
+          onPress={() => setExportOpen(false)}
+          className="flex-1 items-center justify-center bg-black/50 px-5"
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] gap-3 rounded-card bg-surface p-4"
+          >
+            <View className="flex-row items-center justify-between">
+              <Text className="text-title font-bold text-ink">
+                Export Backup
+              </Text>
+              <Pressable
+                onPress={() => setExportOpen(false)}
+                hitSlop={8}
+                className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
+              >
+                <SymbolView
+                  name={{ ios: "xmark", android: "close", web: "close" }}
+                  tintColor={colors.ink}
+                  size={14}
+                />
+              </Pressable>
+            </View>
+            <Text className="text-caption text-ink-subtle">
+              Share to Notes, Files, or copy the JSON below to back up your
+              data.
+            </Text>
+            <TextInput
+              value={backupJson}
+              editable={false}
+              multiline
+              selectTextOnFocus
+              className="h-44 rounded-tile bg-sunken p-3 font-mono text-[11px] text-ink"
+              style={{ textAlignVertical: "top" }}
+            />
+            <View className="flex-row gap-2.5">
+              <Pressable
+                onPress={handleShareBackup}
+                className="flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-accent py-2.5 active:opacity-80"
+              >
+                <SymbolView
+                  name={{
+                    ios: "square.and.arrow.up",
+                    android: "share",
+                    web: "share",
+                  }}
+                  tintColor={colors["on-accent"]}
+                  size={16}
+                />
+                <Text className="text-callout font-bold text-on-accent">
+                  Share / Save
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setExportOpen(false)}
+                className="rounded-tile bg-sunken px-4 py-2.5 active:opacity-70"
+              >
+                <Text className="text-callout font-semibold text-ink">
+                  Done
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Restore Modal */}
+      <Modal
+        visible={restoreOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRestoreOpen(false)}
+      >
+        <Pressable
+          onPress={() => setRestoreOpen(false)}
+          className="flex-1 items-center justify-center bg-black/50 px-5"
+        >
+          {restoreOpen && (
+            <RestoreBackupSheet
+              key={restoreKey}
+              onCancel={() => setRestoreOpen(false)}
+              onRestore={handleRestore}
+            />
+          )}
+        </Pressable>
+      </Modal>
+    </ScrollView>
+  );
+}
+
+function RestoreBackupSheet({
+  onCancel,
+  onRestore,
+}: {
+  onCancel: () => void;
+  onRestore: (data: AppBackupData) => void;
+}) {
+  const colors = useColors();
+  const [raw, setRaw] = useState("");
+  const trimmed = raw.trim();
+  const parsed = useMemo(
+    () => (trimmed ? parseAppBackup(trimmed) : null),
+    [trimmed],
+  );
+  const preview = useMemo(() => {
+    if (!parsed) return null;
+    const living = livingDexSets(parsed.dexTracker);
+    const sym = frontierSymbolSummary(parsed.frontierSymbols);
+    return {
+      teams: parsed.teams.length,
+      caught: living.caught.size,
+      runs: parsed.nuzlocke.runs.length,
+      symbols: sym.earned,
+      totalSymbols: sym.total,
+    };
+  }, [parsed]);
+
+  return (
+    <Pressable
+      onPress={(e) => e.stopPropagation()}
+      className="w-full max-w-[420px] gap-3 rounded-card bg-surface p-4"
+    >
+      <View className="flex-row items-center justify-between">
+        <Text className="text-title font-bold text-ink">Restore Backup</Text>
+        <Pressable
+          onPress={onCancel}
+          hitSlop={8}
+          className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
+        >
+          <SymbolView
+            name={{ ios: "xmark", android: "close", web: "close" }}
+            tintColor={colors.ink}
+            size={14}
+          />
+        </Pressable>
+      </View>
+      <Text className="text-caption text-ink-subtle">
+        Paste a previously exported Gen 3 Companion JSON backup. Restoring
+        replaces current teams, Pokédex tracker, Nuzlocke runs, and Frontier
+        symbols.
+      </Text>
+      <TextInput
+        value={raw}
+        onChangeText={setRaw}
+        placeholder='Paste backup JSON starting with { "app": "gen3-companion" ... }'
+        placeholderTextColor={colors["ink-subtle"]}
+        multiline
+        autoCapitalize="none"
+        autoCorrect={false}
+        className="h-40 rounded-tile bg-sunken p-3 font-mono text-[11px] text-ink"
+        style={{ textAlignVertical: "top" }}
+      />
+
+      {trimmed.length > 0 && !parsed && (
+        <Text className="text-caption font-semibold text-red-500">
+          Not a valid Gen 3 Companion backup JSON.
+        </Text>
+      )}
+
+      {preview && (
+        <View className="rounded-tile bg-accent/15 px-3 py-2">
+          <Text
+            className="text-caption font-semibold text-accent"
+            style={TABULAR}
+          >
+            Ready to restore: {preview.teams}{" "}
+            {preview.teams === 1 ? "team" : "teams"} · {preview.caught} caught ·{" "}
+            {preview.runs} {preview.runs === 1 ? "run" : "runs"} ·{" "}
+            {preview.symbols}/{preview.totalSymbols} symbols
+          </Text>
+        </View>
+      )}
+
+      <View className="flex-row gap-2.5">
+        <Pressable
+          onPress={() => parsed && onRestore(parsed)}
+          disabled={!parsed}
+          className="flex-1 items-center justify-center rounded-tile bg-accent py-2.5 active:opacity-80"
+          style={{ opacity: parsed ? 1 : 0.4 }}
+        >
+          <Text className="text-callout font-bold text-on-accent">
+            Restore Data
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={onCancel}
+          className="rounded-tile bg-sunken px-4 py-2.5 active:opacity-70"
+        >
+          <Text className="text-callout font-semibold text-ink">Cancel</Text>
+        </Pressable>
+      </View>
+    </Pressable>
+  );
+}

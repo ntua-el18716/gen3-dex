@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ColorValue } from "react-native";
 
+import { useAppSettings } from "@/state/app-settings";
 import { useColors } from "@/theme/theme";
 
 /**
@@ -10,6 +11,7 @@ import { useColors } from "@/theme/theme";
  */
 export default function TabLayout() {
   const colors = useColors();
+  const { showNuzlockeTab } = useAppSettings();
   return (
     <Tabs
       screenOptions={{
@@ -85,6 +87,24 @@ export default function TabLayout() {
                 ios: "trophy.fill",
                 android: "emoji_events",
                 web: "emoji_events",
+              }}
+              color={color}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="nuzlocke"
+        options={{
+          title: "Nuzlocke",
+          href: showNuzlockeTab ? "/nuzlocke" : null,
+          tabBarIcon: ({ color, size }) => (
+            <TabIcon
+              name={{
+                ios: "shield.fill",
+                android: "shield",
+                web: "shield",
               }}
               color={color}
               size={size}

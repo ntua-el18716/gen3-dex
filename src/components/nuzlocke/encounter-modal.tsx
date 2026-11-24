@@ -1,0 +1,454 @@
+import { SymbolView } from "expo-symbols";
+import { useMemo, useState } from "react";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import { Sprite } from "@/components/sprite";
+import { Divider, Label, SearchField, Segmented } from "@/components/ui";
+import type { NuzlockeLocation } from "@/db/nuzlocke-queries";
+import type { PokemonListItem } from "@/db/queries";
+import type { Game } from "@/db/schema";
+import {
+  isDupeSpecies,
+  MAX_PARTY_SIZE,
+  type EncounterPlacement,
+  type EncounterStatus,
+  type NuzlockeEncounter,
+  type NuzlockeRules,
+} from "@/lib/nuzlocke";
+import { useColors } from "@/theme/theme";
+
+const STATUS_OPTIONS: { value: EncounterStatus; label: string }[] = [
+  { value: "caught", label: "Caught" },
+  { value: "gift", label: "Gift" },
+  { value: "missed", label: "Missed" },
+];
+
+const PLACEMENT_OPTIONS: { value: EncounterPlacement; label: string }[] = [
+  { value: "party", label: "Party" },
+  { value: "box", label: "PC Box" },
+  { value: "dead", label: "Fallen" },
+];
+
+/**
+ * Modal for logging or editing a route's Nuzlocke encounter.
+ * Shows the route's real Gen 3 species first (with Dupes Clause badges), plus
+ * an optional "All 386" search for trades, eggs, or randomized runs.
+ */
+export function EncounterModal({
+  visible,
+  location,
+  existing,
+  game,
+  rules,
+  partyCount,
+  allPokemon,
+  caughtFamilies,
+  familyOf,
+  onClose,
+  onSave,
+  onClear,
+}: {
+  visible: boolean;
+  location: NuzlockeLocation | null;
+  existing: NuzlockeEncounter | null;
+  game: Game;
+  rules: NuzlockeRules;
+  partyCount: number;
+  allPokemon: PokemonListItem[];
+  caughtFamilies: ReadonlySet<number>;
+  familyOf: ReadonlyMap<number, number>;
+  onClose: () => void;
+  onSave: (encounter: Omit<NuzlockeEncounter, "metAt">) => void;
+  onClear: (locationId: number) => void;
+}) {
+  return (
+    <Modal
+      visible={visible && location !== null}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      {visible && location && (
+        <EncounterModalContent
+          key={`${location.id}:${existing?.metAt ?? "new"}`}
+          location={location}
+          existing={existing}
+          game={game}
+          rules={rules}
+          partyCount={partyCount}
+          allPokemon={allPokemon}
+          caughtFamilies={caughtFamilies}
+          familyOf={familyOf}
+          onClose={onClose}
+          onSave={onSave}
+          onClear={onClear}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function EncounterModalContent({
+  location,
+  existing,
+  game,
+  rules,
+  partyCount,
+  allPokemon,
+  caughtFamilies,
+  familyOf,
+  onClose,
+  onSave,
+  onClear,
+}: {
+  location: NuzlockeLocation;
+  existing: NuzlockeEncounter | null;
+  game: Game;
+  rules: NuzlockeRules;
+  partyCount: number;
+  allPokemon: PokemonListItem[];
+  caughtFamilies: ReadonlySet<number>;
+  familyOf: ReadonlyMap<number, number>;
+  onClose: () => void;
+  onSave: (encounter: Omit<NuzlockeEncounter, "metAt">) => void;
+  onClear: (locationId: number) => void;
+}) {
+  const colors = useColors();
+  const [status, setStatus] = useState<EncounterStatus>(
+    existing?.status ?? (location.kind === "starter" ? "gift" : "caught"),
+  );
+  const [pokemonId, setPokemonId] = useState<number | null>(
+    existing ? existing.pokemonId : (location.pokemonIds[0] ?? null),
+  );
+  const [nickname, setNickname] = useState(existing?.nickname ?? "");
+  const [shiny, setShiny] = useState(existing?.shiny ?? false);
+  const [placement, setPlacement] = useState<EncounterPlacement>(
+    existing?.placement ?? (partyCount < MAX_PARTY_SIZE ? "party" : "box"),
+  );
+  const [causeOfDeath, setCauseOfDeath] = useState(
+    existing?.causeOfDeath ?? "",
+  );
+  const [showAllSpecies, setShowAllSpecies] = useState(
+    Boolean(
+      existing?.pokemonId !== null &&
+      existing?.pokemonId !== undefined &&
+      !location.pokemonIds.includes(existing.pokemonId),
+    ),
+  );
+  const [search, setSearch] = useState("");
+
+  const byId = useMemo(
+    () => new Map(allPokemon.map((p) => [p.id, p])),
+    [allPokemon],
+  );
+
+  const routeSpecies = useMemo(
+    () =>
+      location.pokemonIds
+        .map((id) => byId.get(id))
+        .filter((p): p is PokemonListItem => p !== undefined),
+    [location, byId],
+  );
+
+  const displayedSpecies = useMemo(() => {
+    if (!showAllSpecies) return routeSpecies;
+    const q = search.trim().toLowerCase();
+    const list = q
+      ? allPokemon.filter(
+          (p) => p.name.toLowerCase().includes(q) || String(p.id) === q,
+        )
+      : allPokemon;
+    return list.slice(0, 60);
+  }, [showAllSpecies, routeSpecies, search, allPokemon]);
+
+  const selectedIsDupe =
+    rules.dupesClause &&
+    pokemonId !== null &&
+    isDupeSpecies(pokemonId, caughtFamilies, familyOf);
+
+  const canSave = status === "missed" || pokemonId !== null;
+
+  const handleSave = () => {
+    if (!canSave) return;
+    onSave({
+      locationId: location.id,
+      locationName: location.name,
+      status,
+      pokemonId: status === "missed" ? pokemonId : pokemonId!,
+      nickname,
+      placement: status === "missed" ? "box" : placement,
+      shiny,
+      causeOfDeath: placement === "dead" ? causeOfDeath : undefined,
+    });
+    onClose();
+  };
+
+  return (
+    <Pressable
+      onPress={onClose}
+      className="flex-1 items-center justify-center px-4 py-6"
+      style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
+    >
+      <Pressable
+        onPress={(e) => e.stopPropagation()}
+        className="max-h-[88%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface"
+      >
+        {/* Header */}
+        <View className="flex-row items-center justify-between px-4 py-3.5">
+          <View className="flex-1 pr-2">
+            <Text
+              className="text-headline font-bold text-ink"
+              numberOfLines={1}
+            >
+              {location.name}
+            </Text>
+            <Text className="text-caption text-ink-subtle">
+              {location.kind === "starter"
+                ? "Choose your starter Pokémon"
+                : `${routeSpecies.length} species in this area`}
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-2">
+            {existing && (
+              <Pressable
+                onPress={() => {
+                  onClear(location.id);
+                  onClose();
+                }}
+                hitSlop={6}
+                className="rounded-full bg-sunken px-3 py-1.5 active:opacity-70"
+              >
+                <Text className="text-caption font-semibold text-ink-muted">
+                  Clear
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              onPress={onClose}
+              hitSlop={6}
+              className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
+            >
+              <SymbolView
+                name={{ ios: "xmark", android: "close", web: "close" }}
+                tintColor={colors.ink}
+                size={15}
+              />
+            </Pressable>
+          </View>
+        </View>
+        <Divider />
+
+        <ScrollView
+          contentContainerClassName="gap-4 p-4"
+          keyboardShouldPersistTaps="handled"
+        >
+          <Segmented
+            options={STATUS_OPTIONS}
+            value={status}
+            onChange={setStatus}
+            fill
+            small
+          />
+
+          {/* Species picker */}
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between">
+              <Label>
+                {status === "missed" ? "Species (optional)" : "Pokémon"}
+              </Label>
+              <Pressable
+                onPress={() => setShowAllSpecies((v) => !v)}
+                hitSlop={6}
+                className="rounded-full bg-sunken px-2.5 py-1 active:opacity-70"
+              >
+                <Text className="text-caption font-semibold text-ink-muted">
+                  {showAllSpecies ? "Route species" : "All 386"}
+                </Text>
+              </Pressable>
+            </View>
+
+            {showAllSpecies && (
+              <SearchField
+                value={search}
+                onChange={setSearch}
+                placeholder="Search any Pokémon"
+                clearable
+              />
+            )}
+
+            <View className="flex-row flex-wrap gap-1.5">
+              {displayedSpecies.map((p) => {
+                const selected = pokemonId === p.id;
+                const dupe =
+                  rules.dupesClause &&
+                  isDupeSpecies(p.id, caughtFamilies, familyOf);
+                return (
+                  <Pressable
+                    key={p.id}
+                    onPress={() =>
+                      setPokemonId(
+                        selected && status === "missed" ? null : p.id,
+                      )
+                    }
+                    className={`items-center rounded-tile px-2 py-1.5 active:opacity-75 ${
+                      selected ? "bg-accent" : "bg-sunken"
+                    }`}
+                    style={{ width: "31.5%" }}
+                  >
+                    <Sprite
+                      id={p.id}
+                      size={44}
+                      game={game}
+                      shiny={selected && shiny}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      className={`text-caption font-semibold ${
+                        selected ? "text-on-accent" : "text-ink"
+                      }`}
+                    >
+                      {p.name}
+                    </Text>
+                    {dupe && (
+                      <View className="mt-0.5 rounded bg-black/20 px-1.5 py-0.5">
+                        <Text
+                          className={`text-[9px] font-bold uppercase ${
+                            selected ? "text-on-accent" : "text-ink-muted"
+                          }`}
+                        >
+                          Dupe
+                        </Text>
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {selectedIsDupe && status !== "missed" && (
+              <View className="flex-row items-center gap-2 rounded-tile bg-sunken px-3 py-2">
+                <SymbolView
+                  name={{
+                    ios:
+                      shiny && rules.shinyClause
+                        ? "sparkles"
+                        : "exclamationmark.triangle.fill",
+                    android:
+                      shiny && rules.shinyClause ? "auto_awesome" : "warning",
+                    web:
+                      shiny && rules.shinyClause ? "auto_awesome" : "warning",
+                  }}
+                  tintColor={
+                    shiny && rules.shinyClause ? "#E2B33C" : colors.accent
+                  }
+                  size={15}
+                />
+                <Text className="flex-1 text-caption text-ink-muted">
+                  {shiny && rules.shinyClause
+                    ? "Shiny Clause active — allowed even though this line was already caught."
+                    : "Dupes Clause: you already caught this evolution line in this run."}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {status !== "missed" && (
+            <>
+              <View className="gap-1.5">
+                <Label>Nickname</Label>
+                <TextInput
+                  value={nickname}
+                  onChangeText={setNickname}
+                  placeholder={
+                    pokemonId ? byId.get(pokemonId)?.name : "Nickname"
+                  }
+                  placeholderTextColor={colors["ink-subtle"]}
+                  className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
+                />
+              </View>
+
+              <View className="gap-1.5">
+                <Label>Placement</Label>
+                <Segmented
+                  options={PLACEMENT_OPTIONS}
+                  value={placement}
+                  onChange={setPlacement}
+                  fill
+                  small
+                />
+                {placement === "party" &&
+                  partyCount >= MAX_PARTY_SIZE &&
+                  existing?.placement !== "party" && (
+                    <Text className="text-caption text-ink-subtle">
+                      Party is full (6/6) — will be sent to PC Box
+                      automatically.
+                    </Text>
+                  )}
+              </View>
+
+              {placement === "dead" && (
+                <View className="gap-1.5">
+                  <Label>Cause of death</Label>
+                  <TextInput
+                    value={causeOfDeath}
+                    onChangeText={setCauseOfDeath}
+                    placeholder="e.g. Wattson's Magneton SonicBoom"
+                    placeholderTextColor={colors["ink-subtle"]}
+                    className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
+                  />
+                </View>
+              )}
+
+              <View className="flex-row items-center justify-between rounded-tile bg-sunken/70 px-3 py-2">
+                <View className="flex-row items-center gap-2">
+                  <SymbolView
+                    name={{
+                      ios: "sparkles",
+                      android: "auto_awesome",
+                      web: "auto_awesome",
+                    }}
+                    tintColor={shiny ? "#E2B33C" : colors["ink-subtle"]}
+                    size={16}
+                  />
+                  <Text className="text-callout font-semibold text-ink">
+                    Shiny encounter
+                  </Text>
+                </View>
+                <Switch
+                  value={shiny}
+                  onValueChange={setShiny}
+                  trackColor={{ false: colors.line, true: "#E2B33C" }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            </>
+          )}
+
+          <Pressable
+            onPress={handleSave}
+            disabled={!canSave}
+            className={`h-12 items-center justify-center rounded-tile active:opacity-80 ${
+              canSave ? "bg-accent" : "bg-sunken"
+            }`}
+          >
+            <Text
+              className={`text-body font-bold ${
+                canSave ? "text-on-accent" : "text-ink-subtle"
+              }`}
+            >
+              {existing ? "Update Encounter" : "Log Encounter"}
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </Pressable>
+    </Pressable>
+  );
+}
