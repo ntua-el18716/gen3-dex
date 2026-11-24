@@ -138,11 +138,14 @@ export function encodeMedalFrame(
   header.set([8, 3, 0, 0, 0], 8); // 8-bit indexed
   const plte = Buffer.alloc(palette.length * 3);
   palette.forEach((c, i) => plte.set(c, i * 3));
+  // Index 0 is transparent bg; indices 2–3 are the GBA Frontier Pass paper
+  // drop shadow (gray pixels around the bottom-right rim), which look jagged
+  // on dark surfaces — make them transparent so the medals float cleanly.
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", header),
     chunk("PLTE", plte),
-    chunk("tRNS", Buffer.from([0])),
+    chunk("tRNS", Buffer.from([0, 255, 0, 0])),
     chunk("IDAT", deflateSync(raw, { level: 9 })),
     chunk("IEND", Buffer.alloc(0)),
   ]);

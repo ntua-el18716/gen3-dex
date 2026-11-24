@@ -1,14 +1,16 @@
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { View } from "react-native";
 
+import { SymbolMedal } from "@/components/frontier/symbol-medal";
 import type { Game } from "@/db/schema";
 import { facilityInfo } from "@/lib/frontier-facilities";
 import { isFrontier, type TeamPurpose } from "@/lib/teams";
 import { GAME_ACCENTS } from "@/theme/colors";
 
 /**
- * What a team is for, as a coloured tile: the facility's symbol in its
- * colour, or a map in the game's colour for a walkthrough.
+ * What a team is for, as a coloured tile: the facility's official Emerald
+ * Frontier Symbol medal in its colour, or a map in the game's colour for a
+ * walkthrough.
  */
 export function PurposeIcon({
   purpose,
@@ -21,15 +23,29 @@ export function PurposeIcon({
 }) {
   const facility = isFrontier(purpose) ? facilityInfo(purpose) : undefined;
   const [r, g, b] = GAME_ACCENTS.light[game];
-  const name = (
-    facility
-      ? {
-          ios: facility.icon.ios,
-          android: facility.icon.android,
-          web: facility.icon.android,
-        }
-      : { ios: "map.fill", android: "map", web: "map" }
-  ) as SymbolViewProps["name"];
+
+  if (facility) {
+    return (
+      <View
+        className="items-center justify-center"
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size * 0.3,
+          backgroundColor: `${facility.color}24`,
+          borderWidth: 1,
+          borderColor: `${facility.color}55`,
+        }}
+      >
+        <SymbolMedal
+          facility={facility.key}
+          tier="gold"
+          size={Math.round(size * 0.72)}
+        />
+      </View>
+    );
+  }
+
   return (
     <View
       className="items-center justify-center"
@@ -37,10 +53,14 @@ export function PurposeIcon({
         width: size,
         height: size,
         borderRadius: size * 0.3,
-        backgroundColor: facility?.color ?? `rgb(${r}, ${g}, ${b})`,
+        backgroundColor: `rgb(${r}, ${g}, ${b})`,
       }}
     >
-      <SymbolView name={name} tintColor="#FFFFFF" size={size * 0.55} />
+      <SymbolView
+        name={{ ios: "map.fill", android: "map", web: "map" }}
+        tintColor="#FFFFFF"
+        size={size * 0.55}
+      />
     </View>
   );
 }

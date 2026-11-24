@@ -103,15 +103,21 @@ function TeamEditor({ team }: { team: Team }) {
       {/* Team setup card */}
       <Card className="gap-4 p-4">
         <View className="flex-row items-center gap-3">
-          <PurposeIcon purpose={team.purpose} game={team.game} size={40} />
-          <View className="flex-1">
+          <PurposeIcon purpose={team.purpose} game={team.game} size={42} />
+          <View className="flex-1 flex-row items-center rounded-tile bg-sunken/60 px-3">
             <TextInput
-              className="h-10 text-title font-bold tracking-tight text-ink outline-none"
+              className="min-h-[44px] flex-1 py-1.5 text-headline font-bold text-ink outline-none"
+              style={{ textAlignVertical: "center" }}
               placeholder="Name this team"
               placeholderTextColor={colors["ink-subtle"]}
               value={team.name}
               onChangeText={(name) => change({ name })}
               maxLength={40}
+            />
+            <SymbolView
+              name={{ ios: "pencil", android: "edit", web: "edit" }}
+              tintColor={colors["ink-subtle"]}
+              size={15}
             />
           </View>
         </View>
@@ -531,7 +537,7 @@ function MemberCard({
                     className="text-micro font-semibold text-ink-muted"
                     style={TABULAR}
                   >
-                    Lv {member.level}
+                    Lv. {member.level}
                   </Text>
                 </View>
                 {detail && (

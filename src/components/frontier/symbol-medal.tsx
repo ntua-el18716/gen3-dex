@@ -34,7 +34,7 @@ export function SymbolMedal({
       style={{
         width: size,
         height: size,
-        opacity: tier === "none" ? 0.32 : 1,
+        opacity: tier === "none" ? 0.45 : 1,
       }}
     >
       <Image

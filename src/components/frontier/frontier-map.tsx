@@ -92,7 +92,7 @@ export function FrontierMap({
           const isSelected = selected === landmark.key;
           const left = (landmark.x / FRONTIER_MAP_SIZE.width) * size.width;
           const top = (landmark.y / FRONTIER_MAP_SIZE.height) * size.height;
-          const pinSize = isSelected ? 32 : 26;
+          const pinSize = isSelected ? 36 : 30;
           const align = landmarkLabelAlign(landmark);
 
           const labelContainerStyle =
@@ -163,7 +163,7 @@ export function FrontierMap({
                 <SymbolMedal
                   facility={landmark.key}
                   tier={tier}
-                  size={isSelected ? 22 : 18}
+                  size={isSelected ? 26 : 21}
                 />
               </Pressable>
 

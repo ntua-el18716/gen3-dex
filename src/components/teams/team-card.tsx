@@ -6,6 +6,8 @@ import { Pressable, Text, View } from "react-native";
 import { PokeballIcon } from "@/components/pokeball-mark";
 import { Sprite } from "@/components/sprite";
 import { Card, Divider, TABULAR } from "@/components/ui";
+import { useDb } from "@/db";
+import { listSpecies } from "@/db/team-queries";
 import { spriteColors } from "@/generated/sprite-colors";
 import { facilityInfo } from "@/lib/frontier-facilities";
 import { purposeLabel } from "@/lib/team-labels";
@@ -23,13 +25,28 @@ import { PurposeIcon } from "./purpose-icon";
 
 const SPRITE = 58;
 
+const speciesNameCache = new WeakMap<
+  ReturnType<typeof useDb>,
+  Map<number, string>
+>();
+
+function getSpeciesNames(db: ReturnType<typeof useDb>): Map<number, string> {
+  const existing = speciesNameCache.get(db);
+  if (existing) return existing;
+  const map = new Map(listSpecies(db).map((s) => [s.id, s.name]));
+  speciesNameCache.set(db, map);
+  return map;
+}
+
 /**
  * A team summary card: tinted header with purpose badge, title, slot count,
  * and a sleek 3-column roster grid of softly tinted Pokémon tiles.
  */
 export function TeamCard({ team }: { team: Team }) {
+  const db = useDb();
   const colors = useColors();
   const { surface } = usePalette();
+  const speciesNames = getSpeciesNames(db);
   const blocked = team.members.length > 0 && teamIssues(team).length > 0;
   const totalSlots =
     isFrontier(team.purpose) && team.members.length <= FRONTIER_PARTY_SIZE
@@ -69,10 +86,10 @@ export function TeamCard({ team }: { team: Team }) {
               style={{ position: "absolute", inset: 0 }}
             />
             <View className="flex-row items-center gap-3">
-              <PurposeIcon purpose={team.purpose} game={team.game} size={36} />
+              <PurposeIcon purpose={team.purpose} game={team.game} size={38} />
               <View className="flex-1 gap-0.5">
                 <Text
-                  className="text-headline font-bold text-ink"
+                  className="text-body font-bold tracking-tight text-ink"
                   numberOfLines={1}
                 >
                   {team.name || "Untitled team"}
@@ -145,12 +162,16 @@ export function TeamCard({ team }: { team: Team }) {
               </View>
             </View>
           ) : (
-            <View className="gap-2 p-3">
+            <View className="gap-2.5 p-3">
               {rows.map((row, rowIndex) => (
                 <View key={rowIndex} className="flex-row gap-2">
                   {row.map((i) => {
                     const member = team.members[i];
                     const own = member && spriteColors[member.pokemonId];
+                    const name = member
+                      ? (speciesNames.get(member.pokemonId) ??
+                        `#${member.pokemonId}`)
+                      : null;
                     const tileBg = member
                       ? own
                         ? mix(vivid(hexToRgb(own[0])), surface, 0.14)
@@ -159,19 +180,19 @@ export function TeamCard({ team }: { team: Team }) {
                     return (
                       <View
                         key={i}
-                        className={`h-[76px] flex-1 items-center justify-center rounded-tile ${
+                        className={`min-h-[108px] flex-1 items-center justify-center rounded-tile px-1.5 py-2 ${
                           member ? "" : "bg-sunken/45"
                         }`}
                         style={tileBg ? { backgroundColor: tileBg } : undefined}
                       >
                         {member ? (
                           <>
-                            <View className="absolute right-1.5 top-1 rounded-md bg-surface/80 px-1 py-0.5">
+                            <View className="self-end rounded-md bg-surface/85 px-1.5 py-0.5">
                               <Text
                                 className="text-[10px] font-bold text-ink-muted"
                                 style={TABULAR}
                               >
-                                {member.level}
+                                Lv. {member.level}
                               </Text>
                             </View>
                             <Sprite
@@ -179,11 +200,17 @@ export function TeamCard({ team }: { team: Team }) {
                               size={SPRITE}
                               game={team.game}
                             />
+                            <Text
+                              className="mt-0.5 text-center text-[11px] font-semibold text-ink"
+                              numberOfLines={1}
+                            >
+                              {name}
+                            </Text>
                           </>
                         ) : (
                           <View style={{ opacity: 0.2 }}>
                             <PokeballIcon
-                              size={20}
+                              size={22}
                               color={colors["ink-subtle"]}
                             />
                           </View>
