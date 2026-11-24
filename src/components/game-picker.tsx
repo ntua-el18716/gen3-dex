@@ -1,31 +1,164 @@
-import { GAMES } from "@/db/schema";
+import { SymbolView } from "expo-symbols";
+import { useColorScheme } from "nativewind";
+import { useState } from "react";
+import { Modal, Pressable, Text, View } from "react-native";
+
+import { GAMES, type Game } from "@/db/schema";
 import { GAME_INFO } from "@/lib/games";
+import { REGION } from "@/lib/league";
 import { useCurrentGame } from "@/state/current-game";
+import { GAME_ACCENTS } from "@/theme/colors";
 import { useColors } from "@/theme/theme";
 
-import { Segmented } from "./ui";
+import { Divider } from "./ui";
 
-const OPTIONS = GAMES.map((g) => ({
-  value: g,
-  label: GAME_INFO[g].short,
-  a11yLabel: GAME_INFO[g].name,
-}));
+const REGION_NAME = { hoenn: "Hoenn", kanto: "Kanto" } as const;
+
+function rgbString([r, g, b]: readonly [number, number, number]) {
+  return `rgb(${r}, ${g}, ${b})`;
+}
 
 /**
- * A segmented control (R, S, E, FR, LG) that sets the current game. The
- * selected game is filled with the accent, which is that game's colour.
+ * A single button showing the current game; tapping opens a compact picker
+ * for all five Gen 3 games (Ruby, Sapphire, Emerald, FireRed, LeafGreen).
  */
-export function GamePicker() {
+export function GamePicker({
+  compact = false,
+  className = "",
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
   const { game, setGame } = useCurrentGame();
   const colors = useColors();
+  const scheme = useColorScheme().colorScheme === "dark" ? "dark" : "light";
+  const [open, setOpen] = useState(false);
+
+  const info = GAME_INFO[game];
+  const activeColor = rgbString(GAME_ACCENTS[scheme][game]);
+
+  const choose = (next: Game) => {
+    setGame(next);
+    setOpen(false);
+  };
+
   return (
-    <Segmented
-      options={OPTIONS}
-      value={game}
-      onChange={setGame}
-      tone="accent"
-      selectedColor={colors.accent}
-      fill
-    />
+    <>
+      <Pressable
+        onPress={() => setOpen(true)}
+        role="button"
+        aria-label={`Game: ${info.name}. Tap to change.`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`h-11 flex-row items-center rounded-tile bg-surface active:opacity-75 ${
+          compact ? "justify-between gap-2 px-3" : "justify-between px-3.5"
+        } ${className}`}
+      >
+        <View className="flex-row items-center gap-2.5">
+          <View
+            className="h-3 w-3 rounded-full"
+            style={{ backgroundColor: activeColor }}
+          />
+          <Text
+            className="text-callout font-semibold text-ink"
+            numberOfLines={1}
+          >
+            {info.name}
+          </Text>
+          {!compact && (
+            <Text className="text-caption text-ink-subtle">
+              {REGION_NAME[REGION[game]]}
+            </Text>
+          )}
+        </View>
+        <SymbolView
+          name={{
+            ios: "chevron.up.chevron.down",
+            android: "unfold_more",
+            web: "unfold_more",
+          }}
+          tintColor={colors["ink-subtle"]}
+          size={16}
+        />
+      </Pressable>
+
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOpen(false)}
+      >
+        <Pressable
+          onPress={() => setOpen(false)}
+          className="flex-1 items-center justify-center px-6"
+          style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            className="w-full max-w-[340px] overflow-hidden rounded-card bg-surface"
+          >
+            <View className="flex-row items-baseline justify-between px-4 pb-2.5 pt-4">
+              <Text className="text-headline font-bold text-ink">
+                Select Game
+              </Text>
+              <Text className="text-caption font-medium text-ink-subtle">
+                Gen III
+              </Text>
+            </View>
+            <Divider />
+            {GAMES.map((g, i) => {
+              const gInfo = GAME_INFO[g];
+              const gColor = rgbString(GAME_ACCENTS[scheme][g]);
+              const selected = g === game;
+              return (
+                <View key={g}>
+                  {i > 0 && <Divider className="ml-14" />}
+                  <Pressable
+                    onPress={() => choose(g)}
+                    role="radio"
+                    aria-checked={selected}
+                    android_ripple={{ color: colors.sunken }}
+                    className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
+                      selected ? "bg-sunken/60" : ""
+                    }`}
+                  >
+                    <View
+                      className="h-8 w-8 items-center justify-center rounded-full"
+                      style={{ backgroundColor: gColor }}
+                    >
+                      <Text
+                        className="text-caption font-bold"
+                        style={{ color: colors["on-accent"] }}
+                      >
+                        {gInfo.short}
+                      </Text>
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-body font-semibold text-ink">
+                        Pokémon {gInfo.name}
+                      </Text>
+                      <Text className="text-caption text-ink-subtle">
+                        {REGION_NAME[REGION[g]]}
+                      </Text>
+                    </View>
+                    {selected && (
+                      <SymbolView
+                        name={{
+                          ios: "checkmark",
+                          android: "check",
+                          web: "check",
+                        }}
+                        tintColor={gColor}
+                        size={18}
+                      />
+                    )}
+                  </Pressable>
+                </View>
+              );
+            })}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
   );
 }

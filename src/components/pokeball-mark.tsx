@@ -1,4 +1,44 @@
 import { View, type ViewStyle } from "react-native";
+import Svg, { Circle, Line, Path } from "react-native-svg";
+
+/**
+ * Crisp vector Poké Ball icon for caught indicators and tracker controls.
+ * `filled` shades the top dome and center dot; otherwise it's a clean outline.
+ */
+export function PokeballIcon({
+  size = 18,
+  color,
+  filled = false,
+}: {
+  size?: number;
+  color: string;
+  filled?: boolean;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {filled && (
+        <>
+          <Path
+            d="M 2.5 12 A 9.5 9.5 0 0 1 21.5 12 L 15.5 12 A 3.5 3.5 0 0 0 8.5 12 Z"
+            fill={color}
+          />
+          <Circle cx={12} cy={12} r={1.5} fill={color} />
+        </>
+      )}
+      <Circle cx={12} cy={12} r={9.5} stroke={color} strokeWidth={2} />
+      <Line x1={2.5} y1={12} x2={8.5} y2={12} stroke={color} strokeWidth={2} />
+      <Line
+        x1={15.5}
+        y1={12}
+        x2={21.5}
+        y2={12}
+        stroke={color}
+        strokeWidth={2}
+      />
+      <Circle cx={12} cy={12} r={3.5} stroke={color} strokeWidth={2} />
+    </Svg>
+  );
+}
 
 /**
  * A faint Poké Ball outline drawn with Views (no SVG library), as a

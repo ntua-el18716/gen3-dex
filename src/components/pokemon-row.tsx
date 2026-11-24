@@ -1,6 +1,7 @@
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SymbolView } from "expo-symbols";
+import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import type { PokemonListItem } from "@/db/queries";
@@ -9,7 +10,7 @@ import type { ListLayout } from "@/state/list-layout";
 import { hexToRgb, mix, typeColor, vivid } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
-import { PokeballMark } from "./pokeball-mark";
+import { PokeballIcon, PokeballMark } from "./pokeball-mark";
 import { Sprite } from "./sprite";
 import { TypeBadge } from "./type-badge";
 import { TABULAR } from "./ui";
@@ -46,17 +47,119 @@ export function useTypeGradient(
   return [mix(first, surface, 0.3), mix(second, surface, 0.14)] as const;
 }
 
+const SHINY_GOLD = "#E2B33C";
+
+/**
+ * Quiet inline caught / shiny toggles for list rows and grid cards.
+ * Unmarked icons sit at low opacity so they stay out of the way while browsing,
+ * and light up in accent / gold when marked.
+ */
+export function TrackerMarks({
+  id,
+  name,
+  caught,
+  shiny,
+  onToggleCaught,
+  onToggleShiny,
+}: {
+  id: number;
+  name: string;
+  caught: boolean;
+  shiny: boolean;
+  onToggleCaught?: (id: number) => void;
+  onToggleShiny?: (id: number) => void;
+}) {
+  const colors = useColors();
+  if (!onToggleCaught && !onToggleShiny) {
+    if (!caught && !shiny) return null;
+    return (
+      <View className="flex-row items-center gap-1">
+        {caught && <PokeballIcon size={15} color={colors.accent} filled />}
+        {shiny && (
+          <SymbolView
+            name={{
+              ios: "sparkles",
+              android: "auto_awesome",
+              web: "auto_awesome",
+            }}
+            tintColor={SHINY_GOLD}
+            size={15}
+          />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View className="flex-row items-center gap-0.5">
+      {onToggleCaught && (
+        <Pressable
+          onPress={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleCaught(id);
+          }}
+          hitSlop={6}
+          role="checkbox"
+          aria-checked={caught}
+          aria-label={`Mark ${name} caught`}
+          className="h-7 w-7 items-center justify-center rounded-full active:opacity-50"
+          style={{ opacity: caught ? 1 : 0.34 }}
+        >
+          <PokeballIcon
+            size={17}
+            color={caught ? colors.accent : colors["ink-muted"]}
+            filled={caught}
+          />
+        </Pressable>
+      )}
+      {onToggleShiny && (
+        <Pressable
+          onPress={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleShiny(id);
+          }}
+          hitSlop={6}
+          role="checkbox"
+          aria-checked={shiny}
+          aria-label={`Mark ${name} shiny`}
+          className="h-7 w-7 items-center justify-center rounded-full active:opacity-50"
+          style={{ opacity: shiny ? 1 : 0.32 }}
+        >
+          <SymbolView
+            name={{
+              ios: "sparkles",
+              android: "auto_awesome",
+              web: "auto_awesome",
+            }}
+            tintColor={shiny ? SHINY_GOLD : colors["ink-muted"]}
+            size={16}
+          />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 /** One Pokémon in the phone list: a card washed in its types' colours. */
-export function PokemonRow({
+export const PokemonRow = memo(function PokemonRow({
   pokemon,
   layout,
   caught = false,
   shiny = false,
+  displayDexNumber,
+  onToggleCaught,
+  onToggleShiny,
 }: {
   pokemon: PokemonListItem;
   layout: ListLayout;
   caught?: boolean;
   shiny?: boolean;
+  /** Optional override (e.g. Hoenn Dex number when filtered to Hoenn). */
+  displayDexNumber?: number;
+  onToggleCaught?: (id: number) => void;
+  onToggleShiny?: (id: number) => void;
 }) {
   const colors = useColors();
   const gradient = useTypeGradient(pokemon);
@@ -90,54 +193,34 @@ export function PokemonRow({
           <View
             className={`flex-1 items-center ${left ? "flex-row-reverse pr-4" : "flex-row pl-4"}`}
           >
-            <View className="flex-1 gap-1.5">
-              <View
-                className={`flex-row items-center gap-1.5 ${left ? "justify-between" : ""}`}
-              >
-                <View className="flex-row items-baseline gap-2">
-                  <Text
-                    className="text-headline font-bold text-ink"
-                    numberOfLines={1}
-                  >
-                    {pokemon.name}
-                  </Text>
-                  <Text
-                    className="text-caption font-semibold text-ink-subtle"
-                    style={TABULAR}
-                  >
-                    {dexNumber(pokemon.id)}
-                  </Text>
-                </View>
-                {(caught || shiny) && (
-                  <View className="flex-row items-center gap-1">
-                    {caught && (
-                      <SymbolView
-                        name={{
-                          ios: "checkmark.circle.fill",
-                          android: "check_circle",
-                          web: "check_circle",
-                        }}
-                        tintColor={colors.accent}
-                        size={15}
-                      />
-                    )}
-                    {shiny && (
-                      <SymbolView
-                        name={{
-                          ios: "sparkles",
-                          android: "auto_awesome",
-                          web: "auto_awesome",
-                        }}
-                        tintColor="#E2B33C"
-                        size={15}
-                      />
-                    )}
-                  </View>
-                )}
+            <View className="flex-1 gap-1">
+              <View className="flex-row items-baseline gap-2">
+                <Text
+                  className="shrink text-headline font-bold text-ink"
+                  numberOfLines={1}
+                >
+                  {pokemon.name}
+                </Text>
+                <Text
+                  className="text-caption font-semibold text-ink-subtle"
+                  style={TABULAR}
+                >
+                  {dexNumber(displayDexNumber ?? pokemon.id)}
+                </Text>
               </View>
-              <View className="flex-row gap-1.5">
-                <TypeBadge type={pokemon.type1} small />
-                {pokemon.type2 && <TypeBadge type={pokemon.type2} small />}
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="flex-row gap-1.5">
+                  <TypeBadge type={pokemon.type1} small />
+                  {pokemon.type2 && <TypeBadge type={pokemon.type2} small />}
+                </View>
+                <TrackerMarks
+                  id={pokemon.id}
+                  name={pokemon.name}
+                  caught={caught}
+                  shiny={shiny}
+                  onToggleCaught={onToggleCaught}
+                  onToggleShiny={onToggleShiny}
+                />
               </View>
             </View>
             <View className="mx-2.5">
@@ -148,4 +231,4 @@ export function PokemonRow({
       </Link>
     </View>
   );
-}
+});

@@ -10,8 +10,16 @@ import { Sprite } from "@/components/sprite";
 import { StatCells } from "@/components/stat-cells";
 import { PurposeIcon } from "@/components/teams/purpose-icon";
 import { TypeDot } from "@/components/type-badge";
-import { Pills, SectionTitle, Segmented, TABULAR } from "@/components/ui";
+import {
+  Card,
+  Divider,
+  Pills,
+  SectionTitle,
+  Segmented,
+  TABULAR,
+} from "@/components/ui";
 import { useDb } from "@/db";
+import { getTypeChart } from "@/db/damage-queries";
 import { GAMES } from "@/db/schema";
 import { getTeamDetails, type TeamMemberDetail } from "@/db/team-queries";
 import { GAME_INFO } from "@/lib/games";
@@ -25,6 +33,7 @@ import {
   type Team,
   type TeamMember,
 } from "@/lib/teams";
+import { analyzeTeamCoverage } from "@/lib/type-matchups";
 import { useTeam, useTeams } from "@/state/teams";
 import { useColors } from "@/theme/theme";
 
@@ -175,6 +184,8 @@ function TeamEditor({ team }: { team: Team }) {
         )}
       </View>
 
+      {team.members.length > 0 && <TeamCoverageCard details={details} />}
+
       <View className="gap-2">
         <SectionTitle>Notes</SectionTitle>
         <TextInput
@@ -221,6 +232,173 @@ function TeamEditor({ team }: { team: Team }) {
         }}
       />
     </ScrollView>
+  );
+}
+
+function TeamCoverageCard({
+  details,
+}: {
+  details: (TeamMemberDetail | null)[];
+}) {
+  const db = useDb();
+  const [mode, setMode] = useState<"defense" | "offense">("defense");
+  const summary = useMemo(() => {
+    const valid = details.filter((d): d is TeamMemberDetail => d !== null);
+    return analyzeTeamCoverage(
+      valid.map((d) => ({
+        type1: d.type1,
+        type2: d.type2,
+        abilityKey: d.abilityKey,
+        attackingMoveTypes: d.moves
+          .filter((m) => m.power > 0)
+          .map((m) => m.type),
+      })),
+      getTypeChart(db),
+    );
+  }, [db, details]);
+
+  return (
+    <View className="gap-2">
+      <SectionTitle
+        action={
+          <Segmented
+            options={[
+              { value: "defense" as const, label: "Defense" },
+              { value: "offense" as const, label: "Offense" },
+            ]}
+            value={mode}
+            onChange={setMode}
+            small
+          />
+        }
+      >
+        Type coverage
+      </SectionTitle>
+      <Card className="gap-3 p-4">
+        {mode === "defense" ? (
+          <>
+            {summary.unresistedWeaknesses.length > 0 && (
+              <View className="gap-1.5 rounded-tile bg-amber-500/15 p-3">
+                <Text className="text-caption font-semibold text-ink">
+                  Shared weaknesses with no resist:
+                </Text>
+                <View className="flex-row flex-wrap gap-1.5">
+                  {summary.unresistedWeaknesses.map((t) => (
+                    <View
+                      key={t}
+                      className="flex-row items-center gap-1 rounded-full bg-surface px-2 py-0.5"
+                    >
+                      <TypeDot type={t} size={14} />
+                      <Text className="text-caption font-semibold capitalize text-ink">
+                        {t}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+            <View className="flex-row flex-wrap gap-1.5">
+              {summary.rows.map((row) => {
+                const netRisk = row.weak > row.resist && row.weak >= 2;
+                return (
+                  <View
+                    key={row.type}
+                    className={`flex-row items-center justify-between rounded-tile px-2 py-1.5 ${
+                      netRisk ? "bg-red-500/15" : "bg-sunken"
+                    }`}
+                    style={{ width: "31.5%" }}
+                  >
+                    <TypeDot type={row.type} size={18} />
+                    <View className="flex-row items-center gap-1.5">
+                      <Text
+                        className={`text-caption font-bold ${
+                          row.weak > 0 ? "text-red-500" : "text-ink-subtle"
+                        }`}
+                        style={TABULAR}
+                      >
+                        {row.weak}W
+                      </Text>
+                      <Text
+                        className={`text-caption font-bold ${
+                          row.resist > 0
+                            ? "text-emerald-600"
+                            : "text-ink-subtle"
+                        }`}
+                        style={TABULAR}
+                      >
+                        {row.resist}R
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+            <Text className="text-caption text-ink-subtle">
+              W = team members weak (2×/4×) · R = resistant or immune (½×/¼×/0×)
+            </Text>
+          </>
+        ) : !summary.hasDamagingMoves ? (
+          <Text className="text-callout text-ink-muted">
+            Add damaging moves to your Pokémon to see super-effective coverage.
+          </Text>
+        ) : (
+          <>
+            {summary.uncoveredDefenseTypes.length > 0 ? (
+              <View className="gap-1.5">
+                <Text className="text-caption font-semibold text-ink-muted">
+                  Not hit super-effectively (
+                  {summary.uncoveredDefenseTypes.length}):
+                </Text>
+                <View className="flex-row flex-wrap gap-1.5">
+                  {summary.uncoveredDefenseTypes.map((t) => (
+                    <View
+                      key={t}
+                      className="flex-row items-center gap-1 rounded-full bg-sunken px-2 py-0.5"
+                    >
+                      <TypeDot type={t} size={14} />
+                      <Text className="text-caption font-semibold capitalize text-ink">
+                        {t}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <Text className="text-callout font-semibold text-emerald-600">
+                Your moves hit all 17 types super-effectively!
+              </Text>
+            )}
+            <Divider />
+            <View className="flex-row flex-wrap gap-1.5">
+              {summary.rows.map((row) => (
+                <View
+                  key={row.type}
+                  className={`flex-row items-center justify-between rounded-tile px-2.5 py-1.5 ${
+                    row.superEffectiveMoves > 0 ? "bg-sunken" : "bg-sunken/40"
+                  }`}
+                  style={{
+                    width: "31.5%",
+                    opacity: row.superEffectiveMoves > 0 ? 1 : 0.55,
+                  }}
+                >
+                  <TypeDot type={row.type} size={18} />
+                  <Text
+                    className={`text-caption font-bold ${
+                      row.superEffectiveMoves > 0
+                        ? "text-ink"
+                        : "text-ink-subtle"
+                    }`}
+                    style={TABULAR}
+                  >
+                    {row.superEffectiveMoves}× SE
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+      </Card>
+    </View>
   );
 }
 

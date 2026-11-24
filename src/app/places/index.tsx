@@ -59,14 +59,15 @@ export default function PlacesScreen() {
         // NativeWind doesn't style a SectionList's content container on web.
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
         ListHeaderComponent={
-          <View className="gap-3 pb-2 pt-2">
-            <GamePicker />
+          <View className="flex-row items-center gap-2.5 pb-2 pt-2">
             <SearchField
               value={query}
               onChange={setQuery}
               placeholder="Place or Pokémon"
               clearable
+              className="flex-1"
             />
+            <GamePicker compact />
           </View>
         }
         renderSectionHeader={({ section }) => (

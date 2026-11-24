@@ -1,27 +1,33 @@
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { SymbolView } from "expo-symbols";
+import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import type { PokemonListItem } from "@/db/queries";
 import { useColors } from "@/theme/theme";
 
 import { PokeballMark } from "./pokeball-mark";
-import { dexNumber, useTypeGradient } from "./pokemon-row";
+import { dexNumber, TrackerMarks, useTypeGradient } from "./pokemon-row";
 import { Sprite } from "./sprite";
 import { TypeBadge } from "./type-badge";
 
 /** One Pokémon in the wide-screen grid: a tile that opens its page. */
-export function PokemonCard({
+export const PokemonCard = memo(function PokemonCard({
   pokemon,
   width,
   caught = false,
   shiny = false,
+  displayDexNumber,
+  onToggleCaught,
+  onToggleShiny,
 }: {
   pokemon: PokemonListItem;
   width: number;
   caught?: boolean;
   shiny?: boolean;
+  displayDexNumber?: number;
+  onToggleCaught?: (id: number) => void;
+  onToggleShiny?: (id: number) => void;
 }) {
   const colors = useColors();
   const gradient = useTypeGradient(pokemon);
@@ -46,36 +52,18 @@ export function PokemonCard({
             size={150}
             style={{ position: "absolute", right: -30, bottom: -30 }}
           />
-          <View className="w-full flex-row items-center justify-between px-3">
+          <View className="w-full flex-row items-center justify-between pl-3 pr-1.5">
             <Text className="text-caption font-semibold text-ink-subtle">
-              {dexNumber(pokemon.id)}
+              {dexNumber(displayDexNumber ?? pokemon.id)}
             </Text>
-            {(caught || shiny) && (
-              <View className="flex-row items-center gap-1">
-                {caught && (
-                  <SymbolView
-                    name={{
-                      ios: "checkmark.circle.fill",
-                      android: "check_circle",
-                      web: "check_circle",
-                    }}
-                    tintColor={colors.accent}
-                    size={15}
-                  />
-                )}
-                {shiny && (
-                  <SymbolView
-                    name={{
-                      ios: "sparkles",
-                      android: "auto_awesome",
-                      web: "auto_awesome",
-                    }}
-                    tintColor="#E2B33C"
-                    size={15}
-                  />
-                )}
-              </View>
-            )}
+            <TrackerMarks
+              id={pokemon.id}
+              name={pokemon.name}
+              caught={caught}
+              shiny={shiny}
+              onToggleCaught={onToggleCaught}
+              onToggleShiny={onToggleShiny}
+            />
           </View>
           {/* 2× keeps the pixel art evenly scaled. */}
           <Sprite id={pokemon.id} size={128} shiny={shiny} />
@@ -92,4 +80,4 @@ export function PokemonCard({
       </Pressable>
     </Link>
   );
-}
+});

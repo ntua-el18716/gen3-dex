@@ -146,6 +146,7 @@ export function getTeamDetails(db: Db, team: Pick<Team, "game" | "members">) {
       type2: c.battler.type2,
       /** The abilities this species can have. */
       abilities: c.abilities.map(({ id, name }) => ({ id, name })),
+      abilityKey: c.battler.ability,
       abilityName:
         c.abilities.find((a) => a.id === member.abilityId)?.name ?? null,
       itemName: c.itemName,
@@ -156,7 +157,12 @@ export function getTeamDetails(db: Db, team: Pick<Team, "game" | "members">) {
         increasedStat: null,
         decreasedStat: null,
       },
-      moves: c.moves.map(({ id, name, type }) => ({ id, name, type })),
+      moves: c.moves.map(({ id, name, type, power }) => ({
+        id,
+        name,
+        type,
+        power,
+      })),
       baseStats: c.baseStats,
       stats: c.battler.stats,
     };

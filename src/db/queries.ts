@@ -115,6 +115,7 @@ export function getPokemonDetail(db: Db, id: number, game: Game) {
   const abilityRows = db
     .select({
       id: ability.id,
+      key: ability.key,
       name: ability.name,
       description: ability.description,
     })
@@ -634,6 +635,46 @@ export function listDexTrackerEntries(db: Db) {
 }
 
 export type DexTrackerEntry = ReturnType<typeof listDexTrackerEntries>[number];
+
+/**
+ * Full Pokédex list rows including base stats, egg groups and whether a
+ * species has no further evolutions — used for Pokédex filters & sorting.
+ */
+export function listPokedexEntries(db: Db) {
+  const preEvolutions = new Set(
+    db
+      .selectDistinct({ id: evolution.fromPokemonId })
+      .from(evolution)
+      .all()
+      .map((r) => r.id),
+  );
+  return db
+    .select({
+      id: pokemon.id,
+      name: pokemon.name,
+      type1: pokemon.type1,
+      type2: pokemon.type2,
+      hoennDexNumber: pokemon.hoennDexNumber,
+      hp: pokemon.hp,
+      attack: pokemon.attack,
+      defense: pokemon.defense,
+      spAttack: pokemon.spAttack,
+      spDefense: pokemon.spDefense,
+      speed: pokemon.speed,
+      eggGroup1: pokemon.eggGroup1,
+      eggGroup2: pokemon.eggGroup2,
+    })
+    .from(pokemon)
+    .orderBy(asc(pokemon.id))
+    .all()
+    .map((p) => ({
+      ...p,
+      bst: p.hp + p.attack + p.defense + p.spAttack + p.spDefense + p.speed,
+      fullyEvolved: !preEvolutions.has(p.id),
+    }));
+}
+
+export type PokedexEntryRow = ReturnType<typeof listPokedexEntries>[number];
 
 /**
  * Every Pokémon obtainable in a single cartridge of `game`: directly caught or

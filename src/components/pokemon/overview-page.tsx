@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
@@ -12,15 +12,22 @@ import {
   Segmented,
   TABULAR,
 } from "@/components/ui";
+import { PokeballIcon } from "@/components/pokeball-mark";
 import { ItemLink } from "@/components/reference/item-link";
+import { Sprite } from "@/components/sprite";
+import { TypeBadge, TypeDot } from "@/components/type-badge";
+import { useDb } from "@/db";
+import { getTypeChart } from "@/db/damage-queries";
 import type { PokedexEntry, PokemonDetail } from "@/db/queries";
-import type { Game, Stat } from "@/db/schema";
+import type { Game, PokemonType, Stat } from "@/db/schema";
+import type { CastformForm } from "@/generated/sprites";
 import { captureChance } from "@/lib/catch-rate";
 import { GAME_INFO, gamesLabel } from "@/lib/games";
 import { HELD_CHANCE } from "@/lib/reference-labels";
 import { femaleShare, genderLabel, titleCase } from "@/lib/pokemon-format";
 import { DISPLAY_STATS, STAT_NAME } from "@/lib/stat-labels";
 import { statRange } from "@/lib/stats";
+import { defensiveProfile } from "@/lib/type-matchups";
 import { useDexTracker } from "@/state/dex-tracker";
 import { useColors } from "@/theme/theme";
 
@@ -81,10 +88,10 @@ export function OverviewPage({
             caught ? "bg-accent" : "bg-sunken"
           }`}
         >
-          <SymbolView
-            name={{ ios: "checkmark", android: "check", web: "check" }}
-            tintColor={caught ? colors["on-accent"] : colors["ink-muted"]}
-            size={16}
+          <PokeballIcon
+            size={17}
+            color={caught ? colors["on-accent"] : colors["ink-muted"]}
+            filled={caught}
           />
           <Text
             className={`text-callout font-semibold ${
@@ -119,23 +126,6 @@ export function OverviewPage({
             {shiny ? "Shiny caught" : "Mark shiny"}
           </Text>
         </Pressable>
-
-        <Link href="/tracker" asChild>
-          <Pressable
-            aria-label="Open Caught and Shiny tracker"
-            className="h-10 w-10 items-center justify-center rounded-tile bg-sunken active:opacity-70"
-          >
-            <SymbolView
-              name={{
-                ios: "checklist",
-                android: "checklist",
-                web: "checklist",
-              }}
-              tintColor={colors.ink}
-              size={18}
-            />
-          </Pressable>
-        </Link>
       </Card>
 
       <View className="gap-2">
@@ -168,7 +158,11 @@ export function OverviewPage({
         </Card>
       </View>
 
+      {pokemon.id === 351 && <CastformForms />}
+
       <BaseStats pokemon={pokemon} />
+
+      <TypeDefenses pokemon={pokemon} />
 
       <View className="gap-2">
         <SectionTitle>Training</SectionTitle>
@@ -378,6 +372,66 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
   );
 }
 
+function TypeDefenses({ pokemon }: { pokemon: PokemonDetail }) {
+  const db = useDb();
+  const profile = useMemo(
+    () =>
+      defensiveProfile(
+        pokemon.type1,
+        pokemon.type2,
+        getTypeChart(db),
+        pokemon.abilities.map((a) => a.key),
+      ),
+    [db, pokemon.type1, pokemon.type2, pokemon.abilities],
+  );
+
+  const buckets: { label: string; badge: string; types: PokemonType[] }[] = [
+    { label: "4× weak", badge: "4×", types: profile.quadWeak },
+    { label: "2× weak", badge: "2×", types: profile.weak },
+    { label: "½× resists", badge: "½×", types: profile.resist },
+    { label: "¼× resists", badge: "¼×", types: profile.quadResist },
+    { label: "Immune", badge: "0×", types: profile.immune },
+  ].filter((b) => b.types.length > 0);
+
+  return (
+    <View className="gap-2">
+      <SectionTitle>Type defenses</SectionTitle>
+      <Card className="gap-3 p-4">
+        {buckets.map((b, i) => (
+          <View key={b.label} className="gap-2">
+            {i > 0 && <Divider />}
+            <View className={i > 0 ? "gap-2 pt-1" : "gap-2"}>
+              <Label>{b.label}</Label>
+              <View className="flex-row flex-wrap gap-1.5">
+                {b.types.map((t) => (
+                  <TypeBadge key={t} type={t} small />
+                ))}
+              </View>
+            </View>
+          </View>
+        ))}
+        {profile.abilityNotes.length > 0 && (
+          <>
+            <Divider />
+            <View className="gap-1">
+              {profile.abilityNotes.map((n) => (
+                <Text
+                  key={n.abilityKey}
+                  className="text-caption text-ink-muted"
+                >
+                  {n.guaranteed
+                    ? `${n.label} (included above).`
+                    : `If ${n.label}.`}
+                </Text>
+              ))}
+            </View>
+          </>
+        )}
+      </Card>
+    </View>
+  );
+}
+
 function barColour(base: number): string {
   if (base < 50) return "bg-red-400";
   if (base < 80) return "bg-orange-400";
@@ -393,6 +447,40 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
       <Text className="flex-1 text-right text-body font-semibold text-ink">
         {value}
       </Text>
+    </View>
+  );
+}
+
+const CASTFORM_FORMS: {
+  form: CastformForm;
+  label: string;
+  weather: string;
+  type: PokemonType;
+}[] = [
+  { form: "normal", label: "Normal", weather: "Clear", type: "normal" },
+  { form: "sunny", label: "Sunny", weather: "Harsh sun", type: "fire" },
+  { form: "rainy", label: "Rainy", weather: "Rain", type: "water" },
+  { form: "snowy", label: "Snowy", weather: "Hail", type: "ice" },
+];
+
+function CastformForms() {
+  return (
+    <View className="gap-2">
+      <SectionTitle>Forecast forms</SectionTitle>
+      <Card className="flex-row justify-between px-2 py-3">
+        {CASTFORM_FORMS.map((f) => (
+          <View key={f.form} className="flex-1 items-center gap-1">
+            <Sprite id={351} size={64} castformForm={f.form} />
+            <View className="flex-row items-center gap-1">
+              <TypeDot type={f.type} size={14} />
+              <Text className="text-caption font-semibold text-ink">
+                {f.label}
+              </Text>
+            </View>
+            <Text className="text-micro text-ink-subtle">{f.weather}</Text>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }

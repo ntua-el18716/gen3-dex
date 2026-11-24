@@ -101,7 +101,7 @@ export function Segmented<T extends string | number>({
   /** Overrides the accent fill (the game picker uses each game's colour). */
   selectedColor?: string;
 }) {
-  return (
+  const track = (
     <View
       role="tablist"
       className={`flex-row rounded-tile bg-sunken p-[3px] ${fill ? "" : "self-start"}`}
@@ -109,6 +109,13 @@ export function Segmented<T extends string | number>({
       {options.map((o) => {
         const on = o.value === value;
         const filled = on && tone === "accent";
+        const labelColor = filled
+          ? selectedColor
+            ? "text-white"
+            : "text-on-accent"
+          : on
+            ? "text-ink"
+            : "text-ink-muted";
         return (
           <Pressable
             key={String(o.value)}
@@ -117,8 +124,8 @@ export function Segmented<T extends string | number>({
             aria-selected={on}
             aria-label={o.a11yLabel}
             hitSlop={4}
-            className={`items-center justify-center rounded-[9px] ${
-              small ? "h-7 px-2.5" : "h-9 px-3.5"
+            className={`flex-row items-center justify-center gap-1 rounded-[9px] ${
+              small ? "h-7 px-2.5" : "h-9 px-3"
             } ${fill ? "flex-1" : ""} ${
               on ? (filled ? "bg-accent" : "bg-surface") : "active:opacity-60"
             }`}
@@ -130,28 +137,34 @@ export function Segmented<T extends string | number>({
           >
             <Text
               numberOfLines={1}
-              className={`font-semibold ${small ? "text-caption" : "text-callout"} ${
-                filled
-                  ? selectedColor
-                    ? "text-white"
-                    : "text-on-accent"
-                  : on
-                    ? "text-ink"
-                    : "text-ink-muted"
-              }`}
+              className={`font-semibold ${small ? "text-caption" : "text-callout"} ${labelColor}`}
             >
               {o.label}
-              {o.count !== undefined && (
-                <Text className="font-medium text-ink-subtle">
-                  {"  "}
-                  {o.count}
-                </Text>
-              )}
             </Text>
+            {o.count !== undefined && (
+              <Text
+                numberOfLines={1}
+                className="text-caption font-medium text-ink-subtle"
+                style={TABULAR}
+              >
+                {o.count}
+              </Text>
+            )}
           </Pressable>
         );
       })}
     </View>
+  );
+
+  if (fill) return track;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ flexGrow: 0 }}
+    >
+      {track}
+    </ScrollView>
   );
 }
 
