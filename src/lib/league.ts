@@ -22,7 +22,7 @@ export type LeagueTrainer = {
 
 export type LeagueSection = {
   title: string;
-  kind: "gym" | "elite" | "champion" | "rival";
+  kind: "gym" | "elite" | "champion" | "rival" | "boss";
   trainers: LeagueTrainer[];
 };
 
@@ -88,7 +88,40 @@ const HOENN_LEADERS_RS = [
 const HOENN_LEADERS_E = [...HOENN_LEADERS_RS.slice(0, 7), "JUAN"];
 const ELITE_HOENN = ["SIDNEY", "PHOEBE", "GLACIA", "DRAKE"];
 
-function rubySapphire(): LeagueSection[] {
+function rubySapphire(game: "ruby" | "sapphire"): LeagueSection[] {
+  const evilTeam: LeagueSection =
+    game === "ruby"
+      ? {
+          title: "Team Magma",
+          kind: "boss",
+          trainers: [
+            {
+              place: "Team Magma Leader",
+              detail: "Mt. Chimney & Seafloor Cavern",
+              type: "fire",
+              variants: [
+                { label: "Mt. Chimney", keys: ["TRAINER_MAXIE_3"] },
+                { label: "Seafloor Cavern", keys: ["TRAINER_MAXIE_2"] },
+              ],
+            },
+          ],
+        }
+      : {
+          title: "Team Aqua",
+          kind: "boss",
+          trainers: [
+            {
+              place: "Team Aqua Leader",
+              detail: "Mt. Chimney & Seafloor Cavern",
+              type: "water",
+              variants: [
+                { label: "Mt. Chimney", keys: ["TRAINER_ARCHIE_3"] },
+                { label: "Seafloor Cavern", keys: ["TRAINER_ARCHIE_2"] },
+              ],
+            },
+          ],
+        };
+
   return [
     {
       title: "Gym Leaders",
@@ -117,6 +150,7 @@ function rubySapphire(): LeagueSection[] {
         },
       ],
     },
+    evilTeam,
     {
       title: "Rivals",
       kind: "rival",
@@ -211,6 +245,28 @@ function emerald(): LeagueSection[] {
           place: "Ever Grande City",
           type: "water",
           variants: one("TRAINER_WALLACE"),
+        },
+      ],
+    },
+    {
+      title: "Team Magma & Aqua",
+      kind: "boss",
+      trainers: [
+        {
+          place: "Team Magma Leader",
+          detail: "Mt. Chimney, Hideout & Space Center",
+          type: "fire",
+          variants: [
+            { label: "Mt. Chimney", keys: ["TRAINER_MAXIE_MT_CHIMNEY"] },
+            { label: "Hideout", keys: ["TRAINER_MAXIE_MAGMA_HIDEOUT"] },
+            { label: "Space Center", keys: ["TRAINER_MAXIE_MOSSDEEP"] },
+          ],
+        },
+        {
+          place: "Team Aqua Leader",
+          detail: "Seafloor Cavern",
+          type: "water",
+          variants: one("TRAINER_ARCHIE"),
         },
       ],
     },
@@ -310,6 +366,21 @@ function fireRedLeafGreen(): LeagueSection[] {
       ],
     },
     {
+      title: "Team Rocket",
+      kind: "boss",
+      trainers: [
+        {
+          place: "Team Rocket Boss",
+          detail: "Rocket Hideout & Silph Co.",
+          type: "ground",
+          variants: [
+            { label: "Rocket Hideout", keys: ["TRAINER_BOSS_GIOVANNI"] },
+            { label: "Silph Co.", keys: ["TRAINER_BOSS_GIOVANNI_2"] },
+          ],
+        },
+      ],
+    },
+    {
       title: "Rivals",
       kind: "rival",
       trainers: [
@@ -328,6 +399,6 @@ function fireRedLeafGreen(): LeagueSection[] {
 /** The League page's sections for a game. */
 export function leagueFor(game: Game): LeagueSection[] {
   if (game === "emerald") return emerald();
-  if (game === "ruby" || game === "sapphire") return rubySapphire();
+  if (game === "ruby" || game === "sapphire") return rubySapphire(game);
   return fireRedLeafGreen();
 }
