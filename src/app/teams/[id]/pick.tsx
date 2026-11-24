@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
 import { dexNumber } from "@/components/pokemon-row";
+import { ItemIcon } from "@/components/item-icon";
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
 import { Divider, SearchField, Segmented, TABULAR } from "@/components/ui";
@@ -165,6 +166,7 @@ function Picker({
             key: String(it.id),
             title: it.name,
             detail: it.description,
+            left: <ItemIcon id={it.id} size={28} />,
             apply: edit((m: TeamMember) => ({ ...m, itemId: it.id })),
           })),
         ];

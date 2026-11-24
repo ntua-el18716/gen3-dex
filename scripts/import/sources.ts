@@ -22,6 +22,7 @@ export const SOURCES: SourceRepo[] = [
       "/src/data/",
       "/include/constants/",
       "/src/battle_main.c",
+      "/src/battle_script_commands.c",
       "/src/battle_tower.c",
       // Battle Frontier rules (trainer selection, Frontier Brains, facilities).
       "/src/frontier_util.c",
@@ -42,10 +43,15 @@ export const SOURCES: SourceRepo[] = [
       // Feebas's fishing spots on Route 119 (decided in code).
       "/src/wild_encounter.c",
       "/graphics/pokemon/",
+      // Item icons, for reference/item/team screens (npm run item-icons).
+      "/graphics/items/",
       // Trainer pictures, for the League page (npm run trainer-pics).
       "/graphics/trainers/front_pics/",
       // The Town Map (npm run town-map).
       "/graphics/pokenav/region_map/map.*",
+      // Battle Frontier Pass map + facility coordinates.
+      "/graphics/frontier_pass/",
+      "/src/frontier_pass.c",
     ],
   },
   {
@@ -56,6 +62,7 @@ export const SOURCES: SourceRepo[] = [
       "/src/data/",
       "/include/constants/",
       "/src/pokemon.c",
+      "/src/battle_script_commands.c",
       "/data/maps/*/scripts.inc",
       "/data/maps/*/map.json",
       "/data/scripts/",
@@ -85,6 +92,7 @@ export const SOURCES: SourceRepo[] = [
       "/src/roamer.c",
       // In-game trades.
       "/src/trade.c",
+      "/src/battle_script_commands.c",
       "/src/wild_encounter.c",
       "/graphics/trainers/*.png",
       "/graphics/trainers/*.pal",

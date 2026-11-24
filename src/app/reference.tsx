@@ -2,8 +2,15 @@ import { Link, Stack } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
+import { ItemIcon } from "@/components/item-icon";
 import { TypeDot } from "@/components/type-badge";
-import { Chevron, SearchField, Segmented, TABULAR } from "@/components/ui";
+import {
+  Card,
+  Chevron,
+  SearchField,
+  Segmented,
+  TABULAR,
+} from "@/components/ui";
 import { useDb } from "@/db";
 import { listReference } from "@/db/reference-queries";
 import { POCKET_LABELS } from "@/lib/reference-labels";
@@ -43,6 +50,7 @@ export default function ReferenceScreen() {
             key: `i${i.id}`,
             href: { pathname: "/item/[id]", params: { id: i.id } },
             name: i.name,
+            left: <ItemIcon id={i.id} size={28} />,
             right: i.pocket ? POCKET_LABELS[i.pocket] : undefined,
           }));
   const shown = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
@@ -76,6 +84,24 @@ export default function ReferenceScreen() {
             placeholder={`Search ${kind}`}
             clearable
           />
+          {kind === "items" && q === "" && (
+            <Link href="/pickup" asChild>
+              <Pressable className="active:opacity-80">
+                <Card className="flex-row items-center gap-3 px-4 py-3">
+                  <ItemIcon id={68} size={28} />
+                  <View className="flex-1">
+                    <Text className="text-body font-semibold text-ink">
+                      Pickup table
+                    </Text>
+                    <Text className="text-caption text-ink-muted">
+                      Emerald level brackets, Ruby/Sapphire &amp; FR/LG
+                    </Text>
+                  </View>
+                  <Chevron />
+                </Card>
+              </Pressable>
+            </Link>
+          )}
         </View>
       }
       ListEmptyComponent={

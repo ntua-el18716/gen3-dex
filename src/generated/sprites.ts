@@ -1857,3 +1857,31 @@ export const frlgFrontShinySprites: Partial<SpriteMap> = {
   327: require("../../assets/sprites/frlg-front-shiny/327.png"),
   386: require("../../assets/sprites/frlg-front-shiny/386.png"),
 };
+
+/** Per-game form overrides (Deoxys Speed/Attack/Defense by game). */
+export const gameFrontSprites: Record<string, ImageSourcePropType> = {
+  "emerald:386": require("../../assets/sprites/forms/deoxys-speed.png"),
+  "firered:386": require("../../assets/sprites/forms/deoxys-attack.png"),
+  "leafgreen:386": require("../../assets/sprites/forms/deoxys-defense.png"),
+};
+
+export const gameFrontShinySprites: Record<string, ImageSourcePropType> = {
+  "emerald:386": require("../../assets/sprites/forms-shiny/deoxys-speed.png"),
+  "firered:386": require("../../assets/sprites/forms-shiny/deoxys-attack.png"),
+  "leafgreen:386": require("../../assets/sprites/forms-shiny/deoxys-defense.png"),
+};
+
+export type CastformForm = "normal" | "sunny" | "rainy" | "snowy";
+
+/** Castform's weather forms (Normal is frontSprites[351]). */
+export const castformSprites: Record<Exclude<CastformForm, "normal">, ImageSourcePropType> = {
+  "sunny": require("../../assets/sprites/forms/castform-sunny.png"),
+  "rainy": require("../../assets/sprites/forms/castform-rainy.png"),
+  "snowy": require("../../assets/sprites/forms/castform-snowy.png"),
+};
+
+export const castformShinySprites: Record<Exclude<CastformForm, "normal">, ImageSourcePropType> = {
+  "sunny": require("../../assets/sprites/forms-shiny/castform-sunny.png"),
+  "rainy": require("../../assets/sprites/forms-shiny/castform-rainy.png"),
+  "snowy": require("../../assets/sprites/forms-shiny/castform-snowy.png"),
+};

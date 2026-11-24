@@ -1,9 +1,9 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
-import { FlatList, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 
 import { PokemonLinkRow } from "@/components/reference/pokemon-link-row";
-import { Card, SectionTitle } from "@/components/ui";
+import { Card, Chevron, SectionTitle } from "@/components/ui";
 import { useDb } from "@/db";
 import { getAbility } from "@/db/reference-queries";
 
@@ -32,6 +32,24 @@ export default function AbilityScreen() {
           <Card className="p-4">
             <Text className="text-body text-ink">{detail.description}</Text>
           </Card>
+          {detail.key === "ABILITY_PICKUP" && (
+            <Link href="/pickup" asChild>
+              <Pressable className="active:opacity-80">
+                <Card className="flex-row items-center justify-between gap-3 p-4">
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-body font-semibold text-accent">
+                      View Pickup item table
+                    </Text>
+                    <Text className="text-caption text-ink-muted">
+                      Emerald level brackets, Ruby/Sapphire &amp; FR/LG drop
+                      rates
+                    </Text>
+                  </View>
+                  <Chevron />
+                </Card>
+              </Pressable>
+            </Link>
+          )}
           <SectionTitle>{`Pokémon with ${detail.name} · ${detail.pokemon.length}`}</SectionTitle>
           <Text className="-mt-2 px-1 text-callout text-ink-muted">
             In Gen 3 a species has one or two abilities; each Pokémon gets one

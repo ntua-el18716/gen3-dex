@@ -4,11 +4,17 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { GamePicker } from "@/components/game-picker";
+import { ItemIcon } from "@/components/item-icon";
 import { PokemonLinkRow } from "@/components/reference/pokemon-link-row";
 import { TypeDot } from "@/components/type-badge";
-import { Card, SectionTitle, TABULAR, Tag } from "@/components/ui";
+import { Card, Chevron, SectionTitle, TABULAR, Tag } from "@/components/ui";
 import { useDb } from "@/db";
 import { getItem } from "@/db/reference-queries";
+import {
+  EMERALD_PICKUP,
+  FRLG_PICKUP,
+  RUBY_SAPPHIRE_PICKUP,
+} from "@/generated/pickup";
 import { GAME_INFO } from "@/lib/games";
 import { HELD_CHANCE, POCKET_LABELS, priceText } from "@/lib/reference-labels";
 import { useCurrentGame } from "@/state/current-game";
@@ -30,19 +36,59 @@ export default function ItemScreen() {
       </View>
     );
   }
+
+  const pickupNotes: string[] =
+    game === "emerald"
+      ? EMERALD_PICKUP.flatMap((b) =>
+          b.slots
+            .filter((s) => s.itemId === detail.id)
+            .map((s) => `Lv ${b.minLevel}–${b.maxLevel}: ${s.rate}%`),
+        )
+      : (game === "firered" || game === "leafgreen"
+          ? FRLG_PICKUP
+          : RUBY_SAPPHIRE_PICKUP
+        )
+          .filter((s) => s.itemId === detail.id)
+          .map((s) => `Any level: ${s.rate}%`);
+
   return (
     <ScrollView contentContainerClassName="gap-4 px-4 pb-12 pt-2">
       <Stack.Screen options={{ title: detail.name }} />
       <Card className="gap-3 p-4">
-        <View className="flex-row flex-wrap gap-1.5">
-          {detail.pocket && <Tag>{POCKET_LABELS[detail.pocket]}</Tag>}
-          {detail.holdEffect && <Tag>Works when held</Tag>}
+        <View className="flex-row items-center gap-3">
+          <View className="h-14 w-14 items-center justify-center rounded-tile bg-sunken">
+            <ItemIcon id={detail.id} size={44} />
+          </View>
+          <View className="flex-1 gap-1.5">
+            <View className="flex-row flex-wrap gap-1.5">
+              {detail.pocket && <Tag>{POCKET_LABELS[detail.pocket]}</Tag>}
+              {detail.holdEffect && <Tag>Works when held</Tag>}
+            </View>
+            <Text className="text-callout text-ink-muted" style={TABULAR}>
+              {priceText(detail.price)}
+            </Text>
+          </View>
         </View>
         <Text className="text-body text-ink">{detail.description}</Text>
-        <Text className="text-callout text-ink-muted" style={TABULAR}>
-          {priceText(detail.price)}
-        </Text>
       </Card>
+
+      {pickupNotes.length > 0 && (
+        <Link href="/pickup" asChild>
+          <Pressable className="active:opacity-80">
+            <Card className="flex-row items-center gap-3 p-4">
+              <View className="flex-1 gap-0.5">
+                <Text className="text-body font-semibold text-ink">
+                  Found via Pickup in {GAME_INFO[game].name}
+                </Text>
+                <Text className="text-caption text-ink-muted" style={TABULAR}>
+                  {pickupNotes.join(" · ")}
+                </Text>
+              </View>
+              <Chevron />
+            </Card>
+          </Pressable>
+        </Link>
+      )}
 
       {detail.teaches && (
         <View className="gap-2">
