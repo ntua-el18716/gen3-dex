@@ -12,6 +12,10 @@ export type FacilityKind = "trainers" | "dome" | "factory" | "pike" | "pyramid";
 export type FacilityInfo = {
   key: FrontierFacility;
   name: string;
+  /** Compact label for map pins. */
+  shortName: string;
+  /** The Frontier Symbol awarded by this facility's Brain. */
+  symbol: string;
   /** One line on what makes it different. */
   rule: string;
   kind: FacilityKind;
@@ -24,6 +28,8 @@ export const FACILITIES: FacilityInfo[] = [
   {
     key: "tower",
     name: "Battle Tower",
+    shortName: "Tower",
+    symbol: "Ability Symbol",
     rule: "Straight battles, seven per challenge.",
     kind: "trainers",
     color: "#3B82F6",
@@ -32,6 +38,8 @@ export const FACILITIES: FacilityInfo[] = [
   {
     key: "dome",
     name: "Battle Dome",
+    shortName: "Dome",
+    symbol: "Tactics Symbol",
     rule: "Tournaments of 16; you see the opponents' teams.",
     kind: "dome",
     color: "#EF4444",
@@ -40,6 +48,8 @@ export const FACILITIES: FacilityInfo[] = [
   {
     key: "palace",
     name: "Battle Palace",
+    shortName: "Palace",
+    symbol: "Spirits Symbol",
     rule: "Pokémon pick their own moves, by nature.",
     kind: "trainers",
     color: "#8B5CF6",
@@ -48,6 +58,8 @@ export const FACILITIES: FacilityInfo[] = [
   {
     key: "arena",
     name: "Battle Arena",
+    shortName: "Arena",
+    symbol: "Guts Symbol",
     rule: "Three turns, then the judges decide.",
     kind: "trainers",
     color: "#F97316",
@@ -56,6 +68,8 @@ export const FACILITIES: FacilityInfo[] = [
   {
     key: "factory",
     name: "Battle Factory",
+    shortName: "Factory",
+    symbol: "Knowledge Symbol",
     rule: "Rental Pokémon; swap after each win.",
     kind: "factory",
     color: "#10B981",
@@ -64,6 +78,8 @@ export const FACILITIES: FacilityInfo[] = [
   {
     key: "pike",
     name: "Battle Pike",
+    shortName: "Pike",
+    symbol: "Luck Symbol",
     rule: "Pick one of three doors, room after room.",
     kind: "pike",
     color: "#EAB308",
@@ -72,6 +88,8 @@ export const FACILITIES: FacilityInfo[] = [
   {
     key: "pyramid",
     name: "Battle Pyramid",
+    shortName: "Pyramid",
+    symbol: "Brave Symbol",
     rule: "Explore seven dark floors, no outside items.",
     kind: "pyramid",
     color: "#B45309",
