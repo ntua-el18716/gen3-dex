@@ -208,8 +208,8 @@ export default function SettingsScreen() {
                   Breeding tab
                 </Text>
                 <Text className="text-caption text-ink-subtle">
-                  15 Egg Groups with bridge species, hatch steps, and Gen 3 IV
-                  inheritance rules.
+                  Gen 3 IV inheritance, Everstone, hatch speed &amp; Day Care
+                  rules.
                 </Text>
               </View>
             </View>
