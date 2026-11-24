@@ -1,8 +1,9 @@
 import { Link, Stack } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
 
 import { ItemIcon } from "@/components/item-icon";
+import { ChartsView } from "@/components/reference/charts-view";
 import { TypeDot } from "@/components/type-badge";
 import {
   Card,
@@ -15,15 +16,46 @@ import { useDb } from "@/db";
 import { listReference } from "@/db/reference-queries";
 import { POCKET_LABELS } from "@/lib/reference-labels";
 
-type Kind = "moves" | "abilities" | "items";
+type Kind = "moves" | "abilities" | "items" | "charts";
 
-/** Every move, ability and item, searchable; each opens its page. */
+/** Moves, abilities, items, and Gen 3 quick-reference charts. */
 export default function ReferenceScreen() {
   const db = useDb();
   const all = useMemo(() => listReference(db), [db]);
   const [kind, setKind] = useState<Kind>("moves");
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
+
+  const headerTabs = (
+    <>
+      <Stack.Screen options={{ title: "Reference" }} />
+      <Segmented
+        options={[
+          { value: "moves", label: "Moves", count: all.moves.length },
+          {
+            value: "abilities",
+            label: "Abilities",
+            count: all.abilities.length,
+          },
+          { value: "items", label: "Items", count: all.items.length },
+          { value: "charts", label: "Charts" },
+        ]}
+        value={kind}
+        onChange={(k) => setKind(k)}
+      />
+    </>
+  );
+
+  if (kind === "charts") {
+    return (
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
+      >
+        <View className="gap-3 pb-3 pt-2">{headerTabs}</View>
+        <ChartsView />
+      </ScrollView>
+    );
+  }
 
   const rows: {
     key: string;
@@ -64,20 +96,7 @@ export default function ReferenceScreen() {
       contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
       ListHeaderComponent={
         <View className="gap-3 pb-3 pt-2">
-          <Stack.Screen options={{ title: "Moves, abilities & items" }} />
-          <Segmented
-            options={[
-              { value: "moves", label: "Moves", count: all.moves.length },
-              {
-                value: "abilities",
-                label: "Abilities",
-                count: all.abilities.length,
-              },
-              { value: "items", label: "Items", count: all.items.length },
-            ]}
-            value={kind}
-            onChange={(k) => setKind(k)}
-          />
+          {headerTabs}
           <SearchField
             value={query}
             onChange={setQuery}

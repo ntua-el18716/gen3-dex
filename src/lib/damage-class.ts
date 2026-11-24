@@ -7,7 +7,19 @@ export type DamageClass = "physical" | "special" | "status";
  * (the per-move split arrived in Gen 4). So Shadow Ball is physical and
  * Crunch is special.
  */
-const SPECIAL_TYPES: ReadonlySet<PokemonType> = new Set([
+export const GEN3_PHYSICAL_TYPES: readonly PokemonType[] = [
+  "normal",
+  "fighting",
+  "flying",
+  "poison",
+  "ground",
+  "rock",
+  "bug",
+  "ghost",
+  "steel",
+];
+
+export const GEN3_SPECIAL_TYPES: readonly PokemonType[] = [
   "fire",
   "water",
   "grass",
@@ -16,7 +28,9 @@ const SPECIAL_TYPES: ReadonlySet<PokemonType> = new Set([
   "ice",
   "dragon",
   "dark",
-]);
+];
+
+const SPECIAL_TYPES: ReadonlySet<PokemonType> = new Set(GEN3_SPECIAL_TYPES);
 
 export function damageClass(move: {
   type: PokemonType;
