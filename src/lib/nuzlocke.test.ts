@@ -6,6 +6,8 @@ import {
   createRun,
   deadMembers,
   evolveEncounter,
+  formatHallOfFameShare,
+  inductHallOfFame,
   isDupeSpecies,
   moveEncounterPlacement,
   parseNuzlockeState,
@@ -99,8 +101,40 @@ describe("nuzlocke state logic", () => {
     expect(isDupeSpecies(263, caught, familyOf)).toBe(false);
   });
 
-  it("round-trips state cleanly through JSON", () => {
-    const run = createRun("FireRed #1", "firered");
+  it("round-trips state cleanly through JSON including Hall of Fame", () => {
+    let run = createRun("FireRed #1", "firered", undefined, 1000);
+    run = upsertEncounter(run, {
+      locationId: 0,
+      locationName: "Starter",
+      status: "gift",
+      pokemonId: 6,
+      nickname: "Blaze",
+      placement: "party",
+      shiny: true,
+    });
+    run = upsertEncounter(run, {
+      locationId: 10,
+      locationName: "Route 1",
+      status: "caught",
+      pokemonId: 16,
+      nickname: "Pip",
+      placement: "dead",
+      shiny: false,
+    });
+    run = inductHallOfFame(run, 2000);
+    expect(run.badges).toBe(10);
+    expect(run.hallOfFame?.champions).toHaveLength(1);
+    expect(run.hallOfFame?.deaths).toBe(1);
+
+    const share = formatHallOfFameShare(
+      run,
+      (id) => (id === 6 ? "Charizard" : `#${id}`),
+      "FireRed",
+    );
+    expect(share).toContain("FireRed #1");
+    expect(share).toContain("Blaze (Charizard) ★");
+    expect(share).toContain("1 fallen");
+
     const serialized = serializeNuzlockeState({
       runs: [run],
       activeRunId: run.id,
@@ -109,5 +143,7 @@ describe("nuzlocke state logic", () => {
     expect(parsed.runs).toHaveLength(1);
     expect(parsed.activeRunId).toBe(run.id);
     expect(parsed.runs[0]!.game).toBe("firered");
+    expect(parsed.runs[0]!.hallOfFame?.inductedAt).toBe(2000);
+    expect(parsed.runs[0]!.hallOfFame?.champions[0]!.nickname).toBe("Blaze");
   });
 });

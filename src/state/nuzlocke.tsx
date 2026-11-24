@@ -12,6 +12,7 @@ import type { Game } from "@/db/schema";
 import {
   createRun,
   evolveEncounter,
+  inductHallOfFame,
   moveEncounterPlacement,
   parseNuzlockeState,
   removeEncounter,
@@ -54,6 +55,7 @@ type NuzlockeStore = {
     toBoxLocationId: number,
   ) => void;
   evolveMon: (runId: string, locationId: number, nextPokemonId: number) => void;
+  inductRun: (runId: string) => void;
   replaceState: (next: NuzlockeState) => void;
 };
 
@@ -162,6 +164,13 @@ export function NuzlockeProvider({ children }: { children: ReactNode }) {
     [updateRun],
   );
 
+  const inductRun = useCallback(
+    (runId: string) => {
+      updateRun(runId, (r) => inductHallOfFame(r));
+    },
+    [updateRun],
+  );
+
   const replaceState = useCallback((next: NuzlockeState) => {
     setState(next);
   }, []);
@@ -186,6 +195,7 @@ export function NuzlockeProvider({ children }: { children: ReactNode }) {
       moveEncounter,
       swapEncounters,
       evolveMon,
+      inductRun,
       replaceState,
     }),
     [
@@ -201,6 +211,7 @@ export function NuzlockeProvider({ children }: { children: ReactNode }) {
       moveEncounter,
       swapEncounters,
       evolveMon,
+      inductRun,
       replaceState,
     ],
   );

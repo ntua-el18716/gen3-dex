@@ -242,15 +242,44 @@ export function RunModal({
                         </Text>
                       </View>
                       <View className="flex-1 gap-0.5">
-                        <Text
-                          className="text-body font-semibold text-ink"
-                          numberOfLines={1}
-                        >
-                          {run.name}
-                        </Text>
+                        <View className="flex-row items-center gap-1.5">
+                          <Text
+                            className="shrink text-body font-semibold text-ink"
+                            numberOfLines={1}
+                          >
+                            {run.name}
+                          </Text>
+                          {(run.hallOfFame || run.badges >= 10) && (
+                            <View
+                              className="flex-row items-center gap-0.5 rounded-full px-1.5 py-0.5"
+                              style={{
+                                backgroundColor: "rgba(226, 179, 60, 0.2)",
+                              }}
+                            >
+                              <SymbolView
+                                name={{
+                                  ios: "crown.fill",
+                                  android: "workspace_premium",
+                                  web: "workspace_premium",
+                                }}
+                                tintColor="#E2B33C"
+                                size={11}
+                              />
+                              <Text
+                                className="text-[10px] font-bold"
+                                style={{ color: "#E2B33C" }}
+                              >
+                                HoF
+                              </Text>
+                            </View>
+                          )}
+                        </View>
                         <Text className="text-caption text-ink-subtle">
-                          {GAME_INFO[run.game].name} · {Math.min(run.badges, 8)}
-                          /8 badges · Party {partyCount} · RIP {deadCount}
+                          {GAME_INFO[run.game].name} ·{" "}
+                          {run.hallOfFame || run.badges >= 10
+                            ? "Champion"
+                            : `${Math.min(run.badges, 8)}/8 badges`}{" "}
+                          · Party {partyCount} · RIP {deadCount}
                         </Text>
                       </View>
                       {active && (

@@ -28,17 +28,23 @@ export function TrainerCard({
   entry,
   kind,
   pick,
+  initialOpen = false,
+  highlighted = false,
 }: {
   entry: LeagueTrainer;
   kind: LeagueSection["kind"];
   /** The team for a variant (rival battles: the one for your starter). */
   pick: (keys: string[]) => TrainerTeam | undefined;
+  /** Start expanded (e.g. when jumping straight to this boss from Nuzlocke). */
+  initialOpen?: boolean;
+  /** Emphasise the card border when navigated to directly. */
+  highlighted?: boolean;
 }) {
   const colors = useColors();
   const { surface } = usePalette();
   const { game } = useCurrentGame();
   const [variant, setVariant] = useState(0);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const trainer = pick(entry.variants[variant]?.keys ?? []);
   if (!trainer) return null;
 
@@ -56,7 +62,9 @@ export function TrainerCard({
     : ([colors.surface, colors.surface] as const);
 
   return (
-    <View className="overflow-hidden rounded-card">
+    <View
+      className={`overflow-hidden rounded-card ${highlighted ? "border-2 border-accent" : ""}`}
+    >
       <LinearGradient
         colors={gradient}
         start={{ x: 0, y: 0 }}

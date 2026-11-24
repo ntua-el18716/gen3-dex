@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { EncounterModal } from "@/components/nuzlocke/encounter-modal";
+import { HallOfFameModal } from "@/components/nuzlocke/hall-of-fame-modal";
 import { MonActionModal } from "@/components/nuzlocke/mon-action-modal";
 import { RunModal } from "@/components/nuzlocke/run-modal";
 import { ScreenHeader } from "@/components/screen-header";
@@ -64,6 +65,7 @@ export default function NuzlockeScreen() {
     moveEncounter,
     swapEncounters,
     evolveMon,
+    inductRun,
   } = useNuzlocke();
 
   const [tab, setTab] = useState<NuzlockeTab>("squad");
@@ -75,6 +77,7 @@ export default function NuzlockeScreen() {
 
   const [runModalOpen, setRunModalOpen] = useState(false);
   const [runModalTab, setRunModalTab] = useState<"runs" | "new">("runs");
+  const [hofOpen, setHofOpen] = useState(false);
   const [editingLocation, setEditingLocation] =
     useState<NuzlockeLocation | null>(null);
   const [selectedMon, setSelectedMon] = useState<NuzlockeEncounter | null>(
@@ -201,10 +204,27 @@ export default function NuzlockeScreen() {
       ? (pokemonById.get(selectedMon.pokemonId) ?? null)
       : null;
 
-  const openInLeague = () => {
+  const openInLeague = (bossKey?: string) => {
     setGame(activeRun.game);
-    router.push("/league");
+    if (bossKey) {
+      router.push({
+        pathname: "/league",
+        params: { boss: bossKey, t: String(Date.now()) },
+      });
+    } else {
+      router.push("/league");
+    }
   };
+
+  const openHallOfFame = () => {
+    if (!activeRun.hallOfFame) {
+      inductRun(activeRun.id);
+    }
+    setHofOpen(true);
+  };
+
+  const runWon =
+    activeRun.badges >= levelCaps.length || Boolean(activeRun.hallOfFame);
 
   const exportPartyToTeams = () => {
     if (party.length === 0) return;
@@ -241,15 +261,28 @@ export default function NuzlockeScreen() {
           title="Nuzlocke"
           subtitle={`${activeRun.name} · ${GAME_INFO[activeRun.game].name}`}
           actions={
-            <IconButton
-              name={{
-                ios: "rectangle.stack",
-                android: "layers",
-                web: "layers",
-              }}
-              label="Switch or start Nuzlocke run"
-              onPress={() => openRunModal("runs")}
-            />
+            <>
+              {activeRun.hallOfFame && (
+                <IconButton
+                  name={{
+                    ios: "crown.fill",
+                    android: "workspace_premium",
+                    web: "workspace_premium",
+                  }}
+                  label="Open Hall of Fame"
+                  onPress={() => setHofOpen(true)}
+                />
+              )}
+              <IconButton
+                name={{
+                  ios: "rectangle.stack",
+                  android: "layers",
+                  web: "layers",
+                }}
+                label="Switch or start Nuzlocke run"
+                onPress={() => openRunModal("runs")}
+              />
+            </>
           }
         />
 
@@ -260,12 +293,15 @@ export default function NuzlockeScreen() {
               <View className="gap-2.5">
                 <View className="flex-row items-center justify-between gap-2">
                   <Pressable
-                    onPress={nextCap ? openInLeague : undefined}
-                    disabled={!nextCap}
+                    onPress={
+                      nextCap
+                        ? () => openInLeague(nextCap.bossKey)
+                        : openHallOfFame
+                    }
                     aria-label={
                       nextCap
                         ? `Open ${nextCap.leaderName} in League tab`
-                        : undefined
+                        : "Open Hall of Fame"
                     }
                     className="flex-1 gap-0.5 active:opacity-70"
                   >
@@ -302,9 +338,23 @@ export default function NuzlockeScreen() {
                         />
                       </View>
                     ) : (
-                      <Text className="text-title font-bold text-accent">
-                        Hall of Fame!
-                      </Text>
+                      <View className="flex-row items-center gap-1.5">
+                        <SymbolView
+                          name={{
+                            ios: "crown.fill",
+                            android: "workspace_premium",
+                            web: "workspace_premium",
+                          }}
+                          tintColor="#E2B33C"
+                          size={18}
+                        />
+                        <Text
+                          className="text-title font-bold"
+                          style={{ color: "#E2B33C" }}
+                        >
+                          Hall of Fame!
+                        </Text>
+                      </View>
                     )}
                   </Pressable>
 
@@ -413,7 +463,7 @@ export default function NuzlockeScreen() {
                             <Pressable
                               onPress={(e) => {
                                 e.stopPropagation();
-                                openInLeague();
+                                openInLeague(cap.bossKey);
                               }}
                               hitSlop={6}
                               aria-label={`View ${cap.leaderName} in League`}
@@ -457,10 +507,38 @@ export default function NuzlockeScreen() {
               />
             </View>
 
-            <View className="flex-row flex-wrap gap-1.5">
-              {activeRun.rules.hardcore && <Tag>Hardcore</Tag>}
-              {activeRun.rules.dupesClause && <Tag>Dupes Clause</Tag>}
-              {activeRun.rules.shinyClause && <Tag>Shiny Clause</Tag>}
+            <View className="flex-row flex-wrap items-center justify-between gap-2">
+              <View className="flex-row flex-wrap gap-1.5">
+                {activeRun.rules.hardcore && <Tag>Hardcore</Tag>}
+                {activeRun.rules.dupesClause && <Tag>Dupes Clause</Tag>}
+                {activeRun.rules.shinyClause && <Tag>Shiny Clause</Tag>}
+              </View>
+              {(runWon || (!activeRun.rules.hardcore && party.length > 0)) && (
+                <Pressable
+                  onPress={openHallOfFame}
+                  className="flex-row items-center gap-1.5 rounded-full px-3 py-1.5 active:opacity-80"
+                  style={{
+                    backgroundColor: runWon ? "#E2B33C" : colors.sunken,
+                  }}
+                >
+                  <SymbolView
+                    name={{
+                      ios: "crown.fill",
+                      android: "workspace_premium",
+                      web: "workspace_premium",
+                    }}
+                    tintColor={runWon ? "#FFFFFF" : "#E2B33C"}
+                    size={13}
+                  />
+                  <Text
+                    className={`text-caption font-bold ${runWon ? "text-white" : "text-ink"}`}
+                  >
+                    {activeRun.hallOfFame
+                      ? "View Hall of Fame"
+                      : "Enter Hall of Fame"}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </Card>
 
@@ -1139,6 +1217,14 @@ export default function NuzlockeScreen() {
           const loc = locations.find((l) => l.id === selectedMon.locationId);
           if (loc) setEditingLocation(loc);
         }}
+      />
+
+      <HallOfFameModal
+        visible={hofOpen}
+        run={activeRun}
+        pokemonById={pokemonById}
+        onClose={() => setHofOpen(false)}
+        onUpdateSnapshot={() => inductRun(activeRun.id)}
       />
     </View>
   );

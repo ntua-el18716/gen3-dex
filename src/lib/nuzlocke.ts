@@ -31,6 +31,20 @@ export type NuzlockeEncounter = {
   metAt: number;
 };
 
+export type HallOfFameChampion = {
+  pokemonId: number;
+  nickname: string;
+  locationName: string;
+  shiny: boolean;
+};
+
+export type HallOfFameRecord = {
+  inductedAt: number;
+  champions: HallOfFameChampion[];
+  deaths: number;
+  encountersLogged: number;
+};
+
 export type NuzlockeRun = {
   id: string;
   name: string;
@@ -40,6 +54,8 @@ export type NuzlockeRun = {
   badges: number;
   encounters: NuzlockeEncounter[];
   createdAt: number;
+  /** Saved Champion squad snapshot once the run enters the Hall of Fame. */
+  hallOfFame?: HallOfFameRecord;
 };
 
 export type NuzlockeState = {
@@ -259,6 +275,97 @@ export function isDupeSpecies(
   return caughtFamilies.has(familyOf.get(pokemonId) ?? pokemonId);
 }
 
+/**
+ * Snapshots the run's current active party into the Hall of Fame and marks
+ * the run complete (badges = 10).
+ */
+export function inductHallOfFame(
+  run: NuzlockeRun,
+  now = Date.now(),
+): NuzlockeRun {
+  const champions: HallOfFameChampion[] = partyMembers(run).map((m) => ({
+    pokemonId: m.pokemonId!,
+    nickname: m.nickname,
+    locationName: m.locationName,
+    shiny: m.shiny,
+  }));
+  return {
+    ...run,
+    badges: 10,
+    hallOfFame: {
+      inductedAt: now,
+      champions,
+      deaths: deadMembers(run).length,
+      encountersLogged: run.encounters.length,
+    },
+  };
+}
+
+/** Formats a shareable plain-text summary of a Hall of Fame victory. */
+export function formatHallOfFameShare(
+  run: NuzlockeRun,
+  speciesName: (id: number) => string,
+  gameName: string,
+): string {
+  const hof = run.hallOfFame;
+  const champs = hof
+    ? hof.champions
+    : partyMembers(run).map((m) => ({
+        pokemonId: m.pokemonId!,
+        nickname: m.nickname,
+        locationName: m.locationName,
+        shiny: m.shiny,
+      }));
+  const deaths = hof ? hof.deaths : deadMembers(run).length;
+  const rules = [
+    run.rules.hardcore ? "Hardcore" : null,
+    run.rules.dupesClause ? "Dupes Clause" : null,
+    run.rules.shinyClause ? "Shiny Clause" : null,
+  ].filter(Boolean);
+  const lines = [
+    `🏆 ${run.name} — Pokémon ${gameName} Hall of Fame`,
+    rules.length ? `Rules: ${rules.join(" · ")}` : null,
+    `Champions (${champs.length}) · ${deaths} fallen`,
+    "",
+    ...champs.map((c) => {
+      const sp = speciesName(c.pokemonId);
+      const star = c.shiny ? " ★" : "";
+      const label = c.nickname ? `${c.nickname} (${sp})` : sp;
+      return `• ${label}${star} — ${c.locationName}`;
+    }),
+  ];
+  return lines.filter((l) => l !== null).join("\n");
+}
+
+function parseHallOfFame(raw: unknown): HallOfFameRecord | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const obj = raw as Partial<HallOfFameRecord>;
+  if (!Array.isArray(obj.champions)) return undefined;
+  const champions: HallOfFameChampion[] = obj.champions
+    .filter(
+      (c): c is HallOfFameChampion =>
+        !!c &&
+        typeof c.pokemonId === "number" &&
+        typeof c.locationName === "string",
+    )
+    .map((c) => ({
+      pokemonId: c.pokemonId,
+      nickname: typeof c.nickname === "string" ? c.nickname : "",
+      locationName: c.locationName,
+      shiny: Boolean(c.shiny),
+    }));
+  return {
+    inductedAt:
+      typeof obj.inductedAt === "number" ? obj.inductedAt : Date.now(),
+    champions,
+    deaths: typeof obj.deaths === "number" ? Math.max(0, obj.deaths) : 0,
+    encountersLogged:
+      typeof obj.encountersLogged === "number"
+        ? Math.max(0, obj.encountersLogged)
+        : 0,
+  };
+}
+
 /** Parses persisted Nuzlocke JSON safely, ignoring corrupted entries. */
 export function parseNuzlockeState(raw: string | null): NuzlockeState {
   if (!raw) return EMPTY_NUZLOCKE_STATE;
@@ -291,6 +398,7 @@ export function parseNuzlockeState(raw: string | null): NuzlockeState {
               metAt: typeof e.metAt === "number" ? e.metAt : Date.now(),
             }))
         : [];
+      const hallOfFame = parseHallOfFame(r.hallOfFame);
       runs.push({
         id: r.id,
         name: typeof r.name === "string" && r.name.trim() ? r.name : "Nuzlocke",
@@ -306,6 +414,7 @@ export function parseNuzlockeState(raw: string | null): NuzlockeState {
             : 0,
         encounters,
         createdAt: typeof r.createdAt === "number" ? r.createdAt : Date.now(),
+        ...(hallOfFame ? { hallOfFame } : {}),
       });
     }
     const activeRunId =

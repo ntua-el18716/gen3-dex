@@ -84,6 +84,8 @@ export type LevelCapMilestone = {
   place: string;
   type?: PokemonType;
   levelCap: number;
+  /** Primary trainer key in `leagueFor(game)` so Nuzlocke can jump straight to this boss. */
+  bossKey: string;
 };
 
 /**
@@ -127,6 +129,7 @@ export function getLevelCaps(db: Db, game: Game): LevelCapMilestone[] {
       place: g.place,
       type: g.type,
       levelCap: highest,
+      bossKey: firstKeys[0] ?? "",
     };
   });
 
@@ -134,7 +137,8 @@ export function getLevelCaps(db: Db, game: Game): LevelCapMilestone[] {
   // Four member's ace (so you enter the E4 without overleveling it).
   const lastElite = elite[elite.length - 1];
   if (lastElite) {
-    const { highest, leaderName } = maxLevel(lastElite.variants[0]?.keys ?? []);
+    const firstKeys = lastElite.variants[0]?.keys ?? [];
+    const { highest, leaderName } = maxLevel(firstKeys);
     caps.push({
       badgeIndex: gyms.length,
       label: "Elite Four",
@@ -142,12 +146,14 @@ export function getLevelCaps(db: Db, game: Game): LevelCapMilestone[] {
       place: "Pokémon League",
       type: lastElite.type,
       levelCap: highest,
+      bossKey: firstKeys[0] ?? "",
     });
   }
 
   const champ = champion[0];
   if (champ) {
-    const { highest, leaderName } = maxLevel(champ.variants[0]?.keys ?? []);
+    const firstKeys = champ.variants[0]?.keys ?? [];
+    const { highest, leaderName } = maxLevel(firstKeys);
     caps.push({
       badgeIndex: gyms.length + 1,
       label: "Champion",
@@ -155,6 +161,7 @@ export function getLevelCaps(db: Db, game: Game): LevelCapMilestone[] {
       place: champ.place,
       type: champ.type,
       levelCap: highest,
+      bossKey: firstKeys[0] ?? "",
     });
   }
 
