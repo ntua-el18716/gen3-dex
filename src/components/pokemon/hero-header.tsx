@@ -24,6 +24,8 @@ import { formatHeight, formatWeight } from "@/lib/pokemon-format";
 import { hexToRgb, mix, typeColor } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
+import { TypeDefensesModal } from "./type-defenses-modal";
+
 // NativeWind classes don't reach Reanimated's Animated.View, so animated views
 // use plain style objects.
 
@@ -72,8 +74,10 @@ export function HeroHeader({
   width: number;
 }) {
   const { canvas } = usePalette();
+  const colors = useColors();
   const [shiny, setShiny] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [defensesOpen, setDefensesOpen] = useState(false);
   const { collapse } = heroMetrics(top);
   const toggleShiny = () => setShiny((s) => !s);
 
@@ -226,10 +230,26 @@ export function HeroHeader({
           {pokemon.category} Pokémon
           {pokemon.formName ? ` · ${pokemon.formName}` : ""}
         </Text>
-        <View className="flex-row gap-2">
+        <Pressable
+          onPress={() => setDefensesOpen(true)}
+          hitSlop={8}
+          aria-label="View type weaknesses and resistances"
+          className="flex-row items-center gap-2 rounded-full active:opacity-70"
+        >
           <TypeBadge type={pokemon.type1} />
           {pokemon.type2 && <TypeBadge type={pokemon.type2} />}
-        </View>
+          <View className="h-6 w-6 items-center justify-center rounded-full bg-surface/70">
+            <SymbolView
+              name={{
+                ios: "info.circle",
+                android: "info",
+                web: "info",
+              }}
+              tintColor={colors["ink-muted"]}
+              size={14}
+            />
+          </View>
+        </Pressable>
         <View className="w-full flex-row gap-2">
           <Fact label="Height" value={formatHeight(pokemon.heightDm)} />
           <Fact label="Weight" value={formatWeight(pokemon.weightHg)} />
@@ -286,6 +306,12 @@ export function HeroHeader({
         pagerX={pagerX}
         width={width}
         top={top + HERO}
+      />
+
+      <TypeDefensesModal
+        pokemon={pokemon}
+        visible={defensesOpen}
+        onClose={() => setDefensesOpen(false)}
       />
     </Animated.View>
   );

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
@@ -15,9 +15,7 @@ import {
 import { PokeballIcon } from "@/components/pokeball-mark";
 import { ItemLink } from "@/components/reference/item-link";
 import { Sprite } from "@/components/sprite";
-import { TypeBadge, TypeDot } from "@/components/type-badge";
-import { useDb } from "@/db";
-import { getTypeChart } from "@/db/damage-queries";
+import { TypeDot } from "@/components/type-badge";
 import type { PokedexEntry, PokemonDetail } from "@/db/queries";
 import type { Game, PokemonType, Stat } from "@/db/schema";
 import type { CastformForm } from "@/generated/sprites";
@@ -27,7 +25,6 @@ import { HELD_CHANCE } from "@/lib/reference-labels";
 import { femaleShare, genderLabel, titleCase } from "@/lib/pokemon-format";
 import { DISPLAY_STATS, STAT_NAME } from "@/lib/stat-labels";
 import { statRange } from "@/lib/stats";
-import { defensiveProfile } from "@/lib/type-matchups";
 import { useDexTracker } from "@/state/dex-tracker";
 import { useColors } from "@/theme/theme";
 
@@ -161,8 +158,6 @@ export function OverviewPage({
       {pokemon.id === 351 && <CastformForms />}
 
       <BaseStats pokemon={pokemon} />
-
-      <TypeDefenses pokemon={pokemon} />
 
       <View className="gap-2">
         <SectionTitle>Training</SectionTitle>
@@ -367,66 +362,6 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
             <Chevron />
           </Pressable>
         </Link>
-      </Card>
-    </View>
-  );
-}
-
-function TypeDefenses({ pokemon }: { pokemon: PokemonDetail }) {
-  const db = useDb();
-  const profile = useMemo(
-    () =>
-      defensiveProfile(
-        pokemon.type1,
-        pokemon.type2,
-        getTypeChart(db),
-        pokemon.abilities.map((a) => a.key),
-      ),
-    [db, pokemon.type1, pokemon.type2, pokemon.abilities],
-  );
-
-  const buckets: { label: string; badge: string; types: PokemonType[] }[] = [
-    { label: "4× weak", badge: "4×", types: profile.quadWeak },
-    { label: "2× weak", badge: "2×", types: profile.weak },
-    { label: "½× resists", badge: "½×", types: profile.resist },
-    { label: "¼× resists", badge: "¼×", types: profile.quadResist },
-    { label: "Immune", badge: "0×", types: profile.immune },
-  ].filter((b) => b.types.length > 0);
-
-  return (
-    <View className="gap-2">
-      <SectionTitle>Type defenses</SectionTitle>
-      <Card className="gap-3 p-4">
-        {buckets.map((b, i) => (
-          <View key={b.label} className="gap-2">
-            {i > 0 && <Divider />}
-            <View className={i > 0 ? "gap-2 pt-1" : "gap-2"}>
-              <Label>{b.label}</Label>
-              <View className="flex-row flex-wrap gap-1.5">
-                {b.types.map((t) => (
-                  <TypeBadge key={t} type={t} small />
-                ))}
-              </View>
-            </View>
-          </View>
-        ))}
-        {profile.abilityNotes.length > 0 && (
-          <>
-            <Divider />
-            <View className="gap-1">
-              {profile.abilityNotes.map((n) => (
-                <Text
-                  key={n.abilityKey}
-                  className="text-caption text-ink-muted"
-                >
-                  {n.guaranteed
-                    ? `${n.label} (included above).`
-                    : `If ${n.label}.`}
-                </Text>
-              ))}
-            </View>
-          </>
-        )}
       </Card>
     </View>
   );
