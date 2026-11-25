@@ -12,6 +12,7 @@ import type { BreedingGoalMeta } from "@/db/breeding-queries";
 import type { Stat } from "@/db/schema";
 import { formatEggGroups } from "@/lib/breeding";
 import {
+  analyzeIvProgress,
   calculateGen3IvOdds,
   toggleStatInList,
   type BreedingGoal,
@@ -35,10 +36,13 @@ type Props = {
   goal: BreedingGoal;
   meta: BreedingGoalMeta;
   nature: NatureInfo | null;
+  compatibleBoxCount: number;
   onUpdate: (change: (g: BreedingGoal) => BreedingGoal) => void;
   onEdit: () => void;
   onDelete: () => void;
   onOpenPartners: () => void;
+  onOpenBoxPicker: () => void;
+  onSaveToBox: (perfectIvs: Stat[]) => void;
 };
 
 function formatPercent(p: number): string {
@@ -62,10 +66,13 @@ export function GoalCard({
   goal,
   meta,
   nature,
+  compatibleBoxCount,
   onUpdate,
   onEdit,
   onDelete,
   onOpenPartners,
+  onOpenBoxPicker,
+  onSaveToBox,
 }: Props) {
   const colors = useColors();
   const { surface } = usePalette();
@@ -103,16 +110,19 @@ export function GoalCard({
     ],
   );
 
+  const progress = useMemo(
+    () =>
+      analyzeIvProgress({
+        game: goal.game,
+        targetIvs: goal.targetIvs,
+        motherIvs: goal.motherIvs,
+        fatherIvs: goal.fatherIvs,
+      }),
+    [goal.game, goal.targetIvs, goal.motherIvs, goal.fatherIvs],
+  );
+
   const hatchSteps = meta.eggSpecies.eggCycles * 256;
   const flameBodySteps = Math.round(hatchSteps / 2);
-
-  const missingStats = useMemo(
-    () =>
-      goal.targetIvs.filter(
-        (s) => !goal.motherIvs.includes(s) && !goal.fatherIvs.includes(s),
-      ),
-    [goal.targetIvs, goal.motherIvs, goal.fatherIvs],
-  );
 
   const coachingTip = useMemo(() => {
     if (!hasIvTargets) return null;
@@ -123,17 +133,15 @@ export function GoalCard({
     ) {
       return "Emerald quirk: HP only rolls on Pick 1 (16.7%) — put 31 HP on both parents first.";
     }
-    if (missingStats.length > 0) {
-      const list = missingStats.map((s) => STAT_SHORT[s]).join(", ");
-      return `Neither parent has 31 ${list} yet (1/32 random roll each).`;
-    }
-    if (needNature && isEmerald && !goal.everstone) {
+    if (
+      needNature &&
+      isEmerald &&
+      !goal.everstone &&
+      progress.pairCovered > 0
+    ) {
       return "Give an Everstone to the Mother/Ditto to boost nature odds from 4% → 52%.";
     }
-    if (odds.expectedEggs <= 45) {
-      return "Strong parent pair — you're in great range to hatch your target.";
-    }
-    return "Swap in hatched offspring with more 31 IVs to keep cutting expected eggs.";
+    return progress.nextStepLabel;
   }, [
     hasIvTargets,
     isEmerald,
@@ -141,9 +149,9 @@ export function GoalCard({
     goal.motherIvs,
     goal.fatherIvs,
     goal.everstone,
-    missingStats,
     needNature,
-    odds.expectedEggs,
+    progress.pairCovered,
+    progress.nextStepLabel,
   ]);
 
   const cumulativeChance = useMemo(() => {
@@ -171,6 +179,11 @@ export function GoalCard({
 
   const motherLabel = meta.dittoOnly ? "Ditto" : "Mother / Ditto";
   const fatherLabel = meta.dittoOnly ? meta.species.name : "Father";
+
+  const bestParentIvs =
+    progress.motherHits >= progress.fatherHits
+      ? goal.motherIvs
+      : goal.fatherIvs;
 
   return (
     <Card>
@@ -386,21 +399,93 @@ export function GoalCard({
         </>
       )}
 
-      {/* Step 3: Parent 31-IV Matrix & Live Gen 3 Odds */}
+      {/* Step 3: IV Breeding Progress Ladder + Parent 31-IV Matrix & Live Odds */}
       {hasIvTargets && (
         <>
           <Divider />
           <View className="gap-3 px-4 py-3.5">
+            {/* Header + From Box button */}
             <View className="flex-row items-center justify-between gap-2">
               <Text className="text-caption font-bold uppercase tracking-wide text-ink-muted">
-                Parent 31 IVs
+                IV Progress &amp; Parents
               </Text>
-              <Text className="text-micro font-medium text-accent">
-                Target:{" "}
-                {DISPLAY_STATS.filter((s) => goal.targetIvs.includes(s))
-                  .map((s) => STAT_SHORT[s])
-                  .join(" · ")}
-              </Text>
+              <Pressable
+                onPress={onOpenBoxPicker}
+                className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 active:opacity-70 ${
+                  compatibleBoxCount > 0 ? "bg-accent/12" : "bg-sunken"
+                }`}
+              >
+                <SymbolView
+                  name={{
+                    ios: "shippingbox.fill",
+                    android: "inventory_2",
+                    web: "inventory_2",
+                  }}
+                  tintColor={
+                    compatibleBoxCount > 0 ? colors.accent : colors["ink-muted"]
+                  }
+                  size={12}
+                />
+                <Text
+                  className={`text-micro font-semibold ${
+                    compatibleBoxCount > 0 ? "text-accent" : "text-ink-muted"
+                  }`}
+                  style={TABULAR}
+                >
+                  {compatibleBoxCount > 0
+                    ? `From Box (${compatibleBoxCount})`
+                    : "From Box"}
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* Visual IV Ladder (0 → 1×31 → 2×31 → 3×31) */}
+            <View className="gap-1.5 rounded-tile bg-sunken/60 px-3 py-2.5">
+              <View className="flex-row items-center justify-between gap-2">
+                <Text className="flex-1 text-caption font-bold text-ink">
+                  {progress.stageLabel}
+                </Text>
+                <Text
+                  className="text-micro font-semibold text-ink-muted"
+                  style={TABULAR}
+                >
+                  Pair {progress.pairCovered}/{progress.targetCount}
+                </Text>
+              </View>
+
+              {/* Segmented milestone bar */}
+              <View className="flex-row items-center gap-1.5 pt-0.5">
+                {Array.from({ length: progress.targetCount }, (_, idx) => {
+                  const stepNum = idx + 1;
+                  const parentReached = stepNum <= progress.bestParentHits;
+                  const pairCovers = stepNum <= progress.pairCovered;
+                  return (
+                    <View key={stepNum} className="flex-1 gap-1">
+                      <View
+                        className={`h-2 rounded-full ${
+                          parentReached
+                            ? "bg-accent"
+                            : pairCovers
+                              ? "bg-accent/35"
+                              : "bg-line"
+                        }`}
+                      />
+                      <Text
+                        className={`text-center text-[10px] font-semibold ${
+                          parentReached
+                            ? "text-accent"
+                            : pairCovers
+                              ? "text-ink-muted"
+                              : "text-ink-subtle"
+                        }`}
+                        style={TABULAR}
+                      >
+                        {stepNum}×31
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
 
             {/* 6-stat toggle matrix */}
@@ -454,7 +539,68 @@ export function GoalCard({
               />
             </View>
 
-            {/* Live Gen 3 Odds readout */}
+            {/* Next Intermediate Milestone card (e.g. 1×31 + 1×31 → 2×31 on the way to 3×31) */}
+            {progress.nextMilestone && (
+              <View className="gap-2 rounded-tile border border-accent/25 bg-accent/10 px-3 py-2.5">
+                <View className="flex-row items-baseline justify-between gap-2">
+                  <Text className="text-caption font-bold text-accent">
+                    Next step: {progress.nextMilestone.count}×31 (
+                    {DISPLAY_STATS.filter((s) =>
+                      progress.nextMilestone!.stats.includes(s),
+                    )
+                      .map((s) => STAT_SHORT[s])
+                      .join(" + ")}
+                    )
+                  </Text>
+                  <Text
+                    className="text-caption font-bold text-ink"
+                    style={TABULAR}
+                  >
+                    ~1 in{" "}
+                    {formatExpectedEggs(
+                      progress.nextMilestone.odds.expectedEggs,
+                    )}{" "}
+                    eggs
+                  </Text>
+                </View>
+
+                <View className="flex-row items-center gap-2">
+                  <Text className="flex-1 text-micro text-ink-muted">
+                    Hatched this {progress.nextMilestone.count}×31? Promote it:
+                  </Text>
+                  {!meta.dittoOnly && (
+                    <Pressable
+                      onPress={() =>
+                        onUpdate((g) => ({
+                          ...g,
+                          motherIvs: [...progress.nextMilestone!.stats],
+                        }))
+                      }
+                      className="rounded-full bg-surface px-2.5 py-1 active:opacity-70"
+                    >
+                      <Text className="text-micro font-bold text-accent">
+                        → Mother
+                      </Text>
+                    </Pressable>
+                  )}
+                  <Pressable
+                    onPress={() =>
+                      onUpdate((g) => ({
+                        ...g,
+                        fatherIvs: [...progress.nextMilestone!.stats],
+                      }))
+                    }
+                    className="rounded-full bg-surface px-2.5 py-1 active:opacity-70"
+                  >
+                    <Text className="text-micro font-bold text-accent">
+                      → {meta.dittoOnly ? meta.species.name : "Father"}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+
+            {/* Live Final Goal Odds readout */}
             <View className="gap-1.5 rounded-tile bg-sunken/70 px-3 py-2.5">
               <View className="flex-row items-baseline justify-between gap-2">
                 <Text
@@ -472,8 +618,7 @@ export function GoalCard({
               </View>
 
               <Text className="text-micro text-ink-muted">
-                {goal.targetIvs.length} target IV
-                {goal.targetIvs.length === 1 ? "" : "s"}
+                Final {goal.targetIvs.length}×31
                 {needNature && nature
                   ? ` + ${nature.name} (${
                       isEmerald && goal.everstone ? "Everstone 52%" : "4%"
@@ -500,6 +645,28 @@ export function GoalCard({
                 </View>
               )}
             </View>
+
+            {/* Quick save hatched breeder to Box */}
+            {progress.bestParentHits >= 1 && (
+              <Pressable
+                onPress={() => onSaveToBox(bestParentIvs)}
+                className="flex-row items-center justify-center gap-1.5 rounded-tile bg-sunken/60 py-2 active:opacity-70"
+              >
+                <SymbolView
+                  name={{
+                    ios: "tray.and.arrow.down",
+                    android: "save_alt",
+                    web: "save_alt",
+                  }}
+                  tintColor={colors["ink-muted"]}
+                  size={14}
+                />
+                <Text className="text-micro font-semibold text-ink-muted">
+                  Save {meta.eggSpecies.name} ({bestParentIvs.length}×31) to
+                  Breeders Box
+                </Text>
+              </Pressable>
+            )}
           </View>
         </>
       )}

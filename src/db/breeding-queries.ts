@@ -350,10 +350,27 @@ export function listEggGroupCatalog(db: Db): EggGroupCatalogEntry[] {
   return catalog;
 }
 
+const speciesMapCache = new WeakMap<Db, Map<number, EggGroupMember>>();
+
+/** Lookup map of every Gen 3 species with its Egg Groups, egg cycles, and gender ratio. */
+export function getBreedingSpeciesMap(db: Db): Map<number, EggGroupMember> {
+  const cached = speciesMapCache.get(db);
+  if (cached) return cached;
+
+  const map = new Map<number, EggGroupMember>();
+  for (const entry of listEggGroupCatalog(db)) {
+    for (const m of entry.members) map.set(m.id, m);
+  }
+  speciesMapCache.set(db, map);
+  return map;
+}
+
 export type BreedingGoalMeta = {
   species: EggGroupMember;
   /** The species that actually hatches from the egg (e.g. Bagon for Salamence). */
   eggSpecies: EggGroupMember;
+  /** All species IDs in the target's evolutionary line (plus special split mothers). */
+  lineIds: number[];
   eggGroups: EggGroup[];
   canBreed: boolean;
   dittoOnly: boolean;
@@ -380,17 +397,18 @@ export function getBreedingGoalMeta(
   game: Game,
 ): BreedingGoalMeta | null {
   const catalog = listEggGroupCatalog(db);
-  const allById = new Map<number, EggGroupMember>();
-  for (const entry of catalog) {
-    for (const m of entry.members) allById.set(m.id, m);
-  }
+  const allById = getBreedingSpeciesMap(db);
   const species = allById.get(pokemonId);
   if (!species) return null;
 
   const { evolutions } = getStaticData(db);
   const parentOf = new Map<number, number>();
+  const childrenOf = new Map<number, number[]>();
   for (const e of evolutions) {
     if (!parentOf.has(e.to)) parentOf.set(e.to, e.from);
+    const list = childrenOf.get(e.from) ?? [];
+    list.push(e.to);
+    childrenOf.set(e.from, list);
   }
 
   // Walk down to the lowest base stage that hatches from an egg.
@@ -404,6 +422,22 @@ export function getBreedingGoalMeta(
     if (!prev) break;
     base = prev;
   }
+
+  // Collect every species in this evolutionary line starting from `base`.
+  const lineSet = new Set<number>([base.id]);
+  const queue = [base.id];
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    for (const child of childrenOf.get(cur) ?? []) {
+      if (!lineSet.has(child)) {
+        lineSet.add(child);
+        queue.push(child);
+      }
+    }
+  }
+  // Special Gen 3 gender-split mothers (Nidoran♀ -> Nidoran♂, Illumise -> Volbeat).
+  if (base.id === 32) lineSet.add(29);
+  if (base.id === 313) lineSet.add(314);
 
   // If the target itself is a baby (e.g. Pichu), its egg groups are Undiscovered,
   // so the breedable parent stage is its evolution (Pikachu).
@@ -463,6 +497,7 @@ export function getBreedingGoalMeta(
   return {
     species,
     eggSpecies,
+    lineIds: [...lineSet],
     eggGroups,
     canBreed,
     dittoOnly,

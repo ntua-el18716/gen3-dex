@@ -2,6 +2,16 @@ import { SymbolView } from "expo-symbols";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import {
+  BoxPickerModal,
+  matchCompatibleBreeders,
+} from "@/components/breeding/box-picker-modal";
+import {
+  BreederModal,
+  type BreederPrefill,
+  type SavedBreederInput,
+} from "@/components/breeding/breeder-modal";
+import { BreedersTab } from "@/components/breeding/breeders-tab";
 import { BreedingRulesTab } from "@/components/breeding/breeding-rules-tab";
 import { GoalCard, type NatureInfo } from "@/components/breeding/goal-card";
 import {
@@ -20,30 +30,54 @@ import {
   type BreedingGoalMeta,
 } from "@/db/breeding-queries";
 import { listNatures } from "@/db/team-queries";
-import type { BreedingGoal } from "@/lib/breeding-goals";
+import {
+  defaultBreederGender,
+  type BreedingGoal,
+  type SavedBreeder,
+} from "@/lib/breeding-goals";
 import { GAME_INFO } from "@/lib/games";
 import { useBreedingGoals } from "@/state/breeding-goals";
 import { useCurrentGame } from "@/state/current-game";
 import { useColors } from "@/theme/theme";
 
-type BreedingTab = "goals" | "rules";
+type BreedingTab = "goals" | "breeders" | "rules";
 
 const ITEM_EVERSTONE = 195;
 
-/** Optional Breeding tab: Goal Pokémon planner (Egg Groups, Egg Moves, Nature, 31-IV odds) & Gen 3 Rules. */
+/** Optional Breeding tab: Goal Pokémon planner, 31-IV Breeders Box, and Gen 3 Rules. */
 export default function BreedingScreen() {
   const db = useDb();
   const colors = useColors();
   const { game } = useCurrentGame();
   const deferredGame = useDeferredValue(game);
-  const { goals, addGoal, updateGoal, deleteGoal } = useBreedingGoals();
+  const {
+    goals,
+    addGoal,
+    updateGoal,
+    deleteGoal,
+    breeders,
+    addBreeder,
+    updateBreeder,
+    deleteBreeder,
+  } = useBreedingGoals();
 
   const [tab, setTab] = useState<BreedingTab>("goals");
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<BreedingGoal | null>(null);
+  const [breederModalOpen, setBreederModalOpen] = useState(false);
+  const [editingBreeder, setEditingBreeder] = useState<SavedBreeder | null>(
+    null,
+  );
+  const [breederPrefill, setBreederPrefill] = useState<BreederPrefill | null>(
+    null,
+  );
   const [partnersTarget, setPartnersTarget] = useState<{
     meta: BreedingGoalMeta;
     game: BreedingGoal["game"];
+  } | null>(null);
+  const [boxPickerTarget, setBoxPickerTarget] = useState<{
+    goal: BreedingGoal;
+    meta: BreedingGoalMeta;
   } | null>(null);
 
   const naturesById = useMemo(() => {
@@ -57,13 +91,24 @@ export default function BreedingScreen() {
       goals
         .map((goal) => {
           const meta = getBreedingGoalMeta(db, goal.pokemonId, goal.game);
-          return meta ? { goal, meta } : null;
+          if (!meta) return null;
+          const compatibleBoxCount = matchCompatibleBreeders(
+            breeders,
+            meta,
+            goal.targetIvs,
+          ).length;
+          return { goal, meta, compatibleBoxCount };
         })
         .filter(
-          (item): item is { goal: BreedingGoal; meta: BreedingGoalMeta } =>
-            item !== null,
+          (
+            item,
+          ): item is {
+            goal: BreedingGoal;
+            meta: BreedingGoalMeta;
+            compatibleBoxCount: number;
+          } => item !== null,
         ),
-    [db, goals],
+    [db, goals, breeders],
   );
 
   const openNewGoal = () => {
@@ -74,6 +119,18 @@ export default function BreedingScreen() {
   const openEditGoal = (goal: BreedingGoal) => {
     setEditingGoal(goal);
     setGoalModalOpen(true);
+  };
+
+  const openNewBreeder = (prefill: BreederPrefill | null = null) => {
+    setEditingBreeder(null);
+    setBreederPrefill(prefill);
+    setBreederModalOpen(true);
+  };
+
+  const openEditBreeder = (breeder: SavedBreeder) => {
+    setEditingBreeder(breeder);
+    setBreederPrefill(null);
+    setBreederModalOpen(true);
   };
 
   const handleSaveGoal = (input: BreedingGoalInput) => {
@@ -94,17 +151,36 @@ export default function BreedingScreen() {
     setTab("goals");
   };
 
+  const handleSaveBreeder = (input: SavedBreederInput) => {
+    if (editingBreeder) {
+      updateBreeder(editingBreeder.id, (prev) => ({
+        ...prev,
+        pokemonId: input.pokemonId,
+        gender: input.gender,
+        perfectIvs: [...input.perfectIvs],
+        natureId: input.natureId,
+        note: input.note,
+      }));
+    } else {
+      addBreeder(input);
+    }
+  };
+
   return (
     <View className="flex-1">
       <ScrollView contentContainerClassName="pb-12">
         <ScreenHeader
           title="Breeding"
-          subtitle={`Goal planner & Gen 3 IV odds · ${GAME_INFO[game].name}`}
+          subtitle={`Goals, 31-IV Box & Gen 3 odds · ${GAME_INFO[game].name}`}
           actions={
             <IconButton
               name={{ ios: "plus", android: "add", web: "add" }}
-              label="New breeding goal"
-              onPress={openNewGoal}
+              label={
+                tab === "breeders" ? "Add 31-IV breeder" : "New breeding goal"
+              }
+              onPress={() =>
+                tab === "breeders" ? openNewBreeder() : openNewGoal()
+              }
             />
           }
         >
@@ -118,6 +194,11 @@ export default function BreedingScreen() {
                 value: "goals",
                 label: "Goals",
                 count: goals.length > 0 ? goals.length : undefined,
+              },
+              {
+                value: "breeders",
+                label: "31-IV Box",
+                count: breeders.length > 0 ? breeders.length : undefined,
               },
               { value: "rules", label: "IVs & Rules" },
             ]}
@@ -146,8 +227,8 @@ export default function BreedingScreen() {
                   </Text>
                   <Text className="text-center text-callout text-ink-muted">
                     Pick a target Pokémon, Egg Moves, Nature, and 31 IVs — like
-                    a 3×31 Battle Frontier sweeper. Track your parents&apos; 31
-                    IVs for exact Gen 3 hatch odds and Egg Group partners.
+                    a 3×31 Battle Frontier sweeper. Track your ladder from 0 →
+                    1×31 → 2×31 → 3×31 with exact Gen 3 odds.
                   </Text>
                 </View>
 
@@ -168,7 +249,7 @@ export default function BreedingScreen() {
               </Card>
             ) : (
               <View className="gap-4">
-                {resolvedGoals.map(({ goal, meta }) => (
+                {resolvedGoals.map(({ goal, meta, compatibleBoxCount }) => (
                   <GoalCard
                     key={goal.id}
                     goal={goal}
@@ -178,16 +259,37 @@ export default function BreedingScreen() {
                         ? (naturesById.get(goal.natureId) ?? null)
                         : null
                     }
+                    compatibleBoxCount={compatibleBoxCount}
                     onUpdate={(change) => updateGoal(goal.id, change)}
                     onEdit={() => openEditGoal(goal)}
                     onDelete={() => deleteGoal(goal.id)}
                     onOpenPartners={() =>
                       setPartnersTarget({ meta, game: goal.game })
                     }
+                    onOpenBoxPicker={() => setBoxPickerTarget({ goal, meta })}
+                    onSaveToBox={(perfectIvs) =>
+                      openNewBreeder({
+                        pokemonId: meta.eggSpecies.id,
+                        gender: defaultBreederGender(
+                          meta.eggSpecies.genderRatio,
+                        ),
+                        perfectIvs,
+                        natureId: goal.natureId,
+                      })
+                    }
                   />
                 ))}
               </View>
             )
+          ) : tab === "breeders" ? (
+            <BreedersTab
+              breeders={breeders}
+              game={deferredGame}
+              naturesById={naturesById}
+              onAdd={() => openNewBreeder()}
+              onEdit={openEditBreeder}
+              onDelete={deleteBreeder}
+            />
           ) : (
             <BreedingRulesTab game={deferredGame} />
           )}
@@ -205,11 +307,43 @@ export default function BreedingScreen() {
         onSave={handleSaveGoal}
       />
 
+      <BreederModal
+        visible={breederModalOpen}
+        game={game}
+        editing={editingBreeder}
+        prefill={breederPrefill}
+        onClose={() => {
+          setBreederModalOpen(false);
+          setEditingBreeder(null);
+          setBreederPrefill(null);
+        }}
+        onSave={handleSaveBreeder}
+      />
+
       <PartnersModal
         visible={partnersTarget !== null}
         meta={partnersTarget?.meta ?? null}
         game={partnersTarget?.game ?? game}
         onClose={() => setPartnersTarget(null)}
+      />
+
+      <BoxPickerModal
+        visible={boxPickerTarget !== null}
+        meta={boxPickerTarget?.meta ?? null}
+        game={boxPickerTarget?.goal.game ?? game}
+        targetIvs={boxPickerTarget?.goal.targetIvs ?? []}
+        breeders={breeders}
+        naturesById={naturesById}
+        onClose={() => setBoxPickerTarget(null)}
+        onAssign={(slot, ivs) => {
+          if (!boxPickerTarget) return;
+          updateGoal(boxPickerTarget.goal.id, (g) =>
+            slot === "mother"
+              ? { ...g, motherIvs: ivs }
+              : { ...g, fatherIvs: ivs },
+          );
+        }}
+        onAddNew={() => openNewBreeder()}
       />
     </View>
   );

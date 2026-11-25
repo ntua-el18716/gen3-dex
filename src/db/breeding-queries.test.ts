@@ -266,6 +266,7 @@ describe.skipIf(!existsSync(DB_PATH))("breeding-queries", () => {
     expect(salamence.canBreed).toBe(true);
     expect(salamence.dittoOnly).toBe(false);
     expect(salamence.eggSpecies.name).toBe("Bagon");
+    expect(salamence.lineIds).toEqual(expect.arrayContaining([371, 372, 373]));
     expect(salamence.eggGroups).toEqual(["dragon"]);
     expect(salamence.incense).toBeNull();
     expect(salamence.eggMoves.some((m) => m.name === "Dragon Dance")).toBe(

@@ -74,8 +74,12 @@ export default function SettingsScreen() {
     replaceState: replaceNuzlockeState,
   } = useNuzlocke();
   const { symbols, replaceSymbols } = useFrontierSymbols();
-  const { goals: breedingGoals, replaceGoals: replaceBreedingGoals } =
-    useBreedingGoals();
+  const {
+    goals: breedingGoals,
+    replaceGoals: replaceBreedingGoals,
+    breeders: savedBreeders,
+    replaceBreeders: replaceSavedBreeders,
+  } = useBreedingGoals();
 
   const [exportOpen, setExportOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -95,8 +99,17 @@ export default function SettingsScreen() {
       nuzlocke: nuzlockeState,
       frontierSymbols: symbols,
       breedingGoals,
+      savedBreeders,
     });
-  }, [exportOpen, teams, dexState, nuzlockeState, symbols, breedingGoals]);
+  }, [
+    exportOpen,
+    teams,
+    dexState,
+    nuzlockeState,
+    symbols,
+    breedingGoals,
+    savedBreeders,
+  ]);
 
   const handleShareBackup = async () => {
     try {
@@ -115,6 +128,7 @@ export default function SettingsScreen() {
     replaceNuzlockeState(data.nuzlocke);
     replaceSymbols(data.frontierSymbols);
     if (data.breedingGoals) replaceBreedingGoals(data.breedingGoals);
+    if (data.savedBreeders) replaceSavedBreeders(data.savedBreeders);
     setRestoreOpen(false);
     setStatusMessage("Backup restored successfully.");
   };

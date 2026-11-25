@@ -1,7 +1,10 @@
 import {
   parseBreedingGoals,
+  parseSavedBreeders,
   serializeBreedingGoals,
+  serializeSavedBreeders,
   type BreedingGoal,
+  type SavedBreeder,
 } from "./breeding-goals";
 import {
   parseDexTracker,
@@ -26,6 +29,7 @@ export type AppBackupData = {
   nuzlocke: NuzlockeState;
   frontierSymbols: FrontierSymbolsState;
   breedingGoals?: BreedingGoal[];
+  savedBreeders?: SavedBreeder[];
 };
 
 type BackupEnvelope = {
@@ -37,9 +41,10 @@ type BackupEnvelope = {
   nuzlocke: unknown;
   frontierSymbols: unknown;
   breedingGoals?: unknown;
+  savedBreeders?: unknown;
 };
 
-/** Serializes all user progress (teams, caught/shiny dex, Nuzlocke runs, Frontier symbols, breeding goals) as one JSON backup. */
+/** Serializes all user progress (teams, caught/shiny dex, Nuzlocke runs, Frontier symbols, breeding goals & box) as one JSON backup. */
 export function serializeAppBackup(
   data: AppBackupData,
   now = new Date(),
@@ -53,6 +58,7 @@ export function serializeAppBackup(
     nuzlocke: JSON.parse(serializeNuzlockeState(data.nuzlocke)),
     frontierSymbols: JSON.parse(serializeFrontierSymbols(data.frontierSymbols)),
     breedingGoals: JSON.parse(serializeBreedingGoals(data.breedingGoals ?? [])),
+    savedBreeders: JSON.parse(serializeSavedBreeders(data.savedBreeders ?? [])),
   };
   return JSON.stringify(envelope, null, 2);
 }
@@ -92,6 +98,11 @@ export function parseAppBackup(raw: string): AppBackupData | null {
       breedingGoals: parseBreedingGoals(
         parsed.breedingGoals !== undefined
           ? JSON.stringify(parsed.breedingGoals)
+          : null,
+      ),
+      savedBreeders: parseSavedBreeders(
+        parsed.savedBreeders !== undefined
+          ? JSON.stringify(parsed.savedBreeders)
           : null,
       ),
     };

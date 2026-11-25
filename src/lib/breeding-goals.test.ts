@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  allowedBreederGenders,
+  analyzeIvProgress,
   calculateGen3IvOdds,
   createBreedingGoal,
+  createSavedBreeder,
+  defaultBreederGender,
   parseBreedingGoals,
+  parseSavedBreeders,
   serializeBreedingGoals,
+  serializeSavedBreeders,
   toggleStatInList,
 } from "./breeding-goals";
 
@@ -93,5 +99,80 @@ describe("breeding-goals", () => {
     expect(restored).toHaveLength(1);
     expect(restored[0]!.pokemonId).toBe(373);
     expect(restored[0]!.targetIvs).toEqual(["hp", "attack", "speed"]);
+  });
+
+  it("tracks IV ladder progress from 0 → 1×31 → 2×31 → 3×31 with stepping-stone odds", () => {
+    const target = ["hp", "attack", "speed"] as const;
+
+    // Stage 0: empty parents
+    const s0 = analyzeIvProgress({
+      game: "emerald",
+      targetIvs: target,
+      motherIvs: [],
+      fatherIvs: [],
+    });
+    expect(s0.stage).toBe(0);
+    expect(s0.pairCovered).toBe(0);
+    expect(s0.nextMilestone).toBeNull();
+
+    // Stage 1: two 1×31 parents on different stats → computes 2×31 stepping stone!
+    const s1 = analyzeIvProgress({
+      game: "emerald",
+      targetIvs: target,
+      motherIvs: ["attack"],
+      fatherIvs: ["speed"],
+    });
+    expect(s1.stage).toBe(1);
+    expect(s1.pairCovered).toBe(2);
+    expect(s1.nextMilestone).not.toBeNull();
+    expect(s1.nextMilestone!.count).toBe(2);
+    expect(s1.nextMilestone!.stats).toEqual(["attack", "speed"]);
+    expect(s1.nextMilestone!.odds.expectedEggs).toBeLessThan(30);
+
+    // Stage 2: 2×31 mother + 1×31 father covering the 3rd stat → ready for 3×31
+    const s2 = analyzeIvProgress({
+      game: "emerald",
+      targetIvs: target,
+      motherIvs: ["attack", "speed"],
+      fatherIvs: ["hp"],
+    });
+    expect(s2.stage).toBe(2);
+    expect(s2.pairCovered).toBe(3);
+    expect(s2.nextMilestone).toBeNull();
+
+    // Stage 3: 3×31 parent reached
+    const s3 = analyzeIvProgress({
+      game: "emerald",
+      targetIvs: target,
+      motherIvs: ["hp", "attack", "speed"],
+      fatherIvs: ["attack", "speed"],
+    });
+    expect(s3.stage).toBe(3);
+    expect(s3.sharedHits).toBe(2);
+  });
+
+  it("handles saved breeders serialization and Gen 3 gender constraints", () => {
+    expect(allowedBreederGenders(255)).toEqual(["genderless"]);
+    expect(allowedBreederGenders(254)).toEqual(["female"]);
+    expect(allowedBreederGenders(0)).toEqual(["male"]);
+    expect(allowedBreederGenders(127)).toEqual(["male", "female"]);
+    expect(defaultBreederGender(127)).toBe("male");
+
+    const magikarp = createSavedBreeder(
+      {
+        pokemonId: 129,
+        gender: "male",
+        perfectIvs: ["attack", "speed"],
+        natureId: 3,
+        note: "Box 2 · Water 2/Dragon",
+      },
+      2000,
+    );
+    const restored = parseSavedBreeders(serializeSavedBreeders([magikarp]));
+    expect(restored).toHaveLength(1);
+    expect(restored[0]!.pokemonId).toBe(129);
+    expect(restored[0]!.gender).toBe("male");
+    expect(restored[0]!.perfectIvs).toEqual(["attack", "speed"]);
+    expect(restored[0]!.note).toBe("Box 2 · Water 2/Dragon");
   });
 });

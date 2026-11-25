@@ -20,6 +20,20 @@ export type BreedingGoal = {
   createdAt: number;
 };
 
+export type BreederGender = "male" | "female" | "genderless";
+
+/** A Pokémon the player owns with one or more 31 IVs, reusable across breeding goals. */
+export type SavedBreeder = {
+  id: string;
+  pokemonId: number;
+  gender: BreederGender;
+  /** Stats that are 31 IV on this Pokémon. */
+  perfectIvs: Stat[];
+  natureId: number | null;
+  note: string;
+  createdAt: number;
+};
+
 export type Gen3IvOdds = {
   /** Exact probability [0..1] of rolling 31 in every stat of `targetIvs`. */
   ivProbability: number;
@@ -31,8 +45,47 @@ export type Gen3IvOdds = {
   expectedEggs: number;
 };
 
+export type IvProgressMilestone = {
+  /** Number of target 31 IVs this stepping-stone parent achieves (e.g. 2 out of 3). */
+  count: number;
+  /** The specific target stats to combine in this step. */
+  stats: Stat[];
+  /** Exact odds per egg for hatching this intermediate parent (IVs only). */
+  odds: Gen3IvOdds;
+};
+
+export type IvBreedingProgress = {
+  /** Total target 31 IVs requested (e.g. 3). */
+  targetCount: number;
+  /** How many of `targetIvs` are 31 on Mother/Ditto. */
+  motherHits: number;
+  /** How many of `targetIvs` are 31 on Father. */
+  fatherHits: number;
+  /** Highest number of target 31 IVs on a single parent right now (0..targetCount). */
+  bestParentHits: number;
+  /** Unique target 31 IVs covered across Mother + Father (0..targetCount). */
+  pairCovered: number;
+  /** Target 31 IVs present on BOTH parents (safest for inheritance). */
+  sharedHits: number;
+  /** Target stats not yet on either parent. */
+  missingStats: Stat[];
+  /** Current IV ladder milestone reached by your best parent (0..targetCount). */
+  stage: number;
+  /** Short headline describing the current breeding stage. */
+  stageLabel: string;
+  /** Actionable 1-line guidance for the next step. */
+  nextStepLabel: string;
+  /**
+   * When your pair covers more target IVs than your best single parent AND you
+   * haven't reached the final target count yet (e.g., 1×31 + 1×31 → 2×31 on the
+   * way to 3×31), gives exact odds for hatching that next intermediate parent.
+   */
+  nextMilestone: IvProgressMilestone | null;
+};
+
 const VALID_GAMES = new Set<string>(GAMES);
 const VALID_STATS = new Set<string>(STATS);
+const VALID_GENDERS = new Set<string>(["male", "female", "genderless"]);
 const RANDOM_31 = 1 / 32;
 const NATURE_COUNT = 25;
 
@@ -163,6 +216,120 @@ export function calculateGen3IvOdds(params: {
   };
 }
 
+/**
+ * Analyzes where the current parent pair sits on the Gen 3 IV breeding ladder
+ * (0 → 1×31 → 2×31 → 3×31…) and computes exact odds for the next intermediate
+ * stepping-stone parent when applicable.
+ */
+export function analyzeIvProgress(params: {
+  game: Game;
+  targetIvs: readonly Stat[];
+  motherIvs: readonly Stat[];
+  fatherIvs: readonly Stat[];
+}): IvBreedingProgress {
+  const { game, targetIvs, motherIvs, fatherIvs } = params;
+  const targetCount = targetIvs.length;
+
+  const motherSet = new Set(motherIvs);
+  const fatherSet = new Set(fatherIvs);
+
+  const motherHits = targetIvs.filter((s) => motherSet.has(s)).length;
+  const fatherHits = targetIvs.filter((s) => fatherSet.has(s)).length;
+  const bestParentHits = Math.max(motherHits, fatherHits);
+
+  const coveredStats = targetIvs.filter(
+    (s) => motherSet.has(s) || fatherSet.has(s),
+  );
+  const pairCovered = coveredStats.length;
+  const sharedHits = targetIvs.filter(
+    (s) => motherSet.has(s) && fatherSet.has(s),
+  ).length;
+  const missingStats = targetIvs.filter(
+    (s) => !motherSet.has(s) && !fatherSet.has(s),
+  );
+
+  // Determine the next intermediate stepping stone when combining parents on
+  // the way to a multi-IV goal (e.g. 1×31 + 1×31 → 2×31 toward 3×31).
+  let nextMilestone: IvProgressMilestone | null = null;
+  const nextCount = bestParentHits + 1;
+  if (
+    targetCount >= 2 &&
+    bestParentHits >= 1 &&
+    nextCount < targetCount &&
+    pairCovered >= nextCount
+  ) {
+    // Pick the `nextCount` covered stats that give the best odds for the stepping stone
+    // (preferring stats already on the stronger parent + 1 new stat from the partner).
+    const stronger = motherHits >= fatherHits ? motherSet : fatherSet;
+    const primaryStats = targetIvs.filter((s) => stronger.has(s));
+    const partnerOnlyStats = coveredStats.filter((s) => !stronger.has(s));
+    const milestoneStats = [
+      ...primaryStats,
+      ...partnerOnlyStats.slice(0, nextCount - primaryStats.length),
+    ];
+
+    nextMilestone = {
+      count: milestoneStats.length,
+      stats: milestoneStats,
+      odds: calculateGen3IvOdds({
+        game,
+        targetIvs: milestoneStats,
+        motherIvs,
+        fatherIvs,
+        hasTargetNature: false,
+        everstone: false,
+      }),
+    };
+  }
+
+  let stageLabel = "";
+  let nextStepLabel = "";
+
+  if (targetCount === 0) {
+    stageLabel = "No IV targets";
+    nextStepLabel = "Edit this goal to add target 31 IVs.";
+  } else if (bestParentHits === 0) {
+    stageLabel = `0 / ${targetCount} — Need starter parents`;
+    nextStepLabel =
+      "Catch or load a 1×31 parent from your Breeders Box to begin climbing.";
+  } else if (bestParentHits >= targetCount) {
+    stageLabel = `${targetCount} / ${targetCount} — Target IV parent reached!`;
+    nextStepLabel =
+      sharedHits < targetCount
+        ? "Pair with a 2–3×31 partner if you're still rolling for Nature or Egg Moves."
+        : "Top parent coverage — best possible Gen 3 IV odds!";
+  } else if (nextMilestone) {
+    stageLabel = `${bestParentHits} / ${targetCount} — Breed a ${nextMilestone.count}×31 parent`;
+    nextStepLabel = `Combine your parents to hatch a ${nextMilestone.count}×31, then swap it in to cut final odds.`;
+  } else if (pairCovered < targetCount) {
+    stageLabel = `${bestParentHits} / ${targetCount} — Cover missing IVs`;
+    nextStepLabel =
+      motherHits === 0 || fatherHits === 0
+        ? "Add a second parent with a different target 31 IV to start combining."
+        : "Swap one parent for a breeder covering a missing target 31 IV.";
+  } else {
+    stageLabel = `${bestParentHits} / ${targetCount} — Ready for ${targetCount}×31!`;
+    nextStepLabel =
+      sharedHits === 0
+        ? `All ${targetCount} target IVs are covered. Hatching a ${bestParentHits}×31 for the other parent boosts odds further.`
+        : `All ${targetCount} target IVs covered (${sharedHits} shared) — keep hatching for your ${targetCount}×31!`;
+  }
+
+  return {
+    targetCount,
+    motherHits,
+    fatherHits,
+    bestParentHits,
+    pairCovered,
+    sharedHits,
+    missingStats,
+    stage: bestParentHits,
+    stageLabel,
+    nextStepLabel,
+    nextMilestone,
+  };
+}
+
 export function createBreedingGoal(
   input: Pick<
     BreedingGoal,
@@ -186,6 +353,38 @@ export function createBreedingGoal(
     eggsHatched: 0,
     createdAt: now,
   };
+}
+
+export function createSavedBreeder(
+  input: Pick<
+    SavedBreeder,
+    "pokemonId" | "gender" | "perfectIvs" | "natureId" | "note"
+  >,
+  now = Date.now(),
+): SavedBreeder {
+  const id = `br-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  return {
+    id,
+    pokemonId: input.pokemonId,
+    gender: input.gender,
+    perfectIvs: [...input.perfectIvs],
+    natureId: input.natureId,
+    note: input.note.trim(),
+    createdAt: now,
+  };
+}
+
+/** Allowed genders for a Gen 3 species based on its raw genderRatio (0/254/255/1..253). */
+export function allowedBreederGenders(genderRatio: number): BreederGender[] {
+  if (genderRatio === 255) return ["genderless"];
+  if (genderRatio === 254) return ["female"];
+  if (genderRatio === 0) return ["male"];
+  return ["male", "female"];
+}
+
+/** Sensible default gender for a saved breeder (Male by default since males cover Egg Groups). */
+export function defaultBreederGender(genderRatio: number): BreederGender {
+  return allowedBreederGenders(genderRatio)[0]!;
 }
 
 export function toggleStatInList(list: readonly Stat[], stat: Stat): Stat[] {
@@ -250,4 +449,41 @@ export function parseBreedingGoals(raw: string | null): BreedingGoal[] {
 
 export function serializeBreedingGoals(goals: BreedingGoal[]): string {
   return JSON.stringify(goals);
+}
+
+export function parseSavedBreeders(raw: string | null): SavedBreeder[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const out: SavedBreeder[] = [];
+    for (const b of parsed) {
+      if (
+        !b ||
+        typeof b !== "object" ||
+        typeof b.id !== "string" ||
+        typeof b.pokemonId !== "number" ||
+        typeof b.gender !== "string" ||
+        !VALID_GENDERS.has(b.gender)
+      ) {
+        continue;
+      }
+      out.push({
+        id: b.id,
+        pokemonId: b.pokemonId,
+        gender: b.gender as BreederGender,
+        perfectIvs: cleanStats(b.perfectIvs),
+        natureId: typeof b.natureId === "number" ? b.natureId : null,
+        note: typeof b.note === "string" ? b.note : "",
+        createdAt: typeof b.createdAt === "number" ? b.createdAt : Date.now(),
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function serializeSavedBreeders(breeders: SavedBreeder[]): string {
+  return JSON.stringify(breeders);
 }

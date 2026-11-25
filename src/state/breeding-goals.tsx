@@ -10,13 +10,18 @@ import {
 
 import {
   createBreedingGoal,
+  createSavedBreeder,
   parseBreedingGoals,
+  parseSavedBreeders,
   serializeBreedingGoals,
+  serializeSavedBreeders,
   type BreedingGoal,
+  type SavedBreeder,
 } from "@/lib/breeding-goals";
 import { readPreference, writePreference } from "@/lib/preferences";
 
-const STORAGE_KEY = "breeding-goals";
+const GOALS_STORAGE_KEY = "breeding-goals";
+const BREEDERS_STORAGE_KEY = "breeding-box";
 
 type BreedingGoalsStore = {
   goals: BreedingGoal[];
@@ -29,18 +34,39 @@ type BreedingGoalsStore = {
   updateGoal: (id: string, change: (g: BreedingGoal) => BreedingGoal) => void;
   deleteGoal: (id: string) => void;
   replaceGoals: (next: BreedingGoal[]) => void;
+
+  breeders: SavedBreeder[];
+  addBreeder: (
+    input: Pick<
+      SavedBreeder,
+      "pokemonId" | "gender" | "perfectIvs" | "natureId" | "note"
+    >,
+  ) => SavedBreeder;
+  updateBreeder: (
+    id: string,
+    change: (b: SavedBreeder) => SavedBreeder,
+  ) => void;
+  deleteBreeder: (id: string) => void;
+  replaceBreeders: (next: SavedBreeder[]) => void;
 };
 
 const BreedingGoalsContext = createContext<BreedingGoalsStore | null>(null);
 
 export function BreedingGoalsProvider({ children }: { children: ReactNode }) {
   const [goals, setGoals] = useState<BreedingGoal[]>(() =>
-    parseBreedingGoals(readPreference(STORAGE_KEY)),
+    parseBreedingGoals(readPreference(GOALS_STORAGE_KEY)),
+  );
+  const [breeders, setBreeders] = useState<SavedBreeder[]>(() =>
+    parseSavedBreeders(readPreference(BREEDERS_STORAGE_KEY)),
   );
 
   useEffect(() => {
-    writePreference(STORAGE_KEY, serializeBreedingGoals(goals));
+    writePreference(GOALS_STORAGE_KEY, serializeBreedingGoals(goals));
   }, [goals]);
+
+  useEffect(() => {
+    writePreference(BREEDERS_STORAGE_KEY, serializeSavedBreeders(breeders));
+  }, [breeders]);
 
   const addGoal = useCallback(
     (
@@ -73,6 +99,37 @@ export function BreedingGoalsProvider({ children }: { children: ReactNode }) {
     setGoals(next);
   }, []);
 
+  const addBreeder = useCallback(
+    (
+      input: Pick<
+        SavedBreeder,
+        "pokemonId" | "gender" | "perfectIvs" | "natureId" | "note"
+      >,
+    ) => {
+      const created = createSavedBreeder(input);
+      setBreeders((prev) => [created, ...prev]);
+      return created;
+    },
+    [],
+  );
+
+  const updateBreeder = useCallback(
+    (id: string, change: (b: SavedBreeder) => SavedBreeder) => {
+      setBreeders((prev) =>
+        prev.map((b) => (b.id === id ? { ...change(b), id } : b)),
+      );
+    },
+    [],
+  );
+
+  const deleteBreeder = useCallback((id: string) => {
+    setBreeders((prev) => prev.filter((b) => b.id !== id));
+  }, []);
+
+  const replaceBreeders = useCallback((next: SavedBreeder[]) => {
+    setBreeders(next);
+  }, []);
+
   const value = useMemo<BreedingGoalsStore>(
     () => ({
       goals,
@@ -80,8 +137,24 @@ export function BreedingGoalsProvider({ children }: { children: ReactNode }) {
       updateGoal,
       deleteGoal,
       replaceGoals,
+      breeders,
+      addBreeder,
+      updateBreeder,
+      deleteBreeder,
+      replaceBreeders,
     }),
-    [goals, addGoal, updateGoal, deleteGoal, replaceGoals],
+    [
+      goals,
+      addGoal,
+      updateGoal,
+      deleteGoal,
+      replaceGoals,
+      breeders,
+      addBreeder,
+      updateBreeder,
+      deleteBreeder,
+      replaceBreeders,
+    ],
   );
 
   return <BreedingGoalsContext value={value}>{children}</BreedingGoalsContext>;
