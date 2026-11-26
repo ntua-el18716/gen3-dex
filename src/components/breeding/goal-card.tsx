@@ -564,38 +564,40 @@ export function GoalCard({
                   </Text>
                 </View>
 
-                <View className="flex-row items-center gap-2">
-                  <Text className="flex-1 text-micro text-ink-muted">
+                <View className="flex-row flex-wrap items-center justify-between gap-2">
+                  <Text className="text-micro text-ink-muted">
                     Hatched this {progress.nextMilestone.count}×31? Promote it:
                   </Text>
-                  {!meta.dittoOnly && (
+                  <View className="flex-row items-center gap-1.5">
+                    {!meta.dittoOnly && (
+                      <Pressable
+                        onPress={() =>
+                          onUpdate((g) => ({
+                            ...g,
+                            motherIvs: [...progress.nextMilestone!.stats],
+                          }))
+                        }
+                        className="rounded-full bg-surface px-2.5 py-1 active:opacity-70"
+                      >
+                        <Text className="text-micro font-bold text-accent">
+                          → Mother
+                        </Text>
+                      </Pressable>
+                    )}
                     <Pressable
                       onPress={() =>
                         onUpdate((g) => ({
                           ...g,
-                          motherIvs: [...progress.nextMilestone!.stats],
+                          fatherIvs: [...progress.nextMilestone!.stats],
                         }))
                       }
                       className="rounded-full bg-surface px-2.5 py-1 active:opacity-70"
                     >
                       <Text className="text-micro font-bold text-accent">
-                        → Mother
+                        → {meta.dittoOnly ? meta.species.name : "Father"}
                       </Text>
                     </Pressable>
-                  )}
-                  <Pressable
-                    onPress={() =>
-                      onUpdate((g) => ({
-                        ...g,
-                        fatherIvs: [...progress.nextMilestone!.stats],
-                      }))
-                    }
-                    className="rounded-full bg-surface px-2.5 py-1 active:opacity-70"
-                  >
-                    <Text className="text-micro font-bold text-accent">
-                      → {meta.dittoOnly ? meta.species.name : "Father"}
-                    </Text>
-                  </Pressable>
+                  </View>
                 </View>
               </View>
             )}

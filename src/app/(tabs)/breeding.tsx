@@ -343,7 +343,9 @@ export default function BreedingScreen() {
               : { ...g, fatherIvs: ivs },
           );
         }}
-        onAddNew={() => openNewBreeder()}
+        onAddNew={() => {
+          setTimeout(() => openNewBreeder(), 160);
+        }}
       />
     </View>
   );

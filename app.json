@@ -37,7 +37,10 @@
       ],
       "expo-sqlite",
       "expo-asset",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

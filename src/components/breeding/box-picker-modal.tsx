@@ -117,15 +117,16 @@ export function BoxPickerModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable
-        onPress={onClose}
+      <View
         className="flex-1 items-center justify-center px-4 py-10"
         style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
       >
         <Pressable
-          onPress={(e) => e.stopPropagation()}
-          className="max-h-[82%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface"
-        >
+          onPress={onClose}
+          aria-label="Dismiss box picker"
+          className="absolute inset-0"
+        />
+        <View className="max-h-[82%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface">
           {/* Header */}
           <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
             <View className="flex-1 gap-0.5">
@@ -155,6 +156,7 @@ export function BoxPickerModal({
           <FlatList
             data={matches}
             keyExtractor={(item) => item.breeder.id}
+            style={{ flexGrow: 0, flexShrink: 1 }}
             ItemSeparatorComponent={() => <Divider className="ml-16" />}
             ListEmptyComponent={
               <View className="items-center gap-3 px-6 py-8">
@@ -270,8 +272,8 @@ export function BoxPickerModal({
               );
             }}
           />
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

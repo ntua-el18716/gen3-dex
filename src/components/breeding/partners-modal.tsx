@@ -73,15 +73,16 @@ function PartnersModalContent({
   };
 
   return (
-    <Pressable
-      onPress={onClose}
+    <View
       className="flex-1 items-center justify-center px-4 py-10"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
       <Pressable
-        onPress={(e) => e.stopPropagation()}
-        className="max-h-[82%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface"
-      >
+        onPress={onClose}
+        aria-label="Dismiss compatible partners"
+        className="absolute inset-0"
+      />
+      <View className="max-h-[82%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface">
         {/* Header */}
         <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
           <View className="flex-1 flex-row items-center gap-2.5">
@@ -128,6 +129,7 @@ function PartnersModalContent({
         <FlatList
           data={filtered}
           keyExtractor={(item) => String(item.id)}
+          style={{ flexGrow: 0, flexShrink: 1 }}
           keyboardShouldPersistTaps="handled"
           ItemSeparatorComponent={() => <Divider className="ml-16" />}
           ListEmptyComponent={
@@ -177,7 +179,7 @@ function PartnersModalContent({
             );
           }}
         />
-      </Pressable>
-    </Pressable>
+      </View>
+    </View>
   );
 }
