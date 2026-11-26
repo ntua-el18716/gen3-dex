@@ -1,6 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
 import {
+  FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -161,16 +162,16 @@ function BreederModalContent({
 
   const filteredSpecies = useMemo(() => {
     const q = speciesQuery.trim().toLowerCase();
-    const list = q
-      ? allSpecies.filter(
-          (s) => s.name.toLowerCase().includes(q) || String(s.id) === q,
-        )
-      : [
-          // Put Ditto first in the unfiltered list since it's the #1 breeder to save.
-          ...allSpecies.filter((s) => s.id === DITTO_ID),
-          ...allSpecies.filter((s) => s.id !== DITTO_ID),
-        ];
-    return list.slice(0, 40);
+    if (q) {
+      return allSpecies.filter(
+        (s) => s.name.toLowerCase().includes(q) || String(s.id) === q,
+      );
+    }
+    return [
+      // Put Ditto first in the unfiltered list since it's the #1 breeder to save.
+      ...allSpecies.filter((s) => s.id === DITTO_ID),
+      ...allSpecies.filter((s) => s.id !== DITTO_ID),
+    ];
   }, [allSpecies, speciesQuery]);
 
   const selectedNature = useMemo(
@@ -244,172 +245,194 @@ function BreederModalContent({
 
           <Divider />
 
-          <ScrollView
-            className="px-4"
-            style={{ flexGrow: 0, flexShrink: 1 }}
-            contentContainerClassName="gap-5 py-4"
-            keyboardShouldPersistTaps="handled"
-          >
-            {/* 1. Species */}
-            <View className="gap-2">
-              <Label>Pokémon</Label>
-              {selectedSpecies && !pickingSpecies ? (
-                <View className="gap-2">
-                  <View className="flex-row items-center gap-3 rounded-tile bg-sunken/70 p-2.5">
-                    <Sprite id={selectedSpecies.id} size={46} game={game} />
-                    <View className="flex-1 gap-0.5">
-                      <Text className="text-body font-bold text-ink">
-                        {selectedSpecies.name}
-                      </Text>
-                      <Text className="text-caption text-ink-muted">
-                        {isDitto
-                          ? "Ditto · Breeds with any Egg Group"
-                          : breedableEggGroups.length > 0
-                            ? formatEggGroups(breedableEggGroups)
-                            : "Cannot breed (Undiscovered)"}
-                      </Text>
-                    </View>
-                    <Pressable
-                      onPress={() => setPickingSpecies(true)}
-                      className="rounded-full bg-surface px-3 py-1.5 active:opacity-70"
-                    >
-                      <Text className="text-caption font-semibold text-accent">
-                        Change
-                      </Text>
-                    </Pressable>
-                  </View>
-
-                  {!canBreedSpecies && (
-                    <View className="flex-row items-start gap-2 rounded-tile bg-red-500/10 px-3 py-2">
-                      <SymbolView
-                        name={{
-                          ios: "exclamationmark.triangle.fill",
-                          android: "warning",
-                          web: "warning",
-                        }}
-                        tintColor="#EF4444"
-                        size={16}
-                      />
-                      <Text className="flex-1 text-caption text-red-500">
-                        {selectedSpecies.name} is in the Undiscovered Egg Group
-                        and cannot breed in Gen 3.
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              ) : (
-                <View className="gap-2">
-                  <SearchField
-                    value={speciesQuery}
-                    onChange={setSpeciesQuery}
-                    placeholder="Search Pokémon (e.g. Ditto, Magikarp, Whismur)…"
-                    clearable
-                  />
-                  <View className="max-h-56 overflow-hidden rounded-tile bg-sunken/60">
-                    <ScrollView
-                      nestedScrollEnabled
-                      keyboardShouldPersistTaps="handled"
-                    >
-                      {filteredSpecies.map((s, idx) => {
-                        const info = speciesMap.get(s.id);
-                        const groups =
-                          s.id === DITTO_ID
-                            ? "Ditto (Any)"
-                            : info && info.eggGroup1 !== "undiscovered"
-                              ? formatEggGroups(
-                                  [info.eggGroup1, info.eggGroup2].filter(
-                                    (g): g is NonNullable<typeof g> =>
-                                      g !== null,
-                                  ),
-                                )
-                              : "Undiscovered";
-                        return (
-                          <View key={s.id}>
-                            {idx > 0 && <Divider className="ml-14" />}
-                            <Pressable
-                              onPress={() => selectSpecies(s.id)}
-                              className="flex-row items-center gap-2.5 px-3 py-2 active:bg-sunken"
-                            >
-                              <Sprite id={s.id} size={34} game={game} />
-                              <View className="flex-1">
-                                <Text className="text-callout font-semibold text-ink">
-                                  {s.name}
-                                </Text>
-                                <Text className="text-micro text-ink-subtle">
-                                  {groups}
-                                </Text>
-                              </View>
-                              <View className="flex-row items-center gap-1">
-                                <TypeDot type={s.type1} size={16} />
-                                {s.type2 && (
-                                  <TypeDot type={s.type2} size={16} />
-                                )}
-                              </View>
-                            </Pressable>
-                          </View>
-                        );
-                      })}
-                    </ScrollView>
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {canBreedSpecies && (
-              <>
-                {/* 2. Gender */}
-                {allowedGenders.length > 1 && (
-                  <View className="gap-2">
-                    <Label>Gender</Label>
-                    <View className="flex-row gap-2">
-                      {allowedGenders.map((g) => {
-                        const active = gender === g;
-                        return (
-                          <Pressable
-                            key={g}
-                            onPress={() => setGender(g)}
-                            role="radio"
-                            aria-checked={active}
-                            className={`flex-1 items-center justify-center rounded-tile py-2.5 active:opacity-70 ${
-                              active ? "bg-accent" : "bg-sunken"
-                            }`}
-                          >
-                            <Text
-                              className={`text-callout font-bold ${
-                                active ? "text-on-accent" : "text-ink"
-                              }`}
-                            >
-                              {GENDER_LABEL[g]}
-                            </Text>
-                            <Text
-                              className={`text-micro ${
-                                active ? "text-on-accent/80" : "text-ink-subtle"
-                              }`}
-                            >
-                              {g === "male"
-                                ? "Covers Egg Group"
-                                : "Same line / Everstone"}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
+          {pickingSpecies || !selectedSpecies ? (
+            <View className="flex-shrink px-4 py-3">
+              <View className="flex-row items-center justify-between pb-2">
+                <Label>Choose Pokémon</Label>
+                {selectedSpecies && (
+                  <Pressable
+                    onPress={() => {
+                      setPickingSpecies(false);
+                      setSpeciesQuery("");
+                    }}
+                    className="rounded-full bg-sunken px-2.5 py-1 active:opacity-70"
+                  >
+                    <Text className="text-micro font-semibold text-accent">
+                      Back
+                    </Text>
+                  </Pressable>
                 )}
-
-                {/* 3. Perfect IVs (31) */}
-                <View className="gap-2">
-                  <View className="flex-row items-center justify-between">
-                    <Label>Perfect IVs (31)</Label>
-                    <Text className="text-micro font-medium text-ink-subtle">
-                      {perfectIvs.length === 0
-                        ? "Pick at least 1"
-                        : `${perfectIvs.length}×31`}
+              </View>
+              <View className="pb-2.5">
+                <SearchField
+                  value={speciesQuery}
+                  onChange={setSpeciesQuery}
+                  placeholder="Search Pokémon (e.g. Ditto, Magikarp, Whismur)…"
+                  clearable
+                />
+              </View>
+              <FlatList
+                data={filteredSpecies}
+                keyExtractor={(item) => String(item.id)}
+                style={{ flexGrow: 0, flexShrink: 1 }}
+                className="rounded-tile bg-sunken/60"
+                keyboardShouldPersistTaps="handled"
+                initialNumToRender={16}
+                maxToRenderPerBatch={24}
+                windowSize={5}
+                ItemSeparatorComponent={() => <Divider className="ml-14" />}
+                ListEmptyComponent={
+                  <Text className="px-4 py-6 text-center text-caption text-ink-muted">
+                    No Pokémon match “{speciesQuery}”.
+                  </Text>
+                }
+                renderItem={({ item: s }) => {
+                  const info = speciesMap.get(s.id);
+                  const groups =
+                    s.id === DITTO_ID
+                      ? "Ditto (Any)"
+                      : info && info.eggGroup1 !== "undiscovered"
+                        ? formatEggGroups(
+                            [info.eggGroup1, info.eggGroup2].filter(
+                              (g): g is NonNullable<typeof g> => g !== null,
+                            ),
+                          )
+                        : "Undiscovered";
+                  return (
+                    <Pressable
+                      onPress={() => selectSpecies(s.id)}
+                      className="flex-row items-center gap-2.5 px-3 py-2 active:bg-sunken"
+                    >
+                      <Sprite id={s.id} size={34} game={game} />
+                      <View className="flex-1">
+                        <Text className="text-callout font-semibold text-ink">
+                          {s.name}
+                        </Text>
+                        <Text className="text-micro text-ink-subtle">
+                          {groups}
+                        </Text>
+                      </View>
+                      <View className="flex-row items-center gap-1">
+                        <TypeDot type={s.type1} size={16} />
+                        {s.type2 && <TypeDot type={s.type2} size={16} />}
+                      </View>
+                    </Pressable>
+                  );
+                }}
+              />
+            </View>
+          ) : (
+            <ScrollView
+              className="px-4"
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              contentContainerClassName="gap-5 py-4"
+              keyboardShouldPersistTaps="handled"
+            >
+              {/* 1. Selected species */}
+              <View className="gap-2">
+                <Label>Pokémon</Label>
+                <View className="flex-row items-center gap-3 rounded-tile bg-sunken/70 p-2.5">
+                  <Sprite id={selectedSpecies.id} size={46} game={game} />
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-body font-bold text-ink">
+                      {selectedSpecies.name}
+                    </Text>
+                    <Text className="text-caption text-ink-muted">
+                      {isDitto
+                        ? "Ditto · Breeds with any Egg Group"
+                        : breedableEggGroups.length > 0
+                          ? formatEggGroups(breedableEggGroups)
+                          : "Cannot breed (Undiscovered)"}
                     </Text>
                   </View>
+                  <Pressable
+                    onPress={() => setPickingSpecies(true)}
+                    className="rounded-full bg-surface px-3 py-1.5 active:opacity-70"
+                  >
+                    <Text className="text-caption font-semibold text-accent">
+                      Change
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {!canBreedSpecies && (
+                  <View className="flex-row items-start gap-2 rounded-tile bg-red-500/10 px-3 py-2">
+                    <SymbolView
+                      name={{
+                        ios: "exclamationmark.triangle.fill",
+                        android: "warning",
+                        web: "warning",
+                      }}
+                      tintColor="#EF4444"
+                      size={16}
+                    />
+                    <Text className="flex-1 text-caption text-red-500">
+                      {selectedSpecies.name} is in the Undiscovered Egg Group
+                      and cannot breed in Gen 3.
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {canBreedSpecies && (
+                <>
+                  {/* 2. Gender */}
+                  {allowedGenders.length > 1 && (
+                    <View className="gap-2">
+                      <Label>Gender</Label>
+                      <View className="flex-row gap-2">
+                        {allowedGenders.map((g) => {
+                          const active = gender === g;
+                          return (
+                            <Pressable
+                              key={g}
+                              onPress={() => setGender(g)}
+                              role="radio"
+                              aria-checked={active}
+                              className={`flex-1 items-center justify-center rounded-tile py-2.5 active:opacity-70 ${
+                                active ? "bg-accent" : "bg-sunken"
+                              }`}
+                            >
+                              <Text
+                                className={`text-callout font-bold ${
+                                  active ? "text-on-accent" : "text-ink"
+                                }`}
+                              >
+                                {GENDER_LABEL[g]}
+                              </Text>
+                              <Text
+                                className={`text-micro ${
+                                  active
+                                    ? "text-on-accent/80"
+                                    : "text-ink-subtle"
+                                }`}
+                              >
+                                {g === "male"
+                                  ? "Covers Egg Group"
+                                  : "Same line / Everstone"}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
+
+                  {/* 3. Perfect IVs (31) */}
                   <View className="gap-2">
-                    {[DISPLAY_STATS.slice(0, 3), DISPLAY_STATS.slice(3, 6)].map(
-                      (row, rowIdx) => (
+                    <View className="flex-row items-center justify-between">
+                      <Label>Perfect IVs (31)</Label>
+                      <Text className="text-micro font-medium text-ink-subtle">
+                        {perfectIvs.length === 0
+                          ? "Pick at least 1"
+                          : `${perfectIvs.length}×31`}
+                      </Text>
+                    </View>
+                    <View className="gap-2">
+                      {[
+                        DISPLAY_STATS.slice(0, 3),
+                        DISPLAY_STATS.slice(3, 6),
+                      ].map((row, rowIdx) => (
                         <View key={rowIdx} className="flex-row gap-2">
                           {row.map((stat) => {
                             const active = perfectIvs.includes(stat);
@@ -447,115 +470,119 @@ function BreederModalContent({
                             );
                           })}
                         </View>
-                      ),
-                    )}
+                      ))}
+                    </View>
                   </View>
-                </View>
 
-                {/* 4. Nature (optional, great for Ditto / Mothers in Emerald) */}
-                <View className="gap-2">
-                  <View className="flex-row items-center justify-between">
-                    <Label>Nature (Optional)</Label>
-                    <Text className="text-micro font-medium text-ink-subtle">
-                      {selectedNature
-                        ? `${selectedNature.name} (${natureEffect(selectedNature)})`
-                        : "Not set"}
-                    </Text>
-                  </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={{ flexGrow: 0 }}
-                    contentContainerClassName="gap-2"
-                  >
-                    <Pressable
-                      onPress={() => setNatureId(null)}
-                      className={`min-w-[78px] items-center justify-center rounded-tile px-3 py-2 active:opacity-70 ${
-                        natureId === null ? "bg-accent" : "bg-sunken"
-                      }`}
+                  {/* 4. Nature (optional, great for Ditto / Mothers in Emerald) */}
+                  <View className="gap-2">
+                    <View className="flex-row items-center justify-between">
+                      <Label>Nature (Optional)</Label>
+                      <Text className="text-micro font-medium text-ink-subtle">
+                        {selectedNature
+                          ? `${selectedNature.name} (${natureEffect(selectedNature)})`
+                          : "Not set"}
+                      </Text>
+                    </View>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={{ flexGrow: 0 }}
+                      contentContainerClassName="gap-2"
                     >
-                      <Text
-                        className={`text-caption font-bold ${
-                          natureId === null ? "text-on-accent" : "text-ink"
+                      <Pressable
+                        onPress={() => setNatureId(null)}
+                        className={`min-w-[78px] items-center justify-center rounded-tile px-3 py-2 active:opacity-70 ${
+                          natureId === null ? "bg-accent" : "bg-sunken"
                         }`}
                       >
-                        None
-                      </Text>
-                      <Text
-                        className={`text-micro ${
-                          natureId === null
-                            ? "text-on-accent/80"
-                            : "text-ink-subtle"
-                        }`}
-                      >
-                        Optional
-                      </Text>
-                    </Pressable>
-                    {allNatures.map((n) => {
-                      const active = n.id === natureId;
-                      const effect = natureEffect(n);
-                      return (
-                        <Pressable
-                          key={n.id}
-                          onPress={() => setNatureId(n.id)}
-                          className={`min-w-[88px] items-center justify-center rounded-tile px-3 py-2 active:opacity-70 ${
-                            active ? "bg-accent" : "bg-sunken"
+                        <Text
+                          className={`text-caption font-bold ${
+                            natureId === null ? "text-on-accent" : "text-ink"
                           }`}
                         >
-                          <Text
-                            className={`text-caption font-bold ${
-                              active ? "text-on-accent" : "text-ink"
+                          None
+                        </Text>
+                        <Text
+                          className={`text-micro ${
+                            natureId === null
+                              ? "text-on-accent/80"
+                              : "text-ink-subtle"
+                          }`}
+                        >
+                          Optional
+                        </Text>
+                      </Pressable>
+                      {allNatures.map((n) => {
+                        const active = n.id === natureId;
+                        const effect = natureEffect(n);
+                        return (
+                          <Pressable
+                            key={n.id}
+                            onPress={() => setNatureId(n.id)}
+                            className={`min-w-[88px] items-center justify-center rounded-tile px-3 py-2 active:opacity-70 ${
+                              active ? "bg-accent" : "bg-sunken"
                             }`}
                           >
-                            {n.name}
-                          </Text>
-                          <Text
-                            className={`text-micro ${
-                              active ? "text-on-accent/80" : "text-ink-subtle"
-                            }`}
-                          >
-                            {effect === "No stat change" ? "Neutral" : effect}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
+                            <Text
+                              className={`text-caption font-bold ${
+                                active ? "text-on-accent" : "text-ink"
+                              }`}
+                            >
+                              {n.name}
+                            </Text>
+                            <Text
+                              className={`text-micro ${
+                                active ? "text-on-accent/80" : "text-ink-subtle"
+                              }`}
+                            >
+                              {effect === "No stat change" ? "Neutral" : effect}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
 
-                {/* 5. Optional note */}
-                <View className="gap-2">
-                  <Label>Note (Optional)</Label>
-                  <TextInput
-                    value={note}
-                    onChangeText={setNote}
-                    placeholder="e.g. Box 4, knows Dragon Dance…"
-                    placeholderTextColor={colors["ink-subtle"]}
-                    className="min-h-[44px] rounded-tile bg-sunken px-3 py-2 text-body text-ink outline-none"
-                    style={{ textAlignVertical: "center" }}
-                  />
-                </View>
-              </>
-            )}
-          </ScrollView>
+                  {/* 5. Optional note */}
+                  <View className="gap-2">
+                    <Label>Note (Optional)</Label>
+                    <TextInput
+                      value={note}
+                      onChangeText={setNote}
+                      placeholder="e.g. Box 4, knows Dragon Dance…"
+                      placeholderTextColor={colors["ink-subtle"]}
+                      className="min-h-[44px] rounded-tile bg-sunken px-3 py-2 text-body text-ink outline-none"
+                      style={{ textAlignVertical: "center" }}
+                    />
+                  </View>
+                </>
+              )}
+            </ScrollView>
+          )}
 
-          <Divider />
+          {!(pickingSpecies || !selectedSpecies) && (
+            <>
+              <Divider />
 
-          {/* Footer */}
-          <View className="p-4">
-            <Pressable
-              onPress={handleSave}
-              disabled={!canSave}
-              role="button"
-              aria-disabled={!canSave}
-              className={`h-11 items-center justify-center rounded-tile bg-accent active:opacity-75 ${
-                !canSave ? "opacity-40" : ""
-              }`}
-            >
-              <Text className="text-body font-bold text-on-accent">
-                {editing ? "Save Changes" : "Save to Breeders Box"}
-              </Text>
-            </Pressable>
-          </View>
+              {/* Footer */}
+              <View className="p-4">
+                <Pressable
+                  onPress={handleSave}
+                  disabled={!canSave}
+                  role="button"
+                  aria-disabled={!canSave}
+                  className={`h-11 items-center justify-center rounded-tile bg-accent active:opacity-75 ${
+                    !canSave ? "opacity-40" : ""
+                  }`}
+                >
+                  <Text className="text-body font-bold text-on-accent">
+                    {editing ? "Save Changes" : "Save to Breeders Box"}
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
       </View>
     </KeyboardAvoidingView>
