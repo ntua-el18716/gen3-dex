@@ -1,19 +1,26 @@
-import { and, asc, eq, or } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 
 import { GAME_INFO } from "@/lib/games";
 
 import type { Db } from "./queries";
 import {
   ability,
+  encounter,
   evolution,
   item,
+  itemLocation,
   learnset,
   LEARN_METHODS,
+  location,
   machine,
   move,
+  moveTutor,
   pokemon,
+  staticEncounter,
   wildHeldItem,
+  type CostUnit,
   type Game,
+  type ItemLocationKind,
   type LearnMethod,
 } from "./schema";
 
@@ -23,6 +30,155 @@ const mon = {
   type1: pokemon.type1,
   type2: pokemon.type2,
 };
+
+const KIND_ORDER: Record<ItemLocationKind, number> = {
+  gift: 0,
+  find: 1,
+  hidden: 2,
+  prize: 3,
+  bp: 4,
+  shop: 5,
+};
+
+export type ItemObtainEntry = {
+  id: number;
+  locationId: number;
+  locationName: string;
+  kind: ItemLocationKind;
+  count: number;
+  cost: number | null;
+  costUnit: CostUnit | null;
+  note: string | null;
+  /** True when `/places/[id]` has wild or one-time Pokémon encounters for this place. */
+  hasPlacePage: boolean;
+};
+
+export type MoveTutorEntry = {
+  id: number;
+  locationId: number;
+  locationName: string;
+  repeatable: boolean;
+  cost: number | null;
+  costUnit: CostUnit | null;
+  note: string | null;
+  hasPlacePage: boolean;
+};
+
+/** Checks which of `locationIds` have encounters or static encounters in `game`. */
+function placePageIds(db: Db, game: Game, locationIds: number[]): Set<number> {
+  if (locationIds.length === 0) return new Set();
+  const unique = [...new Set(locationIds)];
+  const wild = db
+    .select({ id: encounter.locationId })
+    .from(encounter)
+    .where(and(eq(encounter.game, game), inArray(encounter.locationId, unique)))
+    .all();
+  const statics = db
+    .select({ id: staticEncounter.locationId })
+    .from(staticEncounter)
+    .where(
+      and(
+        eq(staticEncounter.game, game),
+        inArray(staticEncounter.locationId, unique),
+      ),
+    )
+    .all();
+  const out = new Set<number>();
+  for (const r of wild) out.add(r.id);
+  for (const r of statics) if (r.id !== null) out.add(r.id);
+  return out;
+}
+
+/** Where an item (including TMs and HMs) is found/bought/gifted in one game. */
+export function getItemLocations(
+  db: Db,
+  itemId: number,
+  game: Game,
+): ItemObtainEntry[] {
+  const rows = db
+    .select({
+      id: itemLocation.id,
+      locationId: itemLocation.locationId,
+      locationName: location.name,
+      kind: itemLocation.kind,
+      count: itemLocation.count,
+      cost: itemLocation.cost,
+      costUnit: itemLocation.costUnit,
+      note: itemLocation.note,
+    })
+    .from(itemLocation)
+    .innerJoin(location, eq(location.id, itemLocation.locationId))
+    .where(and(eq(itemLocation.itemId, itemId), eq(itemLocation.game, game)))
+    .all();
+  const linked = placePageIds(
+    db,
+    game,
+    rows.map((r) => r.locationId),
+  );
+  return rows
+    .map((r) => ({ ...r, hasPlacePage: linked.has(r.locationId) }))
+    .sort(
+      (a, b) =>
+        KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
+        a.locationName.localeCompare(b.locationName),
+    );
+}
+
+/** Move Tutor locations for a move in one game. */
+export function getMoveTutors(
+  db: Db,
+  moveId: number,
+  game: Game,
+): MoveTutorEntry[] {
+  const rows = db
+    .select({
+      id: moveTutor.id,
+      locationId: moveTutor.locationId,
+      locationName: location.name,
+      repeatable: moveTutor.repeatable,
+      cost: moveTutor.cost,
+      costUnit: moveTutor.costUnit,
+      note: moveTutor.note,
+    })
+    .from(moveTutor)
+    .innerJoin(location, eq(location.id, moveTutor.locationId))
+    .where(and(eq(moveTutor.moveId, moveId), eq(moveTutor.game, game)))
+    .all();
+  const linked = placePageIds(
+    db,
+    game,
+    rows.map((r) => r.locationId),
+  );
+  return rows
+    .map((r) => ({ ...r, hasPlacePage: linked.has(r.locationId) }))
+    .sort(
+      (a, b) =>
+        Number(b.repeatable) - Number(a.repeatable) ||
+        a.locationName.localeCompare(b.locationName),
+    );
+}
+
+/** Quick lookup of TM/HM and Move Tutor locations for a move (used in expanded Pokémon move rows). */
+export function getMoveObtainInfo(db: Db, moveId: number, game: Game) {
+  const tm = db
+    .select({ label: machine.label })
+    .from(machine)
+    .where(eq(machine.moveId, moveId))
+    .get();
+  const tmItem = tm
+    ? db
+        .select({ id: item.id })
+        .from(item)
+        .where(and(eq(item.pocket, "tms-hms"), eq(item.name, tm.label)))
+        .get()
+    : undefined;
+  return {
+    machine: tm?.label ?? null,
+    machineItemId: tmItem?.id ?? null,
+    machineLocations: tmItem ? getItemLocations(db, tmItem.id, game) : [],
+    tutors: getMoveTutors(db, moveId, game),
+  };
+}
 
 /**
  * A move, with the TM/HM that teaches it and every Pokémon that learns it in
@@ -38,6 +194,15 @@ export function getMove(db: Db, id: number, game: Game) {
     .from(machine)
     .where(eq(machine.moveId, id))
     .get();
+  const tmItem = tm
+    ? db
+        .select({ id: item.id })
+        .from(item)
+        .where(and(eq(item.pocket, "tms-hms"), eq(item.name, tm.label)))
+        .get()
+    : undefined;
+  const machineLocations = tmItem ? getItemLocations(db, tmItem.id, game) : [];
+  const tutors = getMoveTutors(db, id, game);
   const rows = db
     .select({ ...mon, method: learnset.method, level: learnset.level })
     .from(learnset)
@@ -85,7 +250,14 @@ export function getMove(db: Db, id: number, game: Game) {
     return { method: method as LearnMethod, learners: learners.sort(byOrder) };
   }).filter((s) => s.learners.length > 0);
 
-  return { ...row, machine: tm?.label ?? null, sections };
+  return {
+    ...row,
+    machine: tm?.label ?? null,
+    machineItemId: tmItem?.id ?? null,
+    machineLocations,
+    tutors,
+    sections,
+  };
 }
 
 /**
@@ -154,7 +326,8 @@ export function getItem(db: Db, id: number, game: Game) {
     )
     .orderBy(asc(pokemon.id))
     .all();
-  return { ...row, teaches, heldBy };
+  const locations = getItemLocations(db, id, game);
+  return { ...row, teaches, heldBy, locations };
 }
 
 export type MoveDetail = NonNullable<ReturnType<typeof getMove>>;
@@ -163,6 +336,20 @@ export type ItemDetail = NonNullable<ReturnType<typeof getItem>>;
 
 /** Every move, ability and item by name, for the reference index. */
 export function listReference(db: Db) {
+  const machines = db
+    .select({
+      label: machine.label,
+      moveId: machine.moveId,
+      moveName: move.name,
+    })
+    .from(machine)
+    .innerJoin(move, eq(move.id, machine.moveId))
+    .all();
+  const machineByMoveId = new Map(machines.map((m) => [m.moveId, m.label]));
+  const moveByMachineLabel = new Map(
+    machines.map((m) => [m.label, m.moveName]),
+  );
+
   return {
     moves: db
       .select({
@@ -173,7 +360,11 @@ export function listReference(db: Db) {
       })
       .from(move)
       .orderBy(asc(move.name))
-      .all(),
+      .all()
+      .map((m) => ({
+        ...m,
+        machine: machineByMoveId.get(m.id) ?? null,
+      })),
     abilities: db
       .select({
         id: ability.id,
@@ -186,10 +377,36 @@ export function listReference(db: Db) {
       // pret's ABILITY_NONE placeholder ("-------").
       .filter((a) => /\w/.test(a.name)),
     items: db
-      .select({ id: item.id, name: item.name, pocket: item.pocket })
+      .select({
+        id: item.id,
+        name: item.name,
+        pocket: item.pocket,
+        holdEffect: item.holdEffect,
+      })
       .from(item)
       .orderBy(asc(item.name))
       .all()
-      .filter((i) => i.pocket !== null && /\w/.test(i.name)),
+      .filter((i) => i.pocket !== null && /\w/.test(i.name))
+      .map((i) => ({
+        ...i,
+        teaches:
+          i.pocket === "tms-hms"
+            ? (moveByMachineLabel.get(i.name) ?? null)
+            : null,
+      })),
   };
+}
+
+/** Resolves pret item keys (e.g. `ITEM_KELPSY_BERRY`) to their `gen3.db` item IDs. */
+export function getItemIdsByKeys(
+  db: Db,
+  keys: readonly string[],
+): Map<string, number> {
+  if (keys.length === 0) return new Map();
+  const rows = db
+    .select({ id: item.id, key: item.key })
+    .from(item)
+    .where(inArray(item.key, [...keys]))
+    .all();
+  return new Map(rows.map((r) => [r.key, r.id]));
 }

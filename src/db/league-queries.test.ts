@@ -67,4 +67,58 @@ describe.skipIf(!existsSync(DB_PATH))("League", () => {
     const teams = getTrainerTeams(db, "ruby", ["TRAINER_TATE_AND_LIZA"]);
     expect(teams.get("TRAINER_TATE_AND_LIZA")?.name).toBe("Tate & Liza");
   });
+
+  it("includes Emerald's post-game Steven battle and trainer bag items", () => {
+    const emeraldKeys = leagueFor("emerald").flatMap((s) =>
+      s.trainers.flatMap((t) => t.variants.flatMap((v) => v.keys)),
+    );
+    expect(emeraldKeys).toContain("TRAINER_STEVEN");
+
+    const teams = getTrainerTeams(db, "emerald", [
+      "TRAINER_ROXANNE_1",
+      "TRAINER_STEVEN",
+    ]);
+    expect(teams.get("TRAINER_ROXANNE_1")?.items).toEqual([
+      expect.objectContaining({ name: "Potion", count: 2 }),
+    ]);
+    expect(teams.get("TRAINER_STEVEN")?.team.map((m) => m.name)).toContain(
+      "Metagross",
+    );
+    expect(teams.get("TRAINER_STEVEN")?.items).toEqual([
+      expect.objectContaining({ name: "Full Restore" }),
+    ]);
+  });
+
+  it("includes Hoenn Evil Team Admins (Tabitha, Courtney, Matt, Shelly)", () => {
+    const keysOf = (game: "ruby" | "sapphire" | "emerald") =>
+      leagueFor(game).flatMap((s) =>
+        s.trainers.flatMap((t) => t.variants.flatMap((v) => v.keys)),
+      );
+    expect(keysOf("ruby")).toEqual(
+      expect.arrayContaining([
+        "TRAINER_TABITHA_2",
+        "TRAINER_TABITHA_1",
+        "TRAINER_COURTNEY_1",
+        "TRAINER_COURTNEY_2",
+      ]),
+    );
+    expect(keysOf("sapphire")).toEqual(
+      expect.arrayContaining([
+        "TRAINER_MATT_2",
+        "TRAINER_MATT_1",
+        "TRAINER_SHELLY_1",
+        "TRAINER_SHELLY_2",
+      ]),
+    );
+    expect(keysOf("emerald")).toEqual(
+      expect.arrayContaining([
+        "TRAINER_TABITHA_MT_CHIMNEY",
+        "TRAINER_TABITHA_MAGMA_HIDEOUT",
+        "TRAINER_TABITHA_MOSSDEEP",
+        "TRAINER_SHELLY_WEATHER_INSTITUTE",
+        "TRAINER_SHELLY_SEAFLOOR_CAVERN",
+        "TRAINER_MATT",
+      ]),
+    );
+  });
 });

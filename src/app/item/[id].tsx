@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { GamePicker } from "@/components/game-picker";
 import { ItemIcon } from "@/components/item-icon";
+import { ItemLocationsList } from "@/components/reference/obtain-locations";
 import { PokemonLinkRow } from "@/components/reference/pokemon-link-row";
 import { TypeDot } from "@/components/type-badge";
 import { Card, Chevron, SectionTitle, TABULAR, Tag } from "@/components/ui";
@@ -72,24 +73,6 @@ export default function ItemScreen() {
         <Text className="text-body text-ink">{detail.description}</Text>
       </Card>
 
-      {pickupNotes.length > 0 && (
-        <Link href="/pickup" asChild>
-          <Pressable className="active:opacity-80">
-            <Card className="flex-row items-center gap-3 p-4">
-              <View className="flex-1 gap-0.5">
-                <Text className="text-body font-semibold text-ink">
-                  Found via Pickup in {GAME_INFO[game].name}
-                </Text>
-                <Text className="text-caption text-ink-muted" style={TABULAR}>
-                  {pickupNotes.join(" · ")}
-                </Text>
-              </View>
-              <Chevron />
-            </Card>
-          </Pressable>
-        </Link>
-      )}
-
       {detail.teaches && (
         <View className="gap-2">
           <SectionTitle>Teaches</SectionTitle>
@@ -116,10 +99,41 @@ export default function ItemScreen() {
         </View>
       )}
 
+      <GamePicker />
+
+      <View className="gap-2">
+        <SectionTitle>{`Where to find in ${GAME_INFO[game].name}`}</SectionTitle>
+        <ItemLocationsList
+          locations={detail.locations}
+          emptyText={
+            pickupNotes.length > 0 || detail.heldBy.length > 0
+              ? `Not sold or found on the map in ${GAME_INFO[game].name} — see Pickup or wild Pokémon below.`
+              : `Not found on the map in ${GAME_INFO[game].name}.`
+          }
+        />
+      </View>
+
+      {pickupNotes.length > 0 && (
+        <Link href="/pickup" asChild>
+          <Pressable className="active:opacity-80">
+            <Card className="flex-row items-center gap-3 p-4">
+              <View className="flex-1 gap-0.5">
+                <Text className="text-body font-semibold text-ink">
+                  Found via Pickup in {GAME_INFO[game].name}
+                </Text>
+                <Text className="text-caption text-ink-muted" style={TABULAR}>
+                  {pickupNotes.join(" · ")}
+                </Text>
+              </View>
+              <Chevron />
+            </Card>
+          </Pressable>
+        </Link>
+      )}
+
       {detail.pocket !== "key-items" && detail.pocket !== "tms-hms" && (
         <View className="gap-2">
           <SectionTitle>Held by wild Pokémon</SectionTitle>
-          <GamePicker />
           {detail.heldBy.length === 0 ? (
             <Text className="px-1 text-body text-ink-muted">
               No wild Pokémon holds it in {GAME_INFO[game].name}.

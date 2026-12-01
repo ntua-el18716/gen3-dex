@@ -1,4 +1,4 @@
-import type { LearnMethod } from "@/db/schema";
+import type { CostUnit, ItemLocationKind, LearnMethod } from "@/db/schema";
 
 /** Words for the move, ability and item pages. */
 
@@ -8,6 +8,26 @@ export const LEARN_METHOD_LABELS: Record<LearnMethod, string> = {
   tutor: "Tutor",
   egg: "Egg",
 };
+
+export const ITEM_LOCATION_KIND_LABELS: Record<ItemLocationKind, string> = {
+  gift: "Gift",
+  find: "Item ball",
+  hidden: "Hidden",
+  prize: "Game Corner",
+  bp: "Battle Frontier",
+  shop: "Shop",
+};
+
+export function formatCost(
+  cost: number | null,
+  unit: CostUnit | null,
+): string | null {
+  if (cost === null || unit === null) return null;
+  if (unit === "bp") return `${cost} BP`;
+  if (unit === "coins") return `${cost.toLocaleString("en")} coins`;
+  if (unit === "money") return `₽${cost.toLocaleString("en")}`;
+  return null;
+}
 
 /** Who a move hits (pret MOVE_TARGET_…), as it plays out in a battle. */
 const TARGET_LABELS: Record<string, string> = {

@@ -69,6 +69,42 @@ export function getTrainerTeams(db: Db, game: Game, keys: string[]) {
     .orderBy(asc(trainerMon.slot))
     .all();
 
+  const bagItemIds = [
+    ...new Set(
+      trainers.flatMap((t) =>
+        t.itemIds
+          .split(",")
+          .map((s) => Number(s.trim()))
+          .filter((n) => Number.isFinite(n) && n > 0),
+      ),
+    ),
+  ];
+  const bagItemNames = new Map(
+    bagItemIds.length > 0
+      ? db
+          .select({ id: item.id, name: item.name })
+          .from(item)
+          .where(inArray(item.id, bagItemIds))
+          .all()
+          .map((row) => [row.id, row.name])
+      : [],
+  );
+
+  const parseBagItems = (raw: string): TrainerBagItem[] => {
+    const counts = new Map<number, number>();
+    for (const part of raw.split(",")) {
+      const id = Number(part.trim());
+      if (!Number.isFinite(id) || id <= 0) continue;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    const result: TrainerBagItem[] = [];
+    for (const [id, count] of counts) {
+      const name = bagItemNames.get(id);
+      if (name) result.push({ id, name, count });
+    }
+    return result;
+  };
+
   return new Map(
     trainers.map((t) => [
       t.key,
@@ -85,6 +121,7 @@ export function getTrainerTeams(db: Db, game: Game, keys: string[]) {
               ),
         trainerClass: t.trainerClass,
         isDouble: t.isDouble,
+        items: parseBagItems(t.itemIds),
         team: mons
           .filter((m) => m.trainerId === t.id)
           .map(
@@ -121,11 +158,19 @@ export function getTrainerTeams(db: Db, game: Game, keys: string[]) {
   );
 }
 
+export type TrainerBagItem = {
+  id: number;
+  name: string;
+  count: number;
+};
+
 export type TrainerTeam = {
   key: string;
   name: string;
   trainerClass: string;
   isDouble: boolean;
+  /** Healing/battle items the trainer uses from their bag in battle. */
+  items: TrainerBagItem[];
   team: {
     slot: number;
     pokemonId: number;

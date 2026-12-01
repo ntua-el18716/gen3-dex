@@ -147,6 +147,7 @@ const NOTES: { species: string; games?: Game[]; note: string }[] = [
 export function importStaticEncounters(
   lookups: Lookups,
   locations: Location[],
+  graphs?: Map<Game, ScriptGraph>,
 ): StaticEncounterRow[] {
   const locationIds = new Map(
     locations.map((l) => [`${l.region}:${l.key}`, l.id]),
@@ -170,10 +171,9 @@ export function importStaticEncounters(
   const rows: (StaticEncounterRow & { species: string })[] = [];
   for (const source of GAME_SOURCES) {
     const { game } = source;
-    const graph = loadScriptGraph(
-      path.resolve(DATA_SRC_DIR, source.repo),
-      source.defines,
-    );
+    const graph =
+      graphs?.get(game) ??
+      loadScriptGraph(path.resolve(DATA_SRC_DIR, source.repo), source.defines);
     const aliases = versionAliases(source);
     const species = (key: string) => aliases.get(key) ?? key;
     const reachable = (map: string) => !UNREACHABLE_MAPS[game]?.test(map);

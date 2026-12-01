@@ -376,6 +376,8 @@ export type BreedingGoalMeta = {
   dittoOnly: boolean;
   /** Required held item on the mother for Gen 3 baby incense species, if any. */
   incense: string | null;
+  /** Special Gen 3 breeding note (e.g. Nidoqueen → Nidoran♀ mother, Shedinja → Nincada). */
+  parentNote: string | null;
   eggMoves: EggMoveSummary[];
   /** Compatible species sharing at least one breedable Egg Group (excluding self). */
   partners: EggGroupMember[];
@@ -385,6 +387,13 @@ const INCENSE_FOR_BABY: Record<number, string> = {
   298: "Sea Incense", // Azurill
   360: "Lax Incense", // Wynaut
 };
+
+const NIDORAN_F_ID = 29;
+const NIDORAN_M_ID = 32;
+const NINCADA_ID = 290;
+const SHEDINJA_ID = 292;
+const VOLBEAT_ID = 313;
+const ILLUMISE_ID = 314;
 
 /**
  * Resolves everything a Breeding Goal card needs for one target Pokémon in
@@ -436,17 +445,44 @@ export function getBreedingGoalMeta(
     }
   }
   // Special Gen 3 gender-split mothers (Nidoran♀ -> Nidoran♂, Illumise -> Volbeat).
-  if (base.id === 32) lineSet.add(29);
-  if (base.id === 313) lineSet.add(314);
+  if (base.id === NIDORAN_M_ID) lineSet.add(NIDORAN_F_ID);
+  if (base.id === VOLBEAT_ID) lineSet.add(ILLUMISE_ID);
 
-  // If the target itself is a baby (e.g. Pichu), its egg groups are Undiscovered,
-  // so the breedable parent stage is its evolution (Pikachu).
+  // Determine the breedable parent stage for this line:
+  // - Shedinja (Mineral, genderless) comes from breeding Nincada (Bug, 50/50).
+  // - Nidorina/Nidoqueen (Undiscovered) come from breeding Nidoran♀ (Monster/Field).
+  // - Baby Pokémon (Undiscovered) come from breeding their evolved stage (e.g. Pikachu).
+  // - Nidoran♂ line & Volbeat can breed with Ditto OR via Nidoran♀ / Illumise.
   let breedingStage = species;
-  if (species.eggGroup1 === "undiscovered") {
-    const evo = evolutions.find((e) => e.from === species.id);
-    if (evo) {
-      const next = allById.get(evo.to);
-      if (next && next.eggGroup1 !== "undiscovered") breedingStage = next;
+  let parentNote: string | null = null;
+
+  if (species.id === SHEDINJA_ID) {
+    breedingStage = allById.get(NINCADA_ID) ?? base;
+    parentNote =
+      "Breed Nincada (Bug group), then evolve at Lv 20 with an empty party slot & Poké Ball.";
+  } else if (base.id === NIDORAN_M_ID) {
+    breedingStage = allById.get(NIDORAN_F_ID) ?? species;
+    parentNote =
+      "Breed female Nidoran♀ with a compatible father (50% Nidoran♂), or breed directly with Ditto.";
+  } else if (base.id === VOLBEAT_ID) {
+    breedingStage = allById.get(ILLUMISE_ID) ?? species;
+    parentNote =
+      "Breed female Illumise with a compatible father (50% Volbeat), or breed directly with Ditto.";
+  } else if (species.eggGroup1 === "undiscovered") {
+    const lineBreedable = [...lineSet]
+      .map((id) => allById.get(id))
+      .find(
+        (s): s is EggGroupMember =>
+          s !== undefined &&
+          s.eggGroup1 !== "undiscovered" &&
+          s.eggGroup1 !== "ditto",
+      );
+    if (lineBreedable) {
+      breedingStage = lineBreedable;
+      if (base.id === NIDORAN_F_ID && species.id !== NIDORAN_F_ID) {
+        parentNote =
+          "Nidorina & Nidoqueen can't breed — use a female Nidoran♀ as the mother.";
+      }
     }
   }
 
@@ -458,7 +494,7 @@ export function getBreedingGoalMeta(
   );
 
   const canBreed = eggGroups.length > 0;
-  // Genderless (255) or always-male (0) species must breed with Ditto to produce eggs.
+  // Genderless (255) or always-male (0) species without a female counterpart must breed with Ditto.
   const dittoOnly =
     canBreed &&
     (breedingStage.genderRatio === 255 || breedingStage.genderRatio === 0);
@@ -502,9 +538,58 @@ export function getBreedingGoalMeta(
     canBreed,
     dittoOnly,
     incense,
+    parentNote,
     eggMoves,
     partners: [...partnerMap.values()].sort((a, b) =>
       a.id === 132 ? -1 : b.id === 132 ? 1 : a.id - b.id,
     ),
   };
+}
+
+const breedableIdsCache = new WeakMap<Db, Set<number>>();
+
+/** Species IDs that can be obtained by breeding (including Nidoqueen, babies, Shedinja). */
+export function getBreedableGoalIds(db: Db): Set<number> {
+  const cached = breedableIdsCache.get(db);
+  if (cached) return cached;
+
+  const allById = getBreedingSpeciesMap(db);
+  const { evolutions } = getStaticData(db);
+  const adj = new Map<number, number[]>();
+  const link = (a: number, b: number) => {
+    adj.set(a, [...(adj.get(a) ?? []), b]);
+    adj.set(b, [...(adj.get(b) ?? []), a]);
+  };
+  for (const e of evolutions) link(e.from, e.to);
+  link(NIDORAN_F_ID, NIDORAN_M_ID);
+  link(ILLUMISE_ID, VOLBEAT_ID);
+
+  const breedable = new Set<number>();
+  const visited = new Set<number>();
+  for (const s of allById.values()) {
+    if (visited.has(s.id)) continue;
+    const comp: EggGroupMember[] = [];
+    const queue = [s.id];
+    visited.add(s.id);
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      const m = allById.get(cur);
+      if (m) comp.push(m);
+      for (const nxt of adj.get(cur) ?? []) {
+        if (!visited.has(nxt)) {
+          visited.add(nxt);
+          queue.push(nxt);
+        }
+      }
+    }
+    const lineCanBreed = comp.some(
+      (m) => m.eggGroup1 !== "undiscovered" && m.eggGroup1 !== "ditto",
+    );
+    if (lineCanBreed) {
+      for (const m of comp) breedable.add(m.id);
+    }
+  }
+
+  breedableIdsCache.set(db, breedable);
+  return breedable;
 }

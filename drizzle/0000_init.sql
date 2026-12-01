@@ -180,6 +180,23 @@ CREATE TABLE `item` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `item_key_unique` ON `item` (`key`);--> statement-breakpoint
+CREATE TABLE `item_location` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`game` text NOT NULL,
+	`item_id` integer NOT NULL,
+	`location_id` integer NOT NULL,
+	`kind` text NOT NULL,
+	`count` integer NOT NULL,
+	`cost` integer,
+	`cost_unit` text,
+	`note` text,
+	FOREIGN KEY (`game`) REFERENCES `game`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`item_id`) REFERENCES `item`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`location_id`) REFERENCES `location`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE INDEX `item_location_item_game_idx` ON `item_location` (`item_id`,`game`);--> statement-breakpoint
+CREATE INDEX `item_location_loc_game_idx` ON `item_location` (`location_id`,`game`);--> statement-breakpoint
 CREATE TABLE `learnset` (
 	`pokemon_id` integer NOT NULL,
 	`game` text NOT NULL,
@@ -233,6 +250,21 @@ CREATE TABLE `move` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `move_key_unique` ON `move` (`key`);--> statement-breakpoint
+CREATE TABLE `move_tutor` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`game` text NOT NULL,
+	`move_id` integer NOT NULL,
+	`location_id` integer NOT NULL,
+	`repeatable` integer NOT NULL,
+	`cost` integer,
+	`cost_unit` text,
+	`note` text,
+	FOREIGN KEY (`game`) REFERENCES `game`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`move_id`) REFERENCES `move`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`location_id`) REFERENCES `location`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE INDEX `move_tutor_move_game_idx` ON `move_tutor` (`move_id`,`game`);--> statement-breakpoint
 CREATE TABLE `nature` (
 	`id` integer PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,

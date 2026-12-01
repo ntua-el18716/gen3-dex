@@ -104,6 +104,24 @@ function rubySapphire(game: "ruby" | "sapphire"): LeagueSection[] {
                 { label: "Seafloor Cavern", keys: ["TRAINER_MAXIE_2"] },
               ],
             },
+            {
+              place: "Magma Admin",
+              detail: "Mt. Chimney & Magma Hideout",
+              type: "fire",
+              variants: [
+                { label: "Mt. Chimney", keys: ["TRAINER_TABITHA_2"] },
+                { label: "Hideout", keys: ["TRAINER_TABITHA_1"] },
+              ],
+            },
+            {
+              place: "Magma Admin",
+              detail: "Weather Institute & Seafloor Cavern",
+              type: "fire",
+              variants: [
+                { label: "Weather Inst.", keys: ["TRAINER_COURTNEY_1"] },
+                { label: "Seafloor Cavern", keys: ["TRAINER_COURTNEY_2"] },
+              ],
+            },
           ],
         }
       : {
@@ -117,6 +135,24 @@ function rubySapphire(game: "ruby" | "sapphire"): LeagueSection[] {
               variants: [
                 { label: "Mt. Chimney", keys: ["TRAINER_ARCHIE_3"] },
                 { label: "Seafloor Cavern", keys: ["TRAINER_ARCHIE_2"] },
+              ],
+            },
+            {
+              place: "Aqua Admin",
+              detail: "Mt. Chimney & Aqua Hideout",
+              type: "water",
+              variants: [
+                { label: "Mt. Chimney", keys: ["TRAINER_MATT_2"] },
+                { label: "Hideout", keys: ["TRAINER_MATT_1"] },
+              ],
+            },
+            {
+              place: "Aqua Admin",
+              detail: "Weather Institute & Seafloor Cavern",
+              type: "water",
+              variants: [
+                { label: "Weather Inst.", keys: ["TRAINER_SHELLY_1"] },
+                { label: "Seafloor Cavern", keys: ["TRAINER_SHELLY_2"] },
               ],
             },
           ],
@@ -249,6 +285,18 @@ function emerald(): LeagueSection[] {
       ],
     },
     {
+      title: "Post-game",
+      kind: "boss",
+      trainers: [
+        {
+          place: "Meteor Falls",
+          detail: "Secret post-game battle",
+          type: "steel",
+          variants: one("TRAINER_STEVEN"),
+        },
+      ],
+    },
+    {
       title: "Team Magma & Aqua",
       kind: "boss",
       trainers: [
@@ -263,10 +311,41 @@ function emerald(): LeagueSection[] {
           ],
         },
         {
+          place: "Magma Admin",
+          detail: "Mt. Chimney, Hideout & Space Center",
+          type: "fire",
+          variants: [
+            { label: "Mt. Chimney", keys: ["TRAINER_TABITHA_MT_CHIMNEY"] },
+            { label: "Hideout", keys: ["TRAINER_TABITHA_MAGMA_HIDEOUT"] },
+            { label: "Space Center", keys: ["TRAINER_TABITHA_MOSSDEEP"] },
+          ],
+        },
+        {
           place: "Team Aqua Leader",
           detail: "Seafloor Cavern",
           type: "water",
           variants: one("TRAINER_ARCHIE"),
+        },
+        {
+          place: "Aqua Admin",
+          detail: "Weather Institute & Seafloor Cavern",
+          type: "water",
+          variants: [
+            {
+              label: "Weather Inst.",
+              keys: ["TRAINER_SHELLY_WEATHER_INSTITUTE"],
+            },
+            {
+              label: "Seafloor Cavern",
+              keys: ["TRAINER_SHELLY_SEAFLOOR_CAVERN"],
+            },
+          ],
+        },
+        {
+          place: "Aqua Admin",
+          detail: "Aqua Hideout",
+          type: "water",
+          variants: one("TRAINER_MATT"),
         },
       ],
     },

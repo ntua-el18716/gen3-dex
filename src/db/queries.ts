@@ -269,6 +269,7 @@ export type EvolutionNode = {
     method: EvolutionMethod;
     level: number | null;
     item: string | null;
+    itemId: number | null;
     into: EvolutionNode;
   }[];
 };
@@ -287,6 +288,7 @@ export function getEvolutionChain(db: Db, id: number): EvolutionNode {
       method: evolution.method,
       level: evolution.level,
       item: item.name,
+      itemId: evolution.itemId,
     })
     .from(evolution)
     .leftJoin(item, eq(item.id, evolution.itemId))
@@ -325,6 +327,7 @@ export function getEvolutionChain(db: Db, id: number): EvolutionNode {
         method: s.method,
         level: s.level,
         item: s.item,
+        itemId: s.itemId,
         into: build(s.to),
       })),
   });

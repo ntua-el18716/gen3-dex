@@ -14,7 +14,7 @@
  * case …). Commands in labels that no map reaches (Mystery Gift, debug menus)
  * are therefore ignored.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { preprocess, splitTopLevel } from "./c-parse";
@@ -25,6 +25,12 @@ export type ScriptCommand = {
   args: string[];
   /** The label the command belongs to. */
   label: string;
+};
+
+export type HiddenItemEvent = {
+  map: string;
+  item: string;
+  quantity: number;
 };
 
 type Label = {
@@ -95,6 +101,8 @@ export class ScriptGraph {
   private readonly parents = new Map<string, Set<string>>();
   /** label → maps whose map.json events start it, with the number of events. */
   private readonly mapEvents = new Map<string, Map<string, number>>();
+  /** Hidden item bg_events parsed from each map's map.json. */
+  private readonly hiddenItemEvents: HiddenItemEvent[];
 
   /**
    * @param files script files with the map that owns them (null for shared scripts)
@@ -104,7 +112,9 @@ export class ScriptGraph {
     files: { src: string; map: string | null }[],
     events: Map<string, string[]>,
     defines: ReadonlySet<string>,
+    hiddenItemEvents: HiddenItemEvent[] = [],
   ) {
+    this.hiddenItemEvents = hiddenItemEvents;
     const fileLabels = files.map((f) => parseScriptFile(f.src, f.map, defines));
     for (const label of fileLabels.flat()) this.labels.set(label.name, label);
 
@@ -150,6 +160,11 @@ export class ScriptGraph {
   /** Commands in one label. */
   commandsIn(label: string): ScriptCommand[] {
     return this.labels.get(label)?.commands ?? [];
+  }
+
+  /** All hidden item bg_events across all maps. */
+  hiddenItems(): readonly HiddenItemEvent[] {
+    return this.hiddenItemEvents;
   }
 
   /** The label and every label that can lead to it. */
@@ -216,6 +231,7 @@ export function loadScriptGraph(
 ): ScriptGraph {
   const files: { src: string; map: string | null }[] = [];
   const events = new Map<string, string[]>();
+  const hiddenItems: HiddenItemEvent[] = [];
   const mapsDir = path.join(repoDir, "data/maps");
   // Sorted: directory order differs between file systems, the output must not.
   for (const folder of readdirSync(mapsDir).sort()) {
@@ -237,6 +253,18 @@ export function loadScriptGraph(
         .map((e) => e.script)
         .filter((s): s is string => !!s && s !== "0x0"),
     );
+    for (const bg of json.bg_events ?? []) {
+      if (bg.type === "hidden_item" && bg.item) {
+        hiddenItems.push({
+          map: json.id,
+          item: bg.item,
+          quantity:
+            typeof bg.quantity === "number" && bg.quantity > 0
+              ? bg.quantity
+              : 1,
+        });
+      }
+    }
     try {
       files.push({
         src: readFileSync(path.join(mapsDir, folder, "scripts.inc"), "utf8"),
@@ -255,12 +283,25 @@ export function loadScriptGraph(
       map: null,
     });
   }
-  return new ScriptGraph(files, events, defines);
+  // pokeruby keeps its item ball scripts directly under data/ instead of data/scripts/.
+  const rootItemBalls = path.join(repoDir, "data/item_ball_scripts.inc");
+  if (existsSync(rootItemBalls)) {
+    files.push({
+      src: readFileSync(rootItemBalls, "utf8"),
+      map: null,
+    });
+  }
+  return new ScriptGraph(files, events, defines, hiddenItems);
 }
 
 type MapJson = {
   id: string;
   object_events?: { script?: string }[];
   coord_events?: { script?: string }[];
-  bg_events?: { script?: string }[];
+  bg_events?: {
+    type?: string;
+    script?: string;
+    item?: string;
+    quantity?: number;
+  }[];
 };

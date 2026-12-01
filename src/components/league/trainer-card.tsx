@@ -1,7 +1,7 @@
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { MoveChip } from "@/components/move-chip";
@@ -166,6 +166,22 @@ export function TrainerCard({
           </View>
         ) : (
           <View className="gap-2">
+            {trainer.items.length > 0 && (
+              <View className="flex-row flex-wrap items-center gap-1 rounded-tile bg-surface/75 px-3 py-2">
+                <Text className="text-caption font-semibold text-ink-muted">
+                  Uses in battle:
+                </Text>
+                <Text className="text-caption text-ink">
+                  {trainer.items.map((bag, i) => (
+                    <Fragment key={bag.id}>
+                      {i > 0 && ", "}
+                      {bag.count > 1 ? `${bag.count}× ` : ""}
+                      <ItemLink id={bag.id} name={bag.name} />
+                    </Fragment>
+                  ))}
+                </Text>
+              </View>
+            )}
             {trainer.team.map((m) => (
               <TeamMember key={m.slot} mon={m} />
             ))}

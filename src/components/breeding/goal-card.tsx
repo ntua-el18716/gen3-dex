@@ -241,6 +241,11 @@ export function GoalCard({
 
               {meta.incense && <Tag>{`Hold ${meta.incense}`}</Tag>}
             </View>
+            {meta.parentNote && (
+              <Text className="pt-0.5 text-micro text-ink-muted">
+                {meta.parentNote}
+              </Text>
+            )}
           </View>
 
           <View className="flex-row items-center gap-1">

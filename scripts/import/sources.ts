@@ -85,6 +85,7 @@ export const SOURCES: SourceRepo[] = [
       "/data/maps/*/scripts.inc",
       "/data/maps/*/map.json",
       "/data/scripts/",
+      "/data/item_ball_scripts.inc",
       // Version-specific aliases (SPECIES_GROUDON_OR_KYOGRE…) used by the scripts.
       "/constants/version.inc",
       "/src/starter_choose.c",

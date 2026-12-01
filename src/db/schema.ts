@@ -173,6 +173,21 @@ export const BAG_POCKETS = [
   "key-items",
 ] as const;
 
+/** Ways an item can be obtained on a map. */
+export const ITEM_LOCATION_KINDS = [
+  "find",
+  "hidden",
+  "gift",
+  "shop",
+  "prize",
+  "bp",
+] as const;
+export type ItemLocationKind = (typeof ITEM_LOCATION_KINDS)[number];
+
+/** Currency unit for priced items or paid move tutors. */
+export const COST_UNITS = ["money", "coins", "bp", "item"] as const;
+export type CostUnit = (typeof COST_UNITS)[number];
+
 // ---------------------------------------------------------------------------
 // Games
 // ---------------------------------------------------------------------------
@@ -509,6 +524,65 @@ export const staticEncounter = sqliteTable(
     note: text("note"),
   },
   (t) => [index("static_encounter_pokemon_idx").on(t.pokemonId, t.game)],
+);
+
+/**
+ * Where items (including TMs and HMs) can be obtained in each game:
+ * overworld item balls (`find`), hidden items (`hidden`), NPC/story gifts
+ * (`gift`), Poké Marts & shops (`shop`), Game Corner coin prizes (`prize`),
+ * and Battle Frontier Exchange Service Corner (`bp`).
+ */
+export const itemLocation = sqliteTable(
+  "item_location",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    game: text("game", { enum: GAMES })
+      .notNull()
+      .references(() => game.id),
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => item.id),
+    locationId: integer("location_id")
+      .notNull()
+      .references(() => location.id),
+    kind: text("kind", { enum: ITEM_LOCATION_KINDS }).notNull(),
+    /** How many are found here (for ground/hidden items; 1 for shops/gifts/prizes). */
+    count: integer("count").notNull(),
+    /** Cost in coins / BP / money if applicable; null when free or standard shop price. */
+    cost: integer("cost"),
+    costUnit: text("cost_unit", { enum: COST_UNITS }),
+    note: text("note"),
+  },
+  (t) => [
+    index("item_location_item_game_idx").on(t.itemId, t.game),
+    index("item_location_loc_game_idx").on(t.locationId, t.game),
+  ],
+);
+
+/**
+ * Move Tutor locations per game (Emerald overworld + Battle Frontier BP tutors,
+ * and FireRed/LeafGreen overworld + Cape Brink starter ultimate tutors).
+ */
+export const moveTutor = sqliteTable(
+  "move_tutor",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    game: text("game", { enum: GAMES })
+      .notNull()
+      .references(() => game.id),
+    moveId: integer("move_id")
+      .notNull()
+      .references(() => move.id),
+    locationId: integer("location_id")
+      .notNull()
+      .references(() => location.id),
+    /** True for Emerald's Battle Frontier BP tutors; false for once-per-save tutors. */
+    repeatable: integer("repeatable", { mode: "boolean" }).notNull(),
+    cost: integer("cost"),
+    costUnit: text("cost_unit", { enum: COST_UNITS }),
+    note: text("note"),
+  },
+  (t) => [index("move_tutor_move_game_idx").on(t.moveId, t.game)],
 );
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 /**
- * Builds the Pokémon sprites from pokeemerald's graphics: front and back,
- * normal and shiny, for all 386 Pokémon.
+ * Builds the Pokémon sprites from pokeemerald's graphics: front normal and
+ * shiny for all 386 Pokémon, plus FR/LG redrawn fronts, Deoxys per-game forms,
+ * and Castform weather forms.
  *
  *   npm run sprites   (after npm run import, which fetches the sources)
  *
@@ -38,8 +39,6 @@ const FORM_FOLDERS: Record<string, { images: string; palettes: string }> = {
 const VARIANTS = [
   { dir: "front", image: "front.png", palette: "normal.pal" },
   { dir: "front-shiny", image: "front.png", palette: "shiny.pal" },
-  { dir: "back", image: "back.png", palette: "normal.pal" },
-  { dir: "back-shiny", image: "back.png", palette: "shiny.pal" },
 ] as const;
 
 // --- PNG chunk handling -----------------------------------------------------

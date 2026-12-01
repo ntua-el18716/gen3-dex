@@ -246,6 +246,13 @@ export function parseFeebas(source: string) {
  * Emerald's maps, then Ruby's for maps only R/S have). Fails if a place
  * has none, so a new map can't silently drop off the Town Map.
  */
+/** Indoor/mobile maps that use MAPSEC_DYNAMIC in pret (not tied to one Town Map spot). */
+const DYNAMIC_MAP_SECTIONS = new Set([
+  "hoenn:MAP_SS_TIDAL_LOWER_DECK",
+  "hoenn:MAP_SS_TIDAL_ROOMS",
+  "hoenn:MAP_CONTEST_HALL",
+]);
+
 export function addMapSections(locations: Location[]) {
   const sections = {
     hoenn: [
@@ -256,8 +263,11 @@ export function addMapSections(locations: Location[]) {
   };
   const missing: string[] = [];
   for (const l of locations) {
+    const fallback = DYNAMIC_MAP_SECTIONS.has(`${l.region}:${l.key}`)
+      ? "MAPSEC_DYNAMIC"
+      : null;
     l.mapSection =
-      sections[l.region].map((s) => s.get(l.key)).find(Boolean) ?? null;
+      sections[l.region].map((s) => s.get(l.key)).find(Boolean) ?? fallback;
     if (!l.mapSection) missing.push(`${l.region}:${l.key}`);
   }
   if (missing.length)

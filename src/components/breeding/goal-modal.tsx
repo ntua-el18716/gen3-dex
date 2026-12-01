@@ -13,9 +13,12 @@ import {
 
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
-import { Divider, Label, SearchField } from "@/components/ui";
+import { Divider, Label, SearchField, Tag } from "@/components/ui";
 import { useDb } from "@/db";
-import { getBreedingGoalMeta } from "@/db/breeding-queries";
+import {
+  getBreedableGoalIds,
+  getBreedingGoalMeta,
+} from "@/db/breeding-queries";
 import type { Game, Stat } from "@/db/schema";
 import { listNatures, listSpecies } from "@/db/team-queries";
 import { formatEggGroups } from "@/lib/breeding";
@@ -75,6 +78,7 @@ function GoalModalContent({
   const colors = useColors();
 
   const allSpecies = useMemo(() => listSpecies(db), [db]);
+  const breedableIds = useMemo(() => getBreedableGoalIds(db), [db]);
   const allNatures = useMemo(() => listNatures(db), [db]);
 
   const [pokemonId, setPokemonId] = useState<number | null>(
@@ -222,21 +226,27 @@ function GoalModalContent({
                     No Pokémon match “{speciesQuery}”.
                   </Text>
                 }
-                renderItem={({ item: s }) => (
-                  <Pressable
-                    onPress={() => selectSpecies(s.id)}
-                    className="flex-row items-center gap-2.5 px-3 py-2 active:bg-sunken"
-                  >
-                    <Sprite id={s.id} size={34} game={game} />
-                    <Text className="flex-1 text-callout font-semibold text-ink">
-                      {s.name}
-                    </Text>
-                    <View className="flex-row items-center gap-1">
-                      <TypeDot type={s.type1} size={16} />
-                      {s.type2 && <TypeDot type={s.type2} size={16} />}
-                    </View>
-                  </Pressable>
-                )}
+                renderItem={({ item: s }) => {
+                  const breedable = breedableIds.has(s.id);
+                  return (
+                    <Pressable
+                      onPress={() => selectSpecies(s.id)}
+                      className={`flex-row items-center gap-2.5 px-3 py-2 active:bg-sunken ${
+                        breedable ? "" : "opacity-55"
+                      }`}
+                    >
+                      <Sprite id={s.id} size={34} game={game} />
+                      <Text className="flex-1 text-callout font-semibold text-ink">
+                        {s.name}
+                      </Text>
+                      {!breedable && <Tag>Can’t breed</Tag>}
+                      <View className="flex-row items-center gap-1">
+                        <TypeDot type={s.type1} size={16} />
+                        {s.type2 && <TypeDot type={s.type2} size={16} />}
+                      </View>
+                    </Pressable>
+                  );
+                }}
               />
             </View>
           ) : (
@@ -260,7 +270,9 @@ function GoalModalContent({
                         ? meta.dittoOnly
                           ? "Ditto only"
                           : formatEggGroups(meta.eggGroups)
-                        : "Cannot breed (Undiscovered)"}
+                        : meta.species.eggGroup1 === "ditto"
+                          ? "Cannot hatch Ditto eggs"
+                          : "Cannot breed (Undiscovered)"}
                     </Text>
                   </View>
                   <Pressable
@@ -272,6 +284,23 @@ function GoalModalContent({
                     </Text>
                   </Pressable>
                 </View>
+
+                {meta.canBreed && meta.parentNote && (
+                  <View className="flex-row items-start gap-2 rounded-tile bg-accent/10 px-3 py-2">
+                    <SymbolView
+                      name={{
+                        ios: "lightbulb.fill",
+                        android: "lightbulb",
+                        web: "lightbulb",
+                      }}
+                      tintColor={colors.accent}
+                      size={15}
+                    />
+                    <Text className="flex-1 text-caption text-ink">
+                      {meta.parentNote}
+                    </Text>
+                  </View>
+                )}
 
                 {!meta.canBreed && (
                   <View className="flex-row items-start gap-2 rounded-tile bg-red-500/10 px-3 py-2">
@@ -285,8 +314,9 @@ function GoalModalContent({
                       size={16}
                     />
                     <Text className="flex-1 text-caption text-red-500">
-                      {meta.species.name} is in the Undiscovered Egg Group and
-                      cannot produce eggs in Gen 3. Pick another Pokémon.
+                      {meta.species.eggGroup1 === "ditto"
+                        ? "Ditto can breed with other Pokémon, but cannot produce Ditto eggs in Gen 3. Pick another Pokémon."
+                        : `${meta.species.name} is in the Undiscovered Egg Group and cannot produce eggs in Gen 3. Pick another Pokémon.`}
                     </Text>
                   </View>
                 )}

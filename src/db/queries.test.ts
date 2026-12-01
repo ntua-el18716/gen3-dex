@@ -173,6 +173,9 @@ describe.skipIf(!existsSync(DB_PATH))("queries", () => {
         "Pichu > Pikachu [friendship]",
         "Pikachu > Raichu [item ThunderStone]",
       ]);
+      expect(fromRaichu.evolutions[0]!.into.evolutions[0]!.itemId).toEqual(
+        expect.any(Number),
+      );
       expect(getEvolutionChain(db, 172)).toEqual(fromRaichu);
     });
 

@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { formatFatherLearn, sharesEggGroup, SMEARGLE_ID } from "@/lib/breeding";
 
 import {
+  getBreedableGoalIds,
   getBreedingGoalMeta,
   getEggMoveBreeding,
   listEggGroupCatalog,
@@ -293,5 +294,34 @@ describe.skipIf(!existsSync(DB_PATH))("breeding-queries", () => {
     const rayquaza = getBreedingGoalMeta(db, 384, "emerald")!;
     expect(rayquaza.canBreed).toBe(false);
     expect(rayquaza.partners).toEqual([]);
+
+    // Nidorina/Nidoqueen are Undiscovered themselves, but breed via Nidoran♀.
+    const nidoqueen = getBreedingGoalMeta(db, 31, "emerald")!;
+    expect(nidoqueen.canBreed).toBe(true);
+    expect(nidoqueen.dittoOnly).toBe(false);
+    expect(nidoqueen.eggSpecies.name).toBe("Nidoran♀");
+    expect(nidoqueen.eggGroups).toEqual(["monster", "field"]);
+    expect(nidoqueen.parentNote).toContain("Nidoran♀");
+
+    // Nidoking can breed via Nidoran♀ (Monster/Field) as well as Ditto.
+    const nidoking = getBreedingGoalMeta(db, 34, "emerald")!;
+    expect(nidoking.canBreed).toBe(true);
+    expect(nidoking.dittoOnly).toBe(false);
+    expect(nidoking.eggSpecies.name).toBe("Nidoran♂");
+    expect(nidoking.partners.length).toBeGreaterThan(1);
+
+    // Shedinja comes from breeding Nincada (Bug group, not Mineral Ditto-only).
+    const shedinja = getBreedingGoalMeta(db, 292, "emerald")!;
+    expect(shedinja.canBreed).toBe(true);
+    expect(shedinja.dittoOnly).toBe(false);
+    expect(shedinja.eggSpecies.name).toBe("Nincada");
+    expect(shedinja.eggGroups).toEqual(["bug"]);
+
+    const breedable = getBreedableGoalIds(db);
+    expect(breedable.has(31)).toBe(true); // Nidoqueen
+    expect(breedable.has(292)).toBe(true); // Shedinja
+    expect(breedable.has(132)).toBe(false); // Ditto
+    expect(breedable.has(201)).toBe(false); // Unown
+    expect(breedable.has(384)).toBe(false); // Rayquaza
   });
 });

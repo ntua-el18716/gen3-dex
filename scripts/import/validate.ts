@@ -274,6 +274,45 @@ const CHECKS: Check[] = [
           WHERE p.name IN ('Marowak', 'Barboach', 'Shroomish', 'Pichu')`,
     expect: 0,
   },
+  // Item locations & Move Tutors
+  {
+    name: "TM26 Earthquake is in Seafloor Cavern (Emerald) and Viridian Gym (FireRed)",
+    sql: `SELECT count(*) FROM item_location il JOIN item i ON i.id = il.item_id JOIN location l ON l.id = il.location_id
+          WHERE i.name = 'TM26' AND (
+            (il.game = 'emerald' AND l.key = 'MAP_SEAFLOOR_CAVERN_ROOM9' AND il.kind = 'find')
+            OR (il.game = 'firered' AND l.key = 'MAP_VIRIDIAN_CITY_GYM' AND il.kind = 'gift')
+          )`,
+    expect: 2,
+  },
+  {
+    name: "Choice Band is at Emerald Battle Frontier Exchange Corner for 64 BP",
+    sql: `SELECT il.cost || ' ' || il.cost_unit FROM item_location il JOIN item i ON i.id = il.item_id
+          WHERE il.game = 'emerald' AND i.name = 'Choice Band' AND il.kind = 'bp'`,
+    expect: "64 bp",
+  },
+  {
+    name: "Leftovers is hidden under Snorlax on Route 12 & Route 16 in FireRed",
+    sql: `SELECT count(*) FROM item_location il JOIN item i ON i.id = il.item_id JOIN location l ON l.id = il.location_id
+          WHERE il.game = 'firered' AND i.name = 'Leftovers' AND il.kind = 'hidden'
+            AND l.key IN ('MAP_ROUTE12', 'MAP_ROUTE16')`,
+    expect: 2,
+  },
+  {
+    name: "Emerald has 30 move tutors (10 overworld + 20 Battle Frontier BP)",
+    sql: `SELECT count(*) || '/' || sum(repeatable) FROM move_tutor WHERE game = 'emerald'`,
+    expect: "30/20",
+  },
+  {
+    name: "FireRed has 18 move tutors (15 standard + 3 Cape Brink starter ultimates)",
+    sql: `SELECT count(*) FROM move_tutor WHERE game = 'firered'`,
+    expect: 18,
+  },
+  {
+    name: "Emerald Ice Punch tutor costs 48 BP at Battle Frontier",
+    sql: `SELECT mt.cost || ' ' || mt.cost_unit FROM move_tutor mt JOIN move m ON m.id = mt.move_id
+          WHERE mt.game = 'emerald' AND m.name = 'Ice Punch' AND mt.repeatable = 1`,
+    expect: "48 bp",
+  },
 ];
 
 export function validate(db: Database.Database): string[] {

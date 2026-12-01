@@ -1,12 +1,24 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
 import { CategoryIcon } from "@/components/category-icon";
 import { GamePicker } from "@/components/game-picker";
+import { ItemIcon } from "@/components/item-icon";
+import {
+  ItemLocationsList,
+  MoveTutorsList,
+} from "@/components/reference/obtain-locations";
 import { PokemonLinkRow } from "@/components/reference/pokemon-link-row";
 import { TypeBadge } from "@/components/type-badge";
-import { Card, Segmented, SectionTitle, TABULAR, Tag } from "@/components/ui";
+import {
+  Card,
+  Chevron,
+  Segmented,
+  SectionTitle,
+  TABULAR,
+  Tag,
+} from "@/components/ui";
 import { useDb } from "@/db";
 import { getMove } from "@/db/reference-queries";
 import type { LearnMethod } from "@/db/schema";
@@ -94,8 +106,54 @@ export default function MoveScreen() {
             )}
           </Card>
 
-          <SectionTitle>Learned by</SectionTitle>
           <GamePicker />
+
+          {(detail.machine || detail.tutors.length > 0) && (
+            <View className="gap-3">
+              {detail.machine && (
+                <View className="gap-2">
+                  <SectionTitle
+                    action={
+                      detail.machineItemId !== null ? (
+                        <Link
+                          href={{
+                            pathname: "/item/[id]",
+                            params: { id: detail.machineItemId },
+                          }}
+                          asChild
+                        >
+                          <Pressable className="flex-row items-center gap-1 active:opacity-60">
+                            <ItemIcon id={detail.machineItemId} size={18} />
+                            <Text className="text-caption font-semibold text-accent">
+                              {detail.machine} item page
+                            </Text>
+                            <Chevron />
+                          </Pressable>
+                        </Link>
+                      ) : undefined
+                    }
+                  >
+                    {`Where to get ${detail.machine} in ${GAME_INFO[game].name}`}
+                  </SectionTitle>
+                  <ItemLocationsList
+                    locations={detail.machineLocations}
+                    emptyText={`Not found on the map in ${GAME_INFO[game].name}.`}
+                  />
+                </View>
+              )}
+
+              {detail.tutors.length > 0 && (
+                <View className="gap-2">
+                  <SectionTitle>
+                    {`Move Tutor in ${GAME_INFO[game].name}`}
+                  </SectionTitle>
+                  <MoveTutorsList tutors={detail.tutors} />
+                </View>
+              )}
+            </View>
+          )}
+
+          <SectionTitle>Learned by</SectionTitle>
           {section ? (
             <Segmented
               options={detail.sections.map((s) => ({

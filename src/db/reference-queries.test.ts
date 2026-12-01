@@ -5,7 +5,12 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { getAbility, getItem, getMove } from "./reference-queries";
+import {
+  getAbility,
+  getItem,
+  getMove,
+  listReference,
+} from "./reference-queries";
 import * as schema from "./schema";
 
 const DB_PATH = path.resolve("assets/db/gen3.db");
@@ -62,15 +67,73 @@ describe.skipIf(!existsSync(DB_PATH))("reference queries", () => {
     expect(intimidate.pokemon.map((p) => p.name)).toContain("Gyarados");
   });
 
-  it("gives a TM's move and an item's wild holders by version", () => {
-    expect(
-      getItem(db, idOf(schema.item, "TM26"), "emerald")!.teaches?.name,
-    ).toBe("Earthquake");
+  it("gives a TM's move, locations, and an item's wild holders by version", () => {
+    const tm26 = getItem(db, idOf(schema.item, "TM26"), "emerald")!;
+    expect(tm26.teaches?.name).toBe("Earthquake");
+    expect(tm26.locations).toContainEqual(
+      expect.objectContaining({
+        locationName: "Seafloor Cavern Room 9",
+        kind: "find",
+      }),
+    );
+
+    const choiceBand = getItem(
+      db,
+      idOf(schema.item, "Choice Band"),
+      "emerald",
+    )!;
+    expect(choiceBand.locations).toContainEqual(
+      expect.objectContaining({
+        kind: "bp",
+        cost: 64,
+        costUnit: "bp",
+      }),
+    );
+
     const lightBall = idOf(schema.item, "Light Ball");
     expect(
       getItem(db, lightBall, "emerald")!.heldBy.map((p) => p.name),
     ).toEqual(["Pikachu"]);
     expect(getItem(db, lightBall, "firered")!.heldBy).toEqual([]);
+  });
+
+  it("includes TM locations and Move Tutors on move details", () => {
+    const eqMove = getMove(db, idOf(schema.move, "Earthquake"), "firered")!;
+    expect(eqMove.machine).toBe("TM26");
+    expect(eqMove.machineItemId).toBe(idOf(schema.item, "TM26"));
+    expect(eqMove.machineLocations).toContainEqual(
+      expect.objectContaining({
+        locationName: "Viridian City Gym",
+        kind: "gift",
+      }),
+    );
+
+    const icePunch = getMove(db, idOf(schema.move, "Ice Punch"), "emerald")!;
+    expect(icePunch.tutors).toContainEqual(
+      expect.objectContaining({
+        repeatable: true,
+        cost: 48,
+        costUnit: "bp",
+      }),
+    );
+
+    const mimic = getMove(db, idOf(schema.move, "Mimic"), "firered")!;
+    expect(mimic.tutors).toContainEqual(
+      expect.objectContaining({
+        repeatable: false,
+        costUnit: "item",
+      }),
+    );
+  });
+
+  it("includes TM labels, hold effects, and taught moves in listReference", () => {
+    const ref = listReference(db);
+    const eqMove = ref.moves.find((m) => m.name === "Earthquake");
+    expect(eqMove?.machine).toBe("TM26");
+    const tm26 = ref.items.find((i) => i.name === "TM26");
+    expect(tm26?.teaches).toBe("Earthquake");
+    const leftovers = ref.items.find((i) => i.name === "Leftovers");
+    expect(leftovers?.holdEffect).toBe("HOLD_EFFECT_LEFTOVERS");
   });
 
   it("returns null for unknown ids", () => {

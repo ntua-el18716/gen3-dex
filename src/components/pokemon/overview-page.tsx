@@ -234,7 +234,7 @@ export function OverviewPage({
               pokemon.heldItems.length ? (
                 <>
                   {pokemon.heldItems.map((h, i) => (
-                    <Fragment key={h.id}>
+                    <Fragment key={`${h.id}-${h.rarity}`}>
                       {i > 0 && ", "}
                       <ItemLink id={h.id} name={h.name} />
                       {` (${HELD_CHANCE[h.rarity]}%)`}

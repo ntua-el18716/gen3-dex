@@ -20,13 +20,16 @@ import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import * as schema from "../../src/db/schema";
-import { Lookups, notes } from "./context";
+import { GAME_SOURCES, Lookups, notes } from "./context";
 import { fetchSources } from "./fetch-sources";
-import { SOURCES } from "./sources";
+import { loadScriptGraph } from "./lib/map-scripts";
+import { DATA_SRC_DIR, SOURCES } from "./sources";
 import * as core from "./stages/core";
 import { addMapSections, importEncounters } from "./stages/encounters";
 import { importFrontier } from "./stages/frontier";
+import { importItemLocations } from "./stages/item-locations";
 import { importLearnsets } from "./stages/learnsets";
+import { importMoveTutors } from "./stages/move-tutors";
 import * as pokemon from "./stages/pokemon";
 import { importStaticEncounters } from "./stages/static-encounters";
 import { importTrainers } from "./stages/trainers";
@@ -73,9 +76,28 @@ function main() {
   const { locations, encounters } = time("encounters", () =>
     importEncounters(lookups),
   );
-  // Adds the gift and one-time encounter maps to `locations`.
+  const graphs = time(
+    "map scripts",
+    () =>
+      new Map(
+        GAME_SOURCES.map((source) => [
+          source.game,
+          loadScriptGraph(
+            path.resolve(DATA_SRC_DIR, source.repo),
+            source.defines,
+          ),
+        ]),
+      ),
+  );
+  // Adds gift, item and move tutor maps to `locations` before Town Map matching.
   const staticEncounters = time("gifts and one-time", () =>
-    importStaticEncounters(lookups, locations),
+    importStaticEncounters(lookups, locations, graphs),
+  );
+  const itemLocations = time("item locations", () =>
+    importItemLocations(lookups, locations, graphs),
+  );
+  const moveTutors = time("move tutors", () =>
+    importMoveTutors(lookups, locations, graphs),
   );
   time("Town Map areas", () => addMapSections(locations));
   const { trainers, mons } = time("trainers", () => importTrainers(lookups));
@@ -116,6 +138,8 @@ function main() {
     insert(schema.location, locations);
     insert(schema.encounter, encounters);
     insert(schema.staticEncounter, staticEncounters);
+    insert(schema.itemLocation, itemLocations);
+    insert(schema.moveTutor, moveTutors);
     insert(schema.trainer, trainers);
     insert(schema.trainerMon, mons);
     insert(schema.frontierSet, frontier.sets);
@@ -131,7 +155,7 @@ function main() {
     insert(schema.pyramidFloorRate, frontier.pyramidFloorRates);
     insert(schema.meta, [
       ...SOURCES.map((s) => ({ key: `source.${s.name}`, value: s.commit })),
-      { key: "schema", value: "gen3-companion/6" },
+      { key: "schema", value: "gen3-companion/7" },
     ]);
   });
 
