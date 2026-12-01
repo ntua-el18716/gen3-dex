@@ -92,9 +92,17 @@ if (process.platform === "win32") {
 }
 
 const android = path.join(root, "android");
+// Build arm64-v8a by default to roughly halve the APK size (every modern
+// Android device is 64-bit ARM). Set GEN3_APK_ARCHS=all for a universal APK.
+const archs = process.env.GEN3_APK_ARCHS ?? "arm64-v8a";
+const gradleArgs = [
+  "app:assembleRelease",
+  "--console=plain",
+  ...(archs !== "all" ? [`-PreactNativeArchitectures=${archs}`] : []),
+];
 run(
   path.join(android, process.platform === "win32" ? "gradlew.bat" : "gradlew"),
-  ["app:assembleRelease", "--console=plain"],
+  gradleArgs,
   android,
 );
 

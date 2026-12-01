@@ -27,6 +27,8 @@ export type EvSpotMon = {
   name: string;
   /** Summed encounter rate (%) across all slots at this spot. */
   rate: number;
+  /** Full base EV yields across all 6 stats when KO'd. */
+  evs: EvYields;
   /** EVs yielded in the chosen stat. */
   targetEvs: number;
   /** Total EVs yielded in other stats (0 means safe to KO without unwanted EVs). */
@@ -160,6 +162,7 @@ export function rankEvSpots(
           pokemonId: s.pokemonId,
           name: s.pokemonName,
           rate: s.rate,
+          evs: { ...s.evs },
           targetEvs,
           otherEvs,
           minLevel: s.minLevel,

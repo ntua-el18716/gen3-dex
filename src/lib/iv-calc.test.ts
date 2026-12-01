@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateIvRanges,
+  defaultBreederGender,
+  detectPerfectIvs,
   formatIvSet,
+  isFixedGenderRatio,
   possibleHiddenPowers,
   possibleIvsForStat,
+  resolveCalculatedIvs,
   statBoundsAt,
 } from "./iv-calc";
 import { calculateStats, uniformSpread, type StatSpread } from "./stats";
@@ -220,5 +224,55 @@ describe("iv-calc", () => {
     expect(formatIvSet([28, 30])).toBe("28, 30");
     expect(formatIvSet([15, 17, 19, 21])).toBe("15–21 (odd)");
     expect(formatIvSet([14, 16, 18, 20])).toBe("14–20 (even)");
+  });
+
+  it("resolves calculated IVs for saving to a team member while preserving untouched stats", () => {
+    const zeroEvs = uniformSpread(0);
+    const result = calculateIvRanges({
+      base: LATIOS_BASE,
+      nature: HARDY,
+      snapshots: [
+        {
+          level: 50,
+          stats: {
+            hp: null,
+            attack: null,
+            defense: null,
+            spAttack: 150, // exact 31 at Lv 50? Let's check with exact calc below
+            spDefense: null,
+            speed: null,
+          },
+          evs: zeroEvs,
+        },
+      ],
+      judge: { bestStat: "spAttack", tier: "flawless" },
+    });
+    const fallback = {
+      hp: 12,
+      attack: 5,
+      defense: 20,
+      spAttack: 10,
+      spDefense: 18,
+      speed: 25,
+    };
+    const resolved = resolveCalculatedIvs(result, fallback);
+    expect(resolved.ivs.spAttack).toBe(31);
+    expect(resolved.exactStats).toContain("spAttack");
+    expect(resolved.ivs.hp).toBe(12);
+    expect(resolved.ivs.attack).toBe(5);
+
+    const perfect = detectPerfectIvs(result);
+    expect(perfect.confirmed).toEqual(["spAttack"]);
+  });
+
+  it("maps Gen 3 gender ratios to breeder genders", () => {
+    expect(defaultBreederGender(255)).toBe("genderless");
+    expect(defaultBreederGender(254)).toBe("female");
+    expect(defaultBreederGender(0)).toBe("male");
+    expect(defaultBreederGender(127)).toBe("male");
+    expect(isFixedGenderRatio(255)).toBe(true);
+    expect(isFixedGenderRatio(254)).toBe(true);
+    expect(isFixedGenderRatio(0)).toBe(true);
+    expect(isFixedGenderRatio(127)).toBe(false);
   });
 });

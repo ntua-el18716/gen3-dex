@@ -150,13 +150,17 @@ function EncounterModalContent({
     [allPokemon],
   );
 
-  const routeSpecies = useMemo(
-    () =>
-      location.pokemonIds
-        .map((id) => byId.get(id))
-        .filter((p): p is PokemonListItem => p !== undefined),
-    [location, byId],
-  );
+  const routeSpecies = useMemo(() => {
+    const list = location.pokemonIds
+      .map((id) => byId.get(id))
+      .filter((p): p is PokemonListItem => p !== undefined);
+    if (!rules.dupesClause) return list;
+    return [...list].sort(
+      (a, b) =>
+        Number(isDupeSpecies(a.id, caughtFamilies, familyOf)) -
+        Number(isDupeSpecies(b.id, caughtFamilies, familyOf)),
+    );
+  }, [location, byId, rules.dupesClause, caughtFamilies, familyOf]);
 
   const displayedSpecies = useMemo(() => {
     if (!showAllSpecies) return routeSpecies;
@@ -305,7 +309,7 @@ function EncounterModalContent({
                     }
                     className={`items-center rounded-tile px-2 py-1.5 active:opacity-75 ${
                       selected ? "bg-accent" : "bg-sunken"
-                    }`}
+                    } ${dupe && !selected ? "opacity-55" : ""}`}
                     style={{ width: "31.5%" }}
                   >
                     <Sprite

@@ -7,7 +7,12 @@ import { getTypeChart } from "@/db/damage-queries";
 import type { Db } from "@/db/queries";
 import * as schema from "@/db/schema";
 
-import { analyzeTeamCoverage, defensiveProfile } from "./type-matchups";
+import {
+  analyzeTeamCoverage,
+  defensiveProfile,
+  formatDefenseMultiplier,
+  offensiveProfile,
+} from "./type-matchups";
 
 let sqlite: Database.Database;
 let db: Db;
@@ -96,9 +101,47 @@ describe("type-matchups (Gen 3 chart)", () => {
       chart,
     );
     expect(summary.unresistedWeaknesses).toContain("ice");
-    expect(summary.rows.find((r) => r.type === "ice")!.weak).toBe(2);
-    expect(
-      summary.rows.find((r) => r.type === "water")!.superEffectiveMoves,
-    ).toBe(1);
+    const iceRow = summary.rows.find((r) => r.type === "ice")!;
+    expect(iceRow.weak).toBe(2);
+    expect(iceRow.quadWeak).toBe(1);
+    expect(iceRow.perMemberDefense).toEqual([4, 2]);
+    expect(iceRow.perMemberOffense).toEqual([true, false]);
+
+    const waterRow = summary.rows.find((r) => r.type === "water")!;
+    expect(waterRow.superEffectiveMoves).toBe(1);
+    expect(waterRow.superEffectiveMembers).toBe(1);
+    expect(waterRow.perMemberOffense).toEqual([false, true]);
+
+    expect(formatDefenseMultiplier(0)).toBe("0×");
+    expect(formatDefenseMultiplier(0.25)).toBe("¼×");
+    expect(formatDefenseMultiplier(0.5)).toBe("½×");
+    expect(formatDefenseMultiplier(1)).toBe("1×");
+    expect(formatDefenseMultiplier(2)).toBe("2×");
+    expect(formatDefenseMultiplier(4)).toBe("4×");
+  });
+
+  it("computes Gen 3 offensive profiles (including Steel resisting Ghost & Dark)", () => {
+    const chart = getTypeChart(db);
+
+    const ghost = offensiveProfile("ghost", chart);
+    expect(ghost.superEffective.sort()).toEqual(["ghost", "psychic"]);
+    expect(ghost.notVeryEffective.sort()).toEqual(["dark", "steel"]);
+    expect(ghost.noEffect).toEqual(["normal"]);
+
+    const dark = offensiveProfile("dark", chart);
+    expect(dark.superEffective.sort()).toEqual(["ghost", "psychic"]);
+    expect(dark.notVeryEffective.sort()).toEqual(["dark", "fighting", "steel"]);
+    expect(dark.noEffect).toEqual([]);
+
+    const ground = offensiveProfile("ground", chart);
+    expect(ground.superEffective.sort()).toEqual([
+      "electric",
+      "fire",
+      "poison",
+      "rock",
+      "steel",
+    ]);
+    expect(ground.notVeryEffective.sort()).toEqual(["bug", "grass"]);
+    expect(ground.noEffect).toEqual(["flying"]);
   });
 });

@@ -3,6 +3,7 @@ import "../global.css";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { DatabaseErrorBoundary } from "@/components/database-error-boundary";
 import { DatabaseProvider } from "@/db";
 import { AppSettingsProvider } from "@/state/app-settings";
 import { BreedingGoalsProvider } from "@/state/breeding-goals";
@@ -21,19 +22,21 @@ export default function RootLayout() {
       <CurrentGameProvider>
         <AppThemeProvider>
           <AppSettingsProvider>
-            <DatabaseProvider>
-              <DexTrackerProvider>
-                <FrontierSymbolsProvider>
-                  <NuzlockeProvider>
-                    <BreedingGoalsProvider>
-                      <TeamsProvider>
-                        <ThemedStack />
-                      </TeamsProvider>
-                    </BreedingGoalsProvider>
-                  </NuzlockeProvider>
-                </FrontierSymbolsProvider>
-              </DexTrackerProvider>
-            </DatabaseProvider>
+            <DatabaseErrorBoundary>
+              <DatabaseProvider>
+                <DexTrackerProvider>
+                  <FrontierSymbolsProvider>
+                    <NuzlockeProvider>
+                      <BreedingGoalsProvider>
+                        <TeamsProvider>
+                          <ThemedStack />
+                        </TeamsProvider>
+                      </BreedingGoalsProvider>
+                    </NuzlockeProvider>
+                  </FrontierSymbolsProvider>
+                </DexTrackerProvider>
+              </DatabaseProvider>
+            </DatabaseErrorBoundary>
           </AppSettingsProvider>
         </AppThemeProvider>
       </CurrentGameProvider>

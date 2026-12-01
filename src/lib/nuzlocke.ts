@@ -275,6 +275,34 @@ export function isDupeSpecies(
   return caughtFamilies.has(familyOf.get(pokemonId) ?? pokemonId);
 }
 
+export type RouteDupeBreakdown = {
+  total: number;
+  freshCount: number;
+  dupeCount: number;
+  /** True when the route has at least one wild species and every one is a dupe. */
+  allDupes: boolean;
+};
+
+/** Counts how many species on a route belong to an already-caught evolution family. */
+export function routeDupeBreakdown(
+  pokemonIds: readonly number[],
+  caughtFamilies: ReadonlySet<number>,
+  familyOf: ReadonlyMap<number, number>,
+): RouteDupeBreakdown {
+  let dupeCount = 0;
+  for (const id of pokemonIds) {
+    if (isDupeSpecies(id, caughtFamilies, familyOf)) dupeCount += 1;
+  }
+  const total = pokemonIds.length;
+  const freshCount = total - dupeCount;
+  return {
+    total,
+    freshCount,
+    dupeCount,
+    allDupes: total > 0 && freshCount === 0,
+  };
+}
+
 /**
  * Snapshots the run's current active party into the Hall of Fame and marks
  * the run complete (badges = 10).

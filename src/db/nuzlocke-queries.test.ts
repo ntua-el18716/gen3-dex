@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  getBossLevelCaps,
   getEvolutionGraph,
   getLevelCaps,
   getNuzlockeLocations,
@@ -75,5 +76,17 @@ describe("nuzlocke-queries", () => {
     expect(route101).toBeDefined();
     expect(route101!.mapSection).toBe("MAPSEC_ROUTE_101");
     expect(route101!.pokemonIds).toContain(261); // Poochyena
+  });
+
+  it("extracts sorted Rival and Evil Team Boss level caps from gen3.db", () => {
+    const emeraldBosses = getBossLevelCaps(db, "emerald");
+    expect(emeraldBosses.length).toBeGreaterThan(5);
+    expect(emeraldBosses.some((b) => b.kind === "rival")).toBe(true);
+    expect(emeraldBosses.some((b) => b.kind === "boss")).toBe(true);
+    for (let i = 1; i < emeraldBosses.length; i++) {
+      expect(emeraldBosses[i]!.levelCap).toBeGreaterThanOrEqual(
+        emeraldBosses[i - 1]!.levelCap,
+      );
+    }
   });
 });

@@ -40,7 +40,7 @@
       "./plugins/with-release-signing",
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

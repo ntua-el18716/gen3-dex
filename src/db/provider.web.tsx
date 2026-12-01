@@ -30,14 +30,20 @@ async function uriOf(module: number): Promise<string> {
 
 function loadDb(): Promise<Db> {
   loading ??= (async () => {
-    const [SQL, bytes] = await Promise.all([
-      uriOf(SQL_WASM).then((wasm) => initSqlJs({ locateFile: () => wasm })),
-      uriOf(DB_ASSET)
-        .then((uri) => fetch(uri))
-        .then((response) => response.arrayBuffer()),
-    ]);
-    const sqlite = new SQL.Database(new Uint8Array(bytes));
-    return drizzle(sqlite, { schema });
+    try {
+      const [SQL, bytes] = await Promise.all([
+        uriOf(SQL_WASM).then((wasm) => initSqlJs({ locateFile: () => wasm })),
+        uriOf(DB_ASSET)
+          .then((uri) => fetch(uri))
+          .then((response) => response.arrayBuffer()),
+      ]);
+      const sqlite = new SQL.Database(new Uint8Array(bytes));
+      return drizzle(sqlite, { schema });
+    } catch (error) {
+      // Allow a subsequent Error Boundary retry to attempt loading again.
+      loading = null;
+      throw error;
+    }
   })();
   return loading;
 }

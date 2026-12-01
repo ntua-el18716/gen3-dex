@@ -360,3 +360,83 @@ export function formatIvSet(ivs: number[]): string {
   if (allEven) return `${ivs[0]}–${ivs[ivs.length - 1]} (even)`;
   return `${ivs[0]}–${ivs[ivs.length - 1]}`;
 }
+
+/**
+ * Resolves an IV calculation result into a concrete 6-stat spread suitable for
+ * saving to a team member. Exact stats use their single IV; narrowed ranges use
+ * their midpoint; untouched 0–31 stats keep `fallback[stat]` (or 31).
+ */
+export function resolveCalculatedIvs(
+  result: IvCalculationResult,
+  fallback?: StatSpread,
+): {
+  ivs: StatSpread;
+  updatedStats: Stat[];
+  exactStats: Stat[];
+  approximatedStats: Stat[];
+} {
+  const ivs = {} as StatSpread;
+  const updatedStats: Stat[] = [];
+  const exactStats: Stat[] = [];
+  const approximatedStats: Stat[] = [];
+
+  for (const stat of STATS) {
+    const entry = result.byStat[stat];
+    const narrowed = entry.entered || entry.possible.length < 32;
+    if (entry.possible.length === 1) {
+      ivs[stat] = entry.possible[0]!;
+      updatedStats.push(stat);
+      exactStats.push(stat);
+    } else if (narrowed && entry.possible.length > 0) {
+      ivs[stat] = entry.possible[Math.floor(entry.possible.length / 2)]!;
+      updatedStats.push(stat);
+      approximatedStats.push(stat);
+    } else {
+      ivs[stat] = fallback ? fallback[stat] : 31;
+    }
+  }
+
+  return { ivs, updatedStats, exactStats, approximatedStats };
+}
+
+/**
+ * Detects stats that are confirmed 31 IV (`possible` is `[31]`) or narrowed
+ * and still able to be 31 IV, for saving straight to the 31-IV Breeder Box.
+ */
+export function detectPerfectIvs(result: IvCalculationResult): {
+  confirmed: Stat[];
+  possible: Stat[];
+} {
+  const confirmed: Stat[] = [];
+  const possible: Stat[] = [];
+  for (const stat of STATS) {
+    const entry = result.byStat[stat];
+    if (entry.possible.length === 1 && entry.possible[0] === 31) {
+      confirmed.push(stat);
+    } else if (
+      (entry.entered || entry.possible.length < 32) &&
+      entry.possible.length > 1 &&
+      entry.possible.includes(31)
+    ) {
+      possible.push(stat);
+    }
+  }
+  return { confirmed, possible };
+}
+
+/**
+ * Maps a species' raw Gen 3 `genderRatio` (0 = always male, 254 = always
+ * female, 255 = genderless, otherwise dual-gender) to a default breeder gender.
+ */
+export function defaultBreederGender(
+  genderRatio: number,
+): "male" | "female" | "genderless" {
+  if (genderRatio === 255) return "genderless";
+  if (genderRatio === 254) return "female";
+  return "male";
+}
+
+/** Whether a species has a fixed single gender (or is genderless) in Gen 3. */
+export function isFixedGenderRatio(genderRatio: number): boolean {
+  return genderRatio === 0 || genderRatio === 254 || genderRatio === 255;
+}

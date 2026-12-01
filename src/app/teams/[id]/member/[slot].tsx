@@ -319,25 +319,47 @@ function Editor({
             const tone = natureTone(stat, detail.nature);
             return (
               <View key={stat} className="flex-row items-center gap-2">
-                <View className="flex-1 gap-1.5">
-                  <Text className="text-callout text-ink">
-                    {STAT_NAME[stat]}
-                  </Text>
-                  <View className="h-1.5 overflow-hidden rounded-full bg-sunken">
-                    <View
-                      className={`h-full rounded-full ${
-                        tone === "raised"
-                          ? "bg-red-500"
-                          : tone === "lowered"
-                            ? "bg-blue-500"
-                            : "bg-ink-subtle"
-                      }`}
-                      style={{
-                        width: `${Math.min(1, detail.stats[stat] / barScale) * 100}%`,
-                      }}
-                    />
-                  </View>
-                </View>
+                <Link
+                  href={{
+                    pathname: "/ev-spots",
+                    params: { stat, team: team.id, slot },
+                  }}
+                  asChild
+                >
+                  <Pressable
+                    accessibilityLabel={`${STAT_NAME[stat]} EV training spots`}
+                    className="flex-1 gap-1.5 active:opacity-60"
+                  >
+                    <View className="flex-row items-center gap-1">
+                      <Text className="text-callout text-ink">
+                        {STAT_NAME[stat]}
+                      </Text>
+                      <SymbolView
+                        name={{
+                          ios: "chevron.right",
+                          android: "chevron_right",
+                          web: "chevron_right",
+                        }}
+                        tintColor={colors["ink-subtle"]}
+                        size={11}
+                      />
+                    </View>
+                    <View className="h-1.5 overflow-hidden rounded-full bg-sunken">
+                      <View
+                        className={`h-full rounded-full ${
+                          tone === "raised"
+                            ? "bg-red-500"
+                            : tone === "lowered"
+                              ? "bg-blue-500"
+                              : "bg-ink-subtle"
+                        }`}
+                        style={{
+                          width: `${Math.min(1, detail.stats[stat] / barScale) * 100}%`,
+                        }}
+                      />
+                    </View>
+                  </Pressable>
+                </Link>
                 <Text
                   className={`w-9 text-right text-body font-bold ${
                     tone === "raised"
@@ -396,6 +418,8 @@ function Editor({
                   pokemon: member.pokemonId,
                   level: member.level,
                   nature: member.natureId,
+                  team: team.id,
+                  slot,
                 },
               }}
               asChild
@@ -423,6 +447,8 @@ function Editor({
                     (best, s) => (member.evs[s] > member.evs[best] ? s : best),
                     DISPLAY_STATS[0]!,
                   ),
+                  team: team.id,
+                  slot,
                 },
               }}
               asChild
@@ -445,8 +471,8 @@ function Editor({
           </View>
         </Card>
         <Text className="px-1 text-caption text-ink-subtle">
-          Up to 255 EVs per stat. IVs go from 0 to 31. Red is raised by the
-          nature, blue lowered.
+          Tap a stat to open its EV training spots. Up to 255 EVs per stat. IVs
+          go from 0 to 31. Red is raised by the nature, blue lowered.
         </Text>
       </View>
 

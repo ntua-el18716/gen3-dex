@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Modal,
@@ -13,6 +13,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Sprite } from "@/components/sprite";
+import {
+  TeamMemberPickerModal,
+  type TeamMemberChoice,
+} from "@/components/teams/member-picker-modal";
 import { TypeBadge, TypeDot } from "@/components/type-badge";
 import {
   Card,
@@ -29,11 +33,16 @@ import { useDb } from "@/db";
 import { getPokemonDetail } from "@/db/queries";
 import type { PokemonType, Stat } from "@/db/schema";
 import { listNatures, listSpecies } from "@/db/team-queries";
+import type { BreederGender } from "@/lib/breeding-goals";
 import {
   calculateIvRanges,
+  defaultBreederGender,
+  detectPerfectIvs,
   formatIvSet,
   HIDDEN_POWER_TYPES,
+  isFixedGenderRatio,
   JUDGE_TIERS,
+  resolveCalculatedIvs,
   statBoundsAt,
   type JudgeTier,
   type StatSnapshot,
@@ -48,7 +57,10 @@ import {
 } from "@/lib/stat-labels";
 import { uniformSpread, type StatSpread } from "@/lib/stats";
 import { natureEffect } from "@/lib/team-labels";
+import { evTotal } from "@/lib/teams";
+import { useBreedingGoals } from "@/state/breeding-goals";
 import { useCurrentGame } from "@/state/current-game";
+import { useTeams } from "@/state/teams";
 import { useColors } from "@/theme/theme";
 
 type SnapshotDraft = {
@@ -98,49 +110,127 @@ export default function IvCalcScreen() {
     pokemon?: string;
     level?: string;
     nature?: string;
+    team?: string;
+    slot?: string;
   }>();
   const db = useDb();
   const { game } = useCurrentGame();
+  const { teams, updateTeam } = useTeams();
+  const { addBreeder } = useBreedingGoals();
   const colors = useColors();
 
   const allSpecies = useMemo(() => listSpecies(db), [db]);
   const allNatures = useMemo(() => listNatures(db), [db]);
+  const speciesNames = useMemo(
+    () => new Map(allSpecies.map((s) => [s.id, s.name])),
+    [allSpecies],
+  );
+
+  // If opened from a saved team member (?team=...&slot=...), link it and pre-load its EVs.
+  const initialLinked = useMemo(() => {
+    if (!params.team || params.slot === undefined) return null;
+    const slotNum = Number(params.slot);
+    if (!Number.isInteger(slotNum) || slotNum < 0) return null;
+    const t = teams.find((x) => x.id === params.team);
+    const m = t?.members[slotNum];
+    if (!t || !m) return null;
+    return { teamId: t.id, slot: slotNum, member: m };
+    // Only evaluate initial route link once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const initialPokemonId = useMemo(() => {
     const n = Number(params.pokemon);
-    return n >= 1 && n <= 386 ? n : 381; // Default Latios (iconic Gen 3 Frontier pick)
-  }, [params.pokemon]);
+    return n >= 1 && n <= 386 ? n : (initialLinked?.member.pokemonId ?? 381);
+  }, [params.pokemon, initialLinked]);
 
   const initialNatureId = useMemo(() => {
     const n = Number(params.nature);
     if (allNatures.some((nat) => nat.id === n)) return n;
+    if (initialLinked) return initialLinked.member.natureId;
     return (
       allNatures.find((nat) => nat.name === "Hardy")?.id ?? allNatures[0]!.id
     );
-  }, [params.nature, allNatures]);
+  }, [params.nature, allNatures, initialLinked]);
 
   const initialLevel = useMemo(() => {
     const n = Number(params.level);
-    return Number.isFinite(n) && n >= 1 && n <= 100 ? Math.floor(n) : 50;
-  }, [params.level]);
+    if (Number.isFinite(n) && n >= 1 && n <= 100) return Math.floor(n);
+    return initialLinked?.member.level ?? 50;
+  }, [params.level, initialLinked]);
 
   const [speciesId, setSpeciesId] = useState(initialPokemonId);
   const [natureId, setNatureId] = useState(initialNatureId);
   const [nextId, setNextId] = useState(2);
   const [snapshots, setSnapshots] = useState<SnapshotDraft[]>(() => [
-    makeSnapshot(1, initialLevel),
+    makeSnapshot(1, initialLevel, initialLinked?.member.evs),
   ]);
-  const [showEvs, setShowEvs] = useState(false);
+  const [showEvs, setShowEvs] = useState(() =>
+    Boolean(initialLinked && evTotal(initialLinked.member.evs) > 0),
+  );
   const [showFilters, setShowFilters] = useState(false);
   const [knownHpType, setKnownHpType] = useState<PokemonType | null>(null);
   const [judgeStat, setJudgeStat] = useState<Stat | null>(null);
   const [judgeTier, setJudgeTier] = useState<JudgeTier | null>(null);
-  const [picker, setPicker] = useState<"species" | "nature" | null>(null);
+  const [picker, setPicker] = useState<"species" | "nature" | "member" | null>(
+    null,
+  );
+  const [linkedRef, setLinkedRef] = useState<{
+    teamId: string;
+    slot: number;
+  } | null>(() =>
+    initialLinked
+      ? { teamId: initialLinked.teamId, slot: initialLinked.slot }
+      : null,
+  );
+  const [chosenGender, setChosenGender] = useState<"male" | "female">("male");
+  const [appliedNotice, setAppliedNotice] = useState<string | null>(null);
+  const [savedBreederNotice, setSavedBreederNotice] = useState(false);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    },
+    [],
+  );
 
   const detail = useMemo(
     () => getPokemonDetail(db, speciesId, game),
     [db, speciesId, game],
   );
+
+  const teamChoices: TeamMemberChoice[] = useMemo(() => {
+    const out: TeamMemberChoice[] = [];
+    for (const t of teams) {
+      t.members.forEach((member, slot) => {
+        out.push({
+          teamId: t.id,
+          teamName: t.name,
+          game: t.game,
+          slot,
+          member,
+          pokemonName:
+            speciesNames.get(member.pokemonId) ?? `#${member.pokemonId}`,
+        });
+      });
+    }
+    // Sort matching species first so it's 1 tap away.
+    return out.sort(
+      (a, b) =>
+        Number(b.member.pokemonId === speciesId) -
+        Number(a.member.pokemonId === speciesId),
+    );
+  }, [teams, speciesNames, speciesId]);
+
+  const linkedChoice = useMemo(() => {
+    if (!linkedRef) return null;
+    return (
+      teamChoices.find(
+        (c) => c.teamId === linkedRef.teamId && c.slot === linkedRef.slot,
+      ) ?? null
+    );
+  }, [linkedRef, teamChoices]);
   const nature = useMemo(
     () => allNatures.find((n) => n.id === natureId) ?? allNatures[0]!,
     [allNatures, natureId],
@@ -180,7 +270,10 @@ export default function IvCalcScreen() {
   const updateSnapshot = (
     id: number,
     updater: (s: SnapshotDraft) => SnapshotDraft,
-  ) => setSnapshots((list) => list.map((s) => (s.id === id ? updater(s) : s)));
+  ) => {
+    setSnapshots((list) => list.map((s) => (s.id === id ? updater(s) : s)));
+    setSavedBreederNotice(false);
+  };
 
   const addSnapshot = () => {
     const last = snapshots[snapshots.length - 1]!;
@@ -195,6 +288,8 @@ export default function IvCalcScreen() {
     setKnownHpType(null);
     setJudgeStat(null);
     setJudgeTier(null);
+    setSavedBreederNotice(false);
+    setAppliedNotice(null);
   };
 
   const activeFilterCount =
@@ -493,6 +588,239 @@ export default function IvCalcScreen() {
           </Card>
         </View>
 
+        {/* Save shortcuts: Apply to Team Member & Save to 31-IV Breeder Box */}
+        {(() => {
+          const hasAnyNarrowed = DISPLAY_STATS.some(
+            (s) =>
+              result.byStat[s].entered || result.byStat[s].possible.length < 32,
+          );
+          if (result.hasConflict || !hasAnyNarrowed) return null;
+
+          const resolved = resolveCalculatedIvs(
+            result,
+            linkedChoice?.member.ivs,
+          );
+          const perfect = detectPerfectIvs(result);
+          const breederStats =
+            perfect.confirmed.length > 0 ? perfect.confirmed : perfect.possible;
+          const fixedGender = isFixedGenderRatio(detail.genderRatio);
+          const breederGender: BreederGender = fixedGender
+            ? defaultBreederGender(detail.genderRatio)
+            : chosenGender;
+          const genderLabel =
+            breederGender === "genderless"
+              ? "Genderless"
+              : breederGender === "female"
+                ? "Female"
+                : "Male";
+
+          const applyToChoice = (choice: TeamMemberChoice) => {
+            const next = resolveCalculatedIvs(result, choice.member.ivs);
+            updateTeam(choice.teamId, (t) => ({
+              ...t,
+              members: t.members.map((m, i) =>
+                i === choice.slot ? { ...m, ivs: next.ivs } : m,
+              ),
+            }));
+            setAppliedNotice(`Applied to ${choice.pokemonName}`);
+            if (noticeTimer.current) clearTimeout(noticeTimer.current);
+            noticeTimer.current = setTimeout(
+              () => setAppliedNotice(null),
+              2400,
+            );
+          };
+
+          const handleSaveBreeder = () => {
+            if (breederStats.length === 0) return;
+            addBreeder({
+              pokemonId: detail.id,
+              gender: breederGender,
+              perfectIvs: breederStats,
+              natureId,
+              note: "",
+            });
+            setSavedBreederNotice(true);
+          };
+
+          return (
+            <View className="gap-2">
+              <SectionTitle>Save result</SectionTitle>
+              <Card>
+                {/* Apply IVs to a saved team member */}
+                <View className="gap-2.5 p-4">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Label>Team member</Label>
+                    {linkedChoice && teamChoices.length > 1 && (
+                      <Pressable
+                        onPress={() => setPicker("member")}
+                        hitSlop={6}
+                      >
+                        <Text className="text-caption font-semibold text-accent">
+                          Switch
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+
+                  {linkedChoice ? (
+                    <View className="gap-2">
+                      <View className="flex-row items-center gap-3">
+                        <Sprite id={linkedChoice.member.pokemonId} size={36} />
+                        <View className="flex-1 gap-0.5">
+                          <Text
+                            className="text-body font-semibold text-ink"
+                            numberOfLines={1}
+                          >
+                            {linkedChoice.pokemonName}
+                          </Text>
+                          <Text
+                            className="text-caption text-ink-muted"
+                            numberOfLines={1}
+                          >
+                            {linkedChoice.teamName} ·{" "}
+                            {resolved.approximatedStats.length === 0
+                              ? `${resolved.exactStats.length} exact IV${resolved.exactStats.length === 1 ? "" : "s"}`
+                              : `${resolved.exactStats.length} exact, ${resolved.approximatedStats.length} midpoint`}
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() => applyToChoice(linkedChoice)}
+                          className="h-9 items-center justify-center rounded-full bg-accent px-3.5 active:opacity-70"
+                        >
+                          <Text className="text-caption font-semibold text-on-accent">
+                            {appliedNotice ? "Applied" : "Apply IVs"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      {appliedNotice && (
+                        <Text className="text-caption font-medium text-accent">
+                          {appliedNotice}
+                        </Text>
+                      )}
+                    </View>
+                  ) : teamChoices.length > 0 ? (
+                    <Pressable
+                      onPress={() => setPicker("member")}
+                      className="flex-row items-center justify-between rounded-tile bg-sunken px-3.5 py-2.5 active:opacity-70"
+                    >
+                      <Text className="text-callout font-medium text-ink">
+                        Apply IVs to a saved team Pokémon
+                      </Text>
+                      <Text className="text-callout font-semibold text-accent">
+                        Choose
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Text className="text-caption text-ink-muted">
+                      Create a team in the Teams tab to apply calculated IVs
+                      directly to a member.
+                    </Text>
+                  )}
+                </View>
+
+                <Divider className="ml-4" />
+
+                {/* Save to 31-IV Breeder Box */}
+                <View className="gap-2.5 p-4">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Label>31-IV Breeder Box</Label>
+                    {savedBreederNotice && (
+                      <Link href="/breeding" asChild>
+                        <Pressable hitSlop={6}>
+                          <Text className="text-caption font-semibold text-accent">
+                            Open Breeding
+                          </Text>
+                        </Pressable>
+                      </Link>
+                    )}
+                  </View>
+
+                  {breederStats.length > 0 ? (
+                    <View className="gap-2.5">
+                      <View className="flex-row flex-wrap items-center gap-1.5">
+                        {breederStats.map((s) => (
+                          <Tag key={s}>
+                            {`${STAT_SHORT[s]} 31${
+                              perfect.confirmed.includes(s) ? "" : "?"
+                            }`}
+                          </Tag>
+                        ))}
+                        <Tag>{nature.name}</Tag>
+                      </View>
+
+                      <View className="flex-row items-center justify-between gap-2">
+                        {fixedGender ? (
+                          <Text className="text-caption text-ink-muted">
+                            Gender: {genderLabel}
+                          </Text>
+                        ) : (
+                          <View className="flex-row items-center gap-1.5">
+                            {(["male", "female"] as const).map((g) => {
+                              const on = breederGender === g;
+                              return (
+                                <Pressable
+                                  key={g}
+                                  onPress={() => {
+                                    setChosenGender(g);
+                                    setSavedBreederNotice(false);
+                                  }}
+                                  className={`rounded-full px-3 py-1 active:opacity-60 ${
+                                    on ? "bg-ink" : "bg-sunken"
+                                  }`}
+                                >
+                                  <Text
+                                    className={`text-caption font-semibold ${
+                                      on ? "text-canvas" : "text-ink"
+                                    }`}
+                                  >
+                                    {g === "male" ? "Male ♂" : "Female ♀"}
+                                  </Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        )}
+
+                        <Pressable
+                          onPress={handleSaveBreeder}
+                          disabled={savedBreederNotice}
+                          className={`h-9 items-center justify-center rounded-full px-3.5 active:opacity-70 ${
+                            savedBreederNotice ? "bg-sunken" : "bg-accent"
+                          }`}
+                        >
+                          <Text
+                            className={`text-caption font-semibold ${
+                              savedBreederNotice
+                                ? "text-ink-muted"
+                                : "text-on-accent"
+                            }`}
+                          >
+                            {savedBreederNotice
+                              ? "Saved to Box"
+                              : "Add to 31-IV Box"}
+                          </Text>
+                        </Pressable>
+                      </View>
+
+                      {perfect.confirmed.length === 0 && (
+                        <Text className="text-micro text-ink-subtle">
+                          31 IV is possible (not yet exact) — verify with a Rare
+                          Candy or Emerald Stats Judge if unsure.
+                        </Text>
+                      )}
+                    </View>
+                  ) : (
+                    <Text className="text-caption text-ink-muted">
+                      Narrow any stat to 31 IV to save {detail.name} straight to
+                      your 31-IV Breeder Box.
+                    </Text>
+                  )}
+                </View>
+              </Card>
+            </View>
+          );
+        })()}
+
         {/* Optional narrowing filters: Known HP type + Emerald Stats Judge */}
         <Card>
           <Pressable
@@ -640,6 +968,7 @@ export default function IvCalcScreen() {
         species={allSpecies}
         onSelect={(id) => {
           setSpeciesId(id);
+          setSavedBreederNotice(false);
           setPicker(null);
         }}
         onClose={() => setPicker(null)}
@@ -652,6 +981,22 @@ export default function IvCalcScreen() {
         selectedId={natureId}
         onSelect={(id) => {
           setNatureId(id);
+          setSavedBreederNotice(false);
+          setPicker(null);
+        }}
+        onClose={() => setPicker(null)}
+      />
+
+      {/* Team member picker modal */}
+      <TeamMemberPickerModal
+        visible={picker === "member"}
+        title="Choose team Pokémon"
+        subtitle="Applies the narrowed IVs to this team member (untouched stats are kept)."
+        choices={teamChoices}
+        selectedKey={linkedRef ? `${linkedRef.teamId}:${linkedRef.slot}` : null}
+        onSelect={(choice) => {
+          setLinkedRef({ teamId: choice.teamId, slot: choice.slot });
+          setAppliedNotice(null);
           setPicker(null);
         }}
         onClose={() => setPicker(null)}

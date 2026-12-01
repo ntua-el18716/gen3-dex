@@ -12,6 +12,7 @@ import {
   moveEncounterPlacement,
   parseNuzlockeState,
   partyMembers,
+  routeDupeBreakdown,
   serializeNuzlockeState,
   swapEncounterPlacement,
   upsertEncounter,
@@ -99,6 +100,19 @@ describe("nuzlocke state logic", () => {
     expect(isDupeSpecies(261, caught, familyOf)).toBe(true);
     expect(isDupeSpecies(262, caught, familyOf)).toBe(true);
     expect(isDupeSpecies(263, caught, familyOf)).toBe(false);
+
+    expect(routeDupeBreakdown([261, 262, 263], caught, familyOf)).toEqual({
+      total: 3,
+      freshCount: 1,
+      dupeCount: 2,
+      allDupes: false,
+    });
+    expect(routeDupeBreakdown([261, 262], caught, familyOf)).toEqual({
+      total: 2,
+      freshCount: 0,
+      dupeCount: 2,
+      allDupes: true,
+    });
   });
 
   it("round-trips state cleanly through JSON including Hall of Fame", () => {

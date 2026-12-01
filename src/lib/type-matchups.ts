@@ -80,6 +80,36 @@ export function typeEffectiveness(
   return m1 * m2;
 }
 
+export type OffensiveProfile = {
+  /** Multiplier against each of the 17 defending types (0, 0.5, 1, 2). */
+  multipliers: Record<PokemonType, number>;
+  superEffective: PokemonType[];
+  notVeryEffective: PokemonType[];
+  noEffect: PokemonType[];
+};
+
+/** Computes an attacking type's Gen 3 offensive matchups across all 17 types. */
+export function offensiveProfile(
+  attacking: PokemonType,
+  chart: readonly TypeMatchup[],
+): OffensiveProfile {
+  const lookup = chartLookup(chart);
+  const multipliers = {} as Record<PokemonType, number>;
+  const superEffective: PokemonType[] = [];
+  const notVeryEffective: PokemonType[] = [];
+  const noEffect: PokemonType[] = [];
+
+  for (const def of REAL_TYPES) {
+    const m = lookup(attacking, def);
+    multipliers[def] = m;
+    if (m === 0) noEffect.push(def);
+    else if (m > 1) superEffective.push(def);
+    else if (m < 1) notVeryEffective.push(def);
+  }
+
+  return { multipliers, superEffective, notVeryEffective, noEffect };
+}
+
 /**
  * Computes a Pokémon's defensive type profile from the Gen 3 type chart.
  * If the species has only one ability and it alters type defense (e.g.
@@ -148,12 +178,20 @@ export type TeamTypeRow = {
   type: PokemonType;
   /** Team members weak (2× or 4×) to this type. */
   weak: number;
+  /** Team members doubly weak (4×) to this type. */
+  quadWeak: number;
   /** Team members resistant (0.5×, 0.25×) or immune (0×) to this type. */
   resist: number;
   /** Team members immune (0×) to this type. */
   immune: number;
   /** Damaging moves on the team that hit this type super-effectively. */
   superEffectiveMoves: number;
+  /** Distinct team members with at least one move super-effective against this type. */
+  superEffectiveMembers: number;
+  /** Exact defensive multiplier (0, 0.25, 0.5, 1, 2, 4) per member in order. */
+  perMemberDefense: number[];
+  /** Whether each member has at least one damaging move super-effective against this type. */
+  perMemberOffense: boolean[];
 };
 
 export type TeamCoverageSummary = {
@@ -164,6 +202,16 @@ export type TeamCoverageSummary = {
   uncoveredDefenseTypes: PokemonType[];
   hasDamagingMoves: boolean;
 };
+
+/** Compact label for a Gen 3 defensive multiplier. */
+export function formatDefenseMultiplier(m: number): string {
+  if (m === 0) return "0×";
+  if (m <= 0.25) return "¼×";
+  if (m < 1) return "½×";
+  if (m >= 4) return "4×";
+  if (m > 1) return "2×";
+  return "1×";
+}
 
 /** Computes defensive weaknesses/resistances and offensive move coverage for a team. */
 export function analyzeTeamCoverage(
@@ -184,23 +232,54 @@ export function analyzeTeamCoverage(
 
   const rows: TeamTypeRow[] = REAL_TYPES.map((type) => {
     let weak = 0;
+    let quadWeak = 0;
     let resist = 0;
     let immune = 0;
+    const perMemberDefense: number[] = [];
+
     for (const p of profiles) {
       const m = p.multipliers[type];
-      if (m > 1) weak += 1;
-      else if (m === 0) {
+      perMemberDefense.push(m);
+      if (m >= 4) {
+        weak += 1;
+        quadWeak += 1;
+      } else if (m > 1) {
+        weak += 1;
+      } else if (m === 0) {
         resist += 1;
         immune += 1;
       } else if (m < 1) {
         resist += 1;
       }
     }
+
     let superEffectiveMoves = 0;
-    for (const moveType of allMoves) {
-      if (lookup(moveType, type) > 1) superEffectiveMoves += 1;
+    let superEffectiveMembers = 0;
+    const perMemberOffense: boolean[] = [];
+
+    for (const member of members) {
+      let memberHits = false;
+      for (const moveType of member.attackingMoveTypes) {
+        if (lookup(moveType, type) > 1) {
+          superEffectiveMoves += 1;
+          memberHits = true;
+        }
+      }
+      if (memberHits) superEffectiveMembers += 1;
+      perMemberOffense.push(memberHits);
     }
-    return { type, weak, resist, immune, superEffectiveMoves };
+
+    return {
+      type,
+      weak,
+      quadWeak,
+      resist,
+      immune,
+      superEffectiveMoves,
+      superEffectiveMembers,
+      perMemberDefense,
+      perMemberOffense,
+    };
   });
 
   const unresistedWeaknesses = rows

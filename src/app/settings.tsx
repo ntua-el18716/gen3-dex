@@ -5,7 +5,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Share,
   Switch,
   Text,
   TextInput,
@@ -24,6 +23,11 @@ import {
   serializeAppBackup,
   type AppBackupData,
 } from "@/lib/app-backup";
+import {
+  copyBackupText,
+  exportBackupFile,
+  pickBackupFile,
+} from "@/lib/backup-io";
 import { livingDexSets } from "@/lib/dex-tracker";
 import { frontierSymbolSummary } from "@/lib/frontier-symbols";
 import { useAppSettings } from "@/state/app-settings";
@@ -84,6 +88,8 @@ export default function SettingsScreen() {
   const [exportOpen, setExportOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [restoreKey, setRestoreKey] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const symbolSummary = useMemo(
@@ -111,14 +117,22 @@ export default function SettingsScreen() {
     savedBreeders,
   ]);
 
-  const handleShareBackup = async () => {
-    try {
-      await Share.share({
-        title: "Gen 3 Companion Backup",
-        message: backupJson,
-      });
-    } catch {
-      // User cancelled share sheet
+  const handleCopyBackup = async () => {
+    const ok = await copyBackupText(backupJson);
+    if (ok) {
+      setCopied(true);
+      setExportNote("Copied backup JSON to clipboard.");
+    } else {
+      setExportNote("Could not copy automatically — select the text above.");
+    }
+  };
+
+  const handleSaveJsonFile = async () => {
+    const outcome = await exportBackupFile(backupJson);
+    if (outcome === "downloaded") {
+      setExportNote("Downloaded .json backup file.");
+    } else if (outcome === "shared") {
+      setExportNote("Backup .json file ready to save or share.");
     }
   };
 
@@ -253,7 +267,10 @@ export default function SettingsScreen() {
               {teams.length} {teams.length === 1 ? "team" : "teams"} ·{" "}
               {livingCaught.size} caught · {runs.length}{" "}
               {runs.length === 1 ? "run" : "runs"} · {symbolSummary.earned}/
-              {symbolSummary.total} symbols
+              {symbolSummary.total} symbols · {breedingGoals.length}{" "}
+              {breedingGoals.length === 1 ? "goal" : "goals"} ·{" "}
+              {savedBreeders.length}{" "}
+              {savedBreeders.length === 1 ? "breeder" : "breeders"}
             </Text>
           </View>
 
@@ -278,6 +295,8 @@ export default function SettingsScreen() {
             <Pressable
               onPress={() => {
                 setStatusMessage(null);
+                setCopied(false);
+                setExportNote(null);
                 setExportOpen(true);
               }}
               className="flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-accent py-2.5 active:opacity-80"
@@ -319,8 +338,9 @@ export default function SettingsScreen() {
           </View>
 
           <Text className="text-caption text-ink-subtle">
-            Saves all teams, caught/shiny Pokédex progress, Nuzlocke runs, and
-            Battle Frontier symbols into one portable JSON backup.
+            Saves all teams, caught/shiny Pokédex progress, Nuzlocke runs,
+            Battle Frontier symbols, and Breeding goals &amp; 31-IV Box into one
+            portable JSON backup.
           </Text>
         </Card>
       </View>
@@ -357,7 +377,7 @@ export default function SettingsScreen() {
               </Pressable>
             </View>
             <Text className="text-caption text-ink-subtle">
-              Share to Notes, Files, or copy the JSON below to back up your
+              Copy to clipboard or save as a portable .json file to back up your
               data.
             </Text>
             <TextInput
@@ -368,30 +388,48 @@ export default function SettingsScreen() {
               className="h-44 rounded-tile bg-sunken p-3 font-mono text-[11px] text-ink"
               style={{ textAlignVertical: "top" }}
             />
-            <View className="flex-row gap-2.5">
+            {exportNote && (
+              <Text className="text-caption font-semibold text-accent">
+                {exportNote}
+              </Text>
+            )}
+            <View className="flex-row gap-2">
               <Pressable
-                onPress={handleShareBackup}
-                className="flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-accent py-2.5 active:opacity-80"
+                onPress={handleCopyBackup}
+                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile bg-sunken py-2.5 active:opacity-75"
+              >
+                <SymbolView
+                  name={{
+                    ios: copied ? "checkmark" : "doc.on.doc",
+                    android: copied ? "check" : "content_copy",
+                    web: copied ? "check" : "content_copy",
+                  }}
+                  tintColor={copied ? colors.accent : colors.ink}
+                  size={15}
+                />
+                <Text
+                  className={`text-callout font-semibold ${
+                    copied ? "text-accent" : "text-ink"
+                  }`}
+                >
+                  {copied ? "Copied" : "Copy JSON"}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleSaveJsonFile}
+                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile bg-accent py-2.5 active:opacity-80"
               >
                 <SymbolView
                   name={{
                     ios: "square.and.arrow.up",
-                    android: "share",
-                    web: "share",
+                    android: "ios_share",
+                    web: "download",
                   }}
                   tintColor={colors["on-accent"]}
-                  size={16}
+                  size={15}
                 />
                 <Text className="text-callout font-bold text-on-accent">
-                  Share / Save
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setExportOpen(false)}
-                className="rounded-tile bg-sunken px-4 py-2.5 active:opacity-70"
-              >
-                <Text className="text-callout font-semibold text-ink">
-                  Done
+                  Save .json
                 </Text>
               </Pressable>
             </View>
@@ -432,6 +470,8 @@ function RestoreBackupSheet({
 }) {
   const colors = useColors();
   const [raw, setRaw] = useState("");
+  const [pickedFile, setPickedFile] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const trimmed = raw.trim();
   const parsed = useMemo(
     () => (trimmed ? parseAppBackup(trimmed) : null),
@@ -447,8 +487,22 @@ function RestoreBackupSheet({
       runs: parsed.nuzlocke.runs.length,
       symbols: sym.earned,
       totalSymbols: sym.total,
+      goals: parsed.breedingGoals?.length ?? 0,
+      breeders: parsed.savedBreeders?.length ?? 0,
     };
   }, [parsed]);
+
+  const handlePickFile = async () => {
+    setFileError(null);
+    try {
+      const picked = await pickBackupFile();
+      if (!picked) return;
+      setPickedFile(picked.name);
+      setRaw(picked.text);
+    } catch {
+      setFileError("Could not read the selected file.");
+    }
+  };
 
   return (
     <Pressable
@@ -470,19 +524,45 @@ function RestoreBackupSheet({
         </Pressable>
       </View>
       <Text className="text-caption text-ink-subtle">
-        Paste a previously exported Gen 3 Companion JSON backup. Restoring
-        replaces current teams, Pokédex tracker, Nuzlocke runs, and Frontier
-        symbols.
+        Import a .json backup file or paste backup JSON below. Restoring
+        replaces current teams, Pokédex tracker, Nuzlocke runs, Frontier
+        symbols, and Breeding goals &amp; 31-IV Box.
       </Text>
+      <Pressable
+        onPress={handlePickFile}
+        className="flex-row items-center justify-center gap-2 rounded-tile bg-sunken py-2.5 active:opacity-75"
+      >
+        <SymbolView
+          name={{
+            ios: "folder",
+            android: "folder_open",
+            web: "folder_open",
+          }}
+          tintColor={colors.ink}
+          size={16}
+        />
+        <Text className="text-callout font-semibold text-ink">
+          {pickedFile ? `Loaded: ${pickedFile}` : "Choose .json file"}
+        </Text>
+      </Pressable>
+      {fileError && (
+        <Text className="text-caption font-semibold text-red-500">
+          {fileError}
+        </Text>
+      )}
       <TextInput
         value={raw}
-        onChangeText={setRaw}
-        placeholder='Paste backup JSON starting with { "app": "gen3-companion" ... }'
+        onChangeText={(text) => {
+          setPickedFile(null);
+          setFileError(null);
+          setRaw(text);
+        }}
+        placeholder='Or paste backup JSON starting with { "app": "gen3-companion" ... }'
         placeholderTextColor={colors["ink-subtle"]}
         multiline
         autoCapitalize="none"
         autoCorrect={false}
-        className="h-40 rounded-tile bg-sunken p-3 font-mono text-[11px] text-ink"
+        className="h-36 rounded-tile bg-sunken p-3 font-mono text-[11px] text-ink"
         style={{ textAlignVertical: "top" }}
       />
 
@@ -501,7 +581,9 @@ function RestoreBackupSheet({
             Ready to restore: {preview.teams}{" "}
             {preview.teams === 1 ? "team" : "teams"} · {preview.caught} caught ·{" "}
             {preview.runs} {preview.runs === 1 ? "run" : "runs"} ·{" "}
-            {preview.symbols}/{preview.totalSymbols} symbols
+            {preview.symbols}/{preview.totalSymbols} symbols · {preview.goals}{" "}
+            {preview.goals === 1 ? "goal" : "goals"} · {preview.breeders}{" "}
+            {preview.breeders === 1 ? "breeder" : "breeders"}
           </Text>
         </View>
       )}

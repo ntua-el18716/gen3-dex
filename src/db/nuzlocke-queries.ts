@@ -168,6 +168,60 @@ export function getLevelCaps(db: Db, game: Game): LevelCapMilestone[] {
   return caps;
 }
 
+export type BossLevelCap = {
+  kind: "rival" | "boss";
+  name: string;
+  place: string;
+  levelCap: number;
+  bossKey: string;
+};
+
+/**
+ * Ace levels for major non-Gym Rival and Evil Team Boss/Admin battles in `game`,
+ * derived from `leagueFor(game)` and `gen3.db`, so Hardcore Nuzlockers can plan
+ * for mid-game difficulty spikes (e.g. Route 110 Rival, Maxie/Archie, Giovanni).
+ */
+export function getBossLevelCaps(db: Db, game: Game): BossLevelCap[] {
+  const sections = leagueFor(game).filter(
+    (s) => s.kind === "rival" || s.kind === "boss",
+  );
+  const allKeys = sections.flatMap((s) =>
+    s.trainers.flatMap((t) => t.variants.flatMap((v) => v.keys)),
+  );
+  const teams = getTrainerTeams(db, game, allKeys);
+  const out: BossLevelCap[] = [];
+
+  for (const section of sections) {
+    const kind = section.kind as "rival" | "boss";
+    for (const trainer of section.trainers) {
+      const firstKeys = trainer.variants[0]?.keys ?? [];
+      let highest = 0;
+      let name = "";
+      for (const variant of trainer.variants) {
+        for (const k of variant.keys) {
+          const team = teams.get(k);
+          if (!team) continue;
+          if (!name) name = team.name;
+          for (const mon of team.team) {
+            if (mon.level > highest) highest = mon.level;
+          }
+        }
+      }
+      if (highest > 0 && firstKeys[0]) {
+        out.push({
+          kind,
+          name: name || trainer.place,
+          place: trainer.place,
+          levelCap: highest,
+          bossKey: firstKeys[0],
+        });
+      }
+    }
+  }
+
+  return out.sort((a, b) => a.levelCap - b.levelCap);
+}
+
 export type NuzlockeLocation = {
   /** 0 for the Starter pick, otherwise `location.id` from gen3.db. */
   id: number;

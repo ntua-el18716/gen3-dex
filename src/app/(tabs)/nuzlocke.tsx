@@ -23,7 +23,9 @@ import {
   Tag,
 } from "@/components/ui";
 import { useDb } from "@/db";
+import { getTypeChart } from "@/db/damage-queries";
 import {
+  getBossLevelCaps,
   getEvolutionGraph,
   getLevelCaps,
   getNuzlockeLocations,
@@ -38,10 +40,13 @@ import {
   deadMembers,
   MAX_PARTY_SIZE,
   partyMembers,
+  routeDupeBreakdown,
   type EncounterPlacement,
   type NuzlockeEncounter,
 } from "@/lib/nuzlocke";
+import { titleCase } from "@/lib/pokemon-format";
 import { newMember } from "@/lib/teams";
+import { typeEffectiveness } from "@/lib/type-matchups";
 import { useCurrentGame } from "@/state/current-game";
 import { useNuzlocke } from "@/state/nuzlocke";
 import { useTeams } from "@/state/teams";
@@ -49,8 +54,9 @@ import { hexToRgb, mix, typeColor } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
 type NuzlockeTab = "squad" | "routes" | "graveyard";
-type RouteFilter = "all" | "open" | "logged";
+type RouteFilter = "all" | "open" | "fresh" | "logged";
 type RouteView = "list" | "map";
+type CapsView = "gyms" | "bosses";
 type UndoToast = {
   runId: string;
   locationId: number;
@@ -86,6 +92,7 @@ export default function NuzlockeScreen() {
   const [routeQuery, setRouteQuery] = useState("");
   const deferredRouteQuery = useDeferredValue(routeQuery);
   const [showAllCaps, setShowAllCaps] = useState(false);
+  const [capsView, setCapsView] = useState<CapsView>("gyms");
   /** Location ID of a boxed mon currently choosing a party slot to swap with. */
   const [swappingBoxLocId, setSwappingBoxLocId] = useState<number | null>(null);
   const [undoToast, setUndoToast] = useState<UndoToast | null>(null);
@@ -107,11 +114,13 @@ export default function NuzlockeScreen() {
   const { familyOf, evolutionsOf } = useMemo(() => getEvolutionGraph(db), [db]);
 
   const runGame = activeRun?.game ?? currentGame;
+  const chart = useMemo(() => getTypeChart(db), [db]);
   const locations = useMemo(
     () => getNuzlockeLocations(db, runGame),
     [db, runGame],
   );
   const levelCaps = useMemo(() => getLevelCaps(db, runGame), [db, runGame]);
+  const bossCaps = useMemo(() => getBossLevelCaps(db, runGame), [db, runGame]);
 
   const encounterByLoc = useMemo(
     () => new Map((activeRun?.encounters ?? []).map((e) => [e.locationId, e])),
@@ -131,6 +140,12 @@ export default function NuzlockeScreen() {
     [activeRun],
   );
 
+  const runCaughtFamilies = useMemo(
+    () =>
+      activeRun ? caughtFamilyIds(activeRun, familyOf) : new Set<number>(),
+    [activeRun, familyOf],
+  );
+
   const caughtFamilies = useMemo(
     () =>
       activeRun
@@ -139,16 +154,51 @@ export default function NuzlockeScreen() {
     [activeRun, familyOf, editingLocation?.id],
   );
 
+  const freshRouteCount = useMemo(
+    () =>
+      locations.filter((loc) => {
+        if (encounterByLoc.has(loc.id)) return false;
+        if (!activeRun?.rules.dupesClause) return true;
+        return !routeDupeBreakdown(loc.pokemonIds, runCaughtFamilies, familyOf)
+          .allDupes;
+      }).length,
+    [
+      locations,
+      encounterByLoc,
+      activeRun?.rules.dupesClause,
+      runCaughtFamilies,
+      familyOf,
+    ],
+  );
+
   const filteredLocations = useMemo(() => {
     const q = deferredRouteQuery.trim().toLowerCase();
     return locations.filter((loc) => {
       const hasEnc = encounterByLoc.has(loc.id);
       if (routeFilter === "open" && hasEnc) return false;
       if (routeFilter === "logged" && !hasEnc) return false;
+      if (routeFilter === "fresh") {
+        if (hasEnc) return false;
+        if (
+          activeRun?.rules.dupesClause &&
+          routeDupeBreakdown(loc.pokemonIds, runCaughtFamilies, familyOf)
+            .allDupes
+        ) {
+          return false;
+        }
+      }
       if (!q) return true;
       return loc.name.toLowerCase().includes(q);
     });
-  }, [locations, encounterByLoc, routeFilter, deferredRouteQuery]);
+  }, [
+    locations,
+    encounterByLoc,
+    routeFilter,
+    deferredRouteQuery,
+    activeRun?.rules.dupesClause,
+    runCaughtFamilies,
+    familyOf,
+  ]);
 
   const openRouteCount = locations.length - encounterByLoc.size;
 
@@ -472,6 +522,85 @@ export default function NuzlockeScreen() {
                   })}
                 </View>
 
+                {/* Next boss type readiness summary against active party */}
+                {nextCap?.type &&
+                  party.length > 0 &&
+                  (() => {
+                    const bossType = nextCap.type;
+                    const weakNames: string[] = [];
+                    let resistCount = 0;
+                    for (const enc of party) {
+                      const sp = enc.pokemonId
+                        ? pokemonById.get(enc.pokemonId)
+                        : undefined;
+                      if (!sp) continue;
+                      const m = typeEffectiveness(
+                        bossType,
+                        sp.type1,
+                        sp.type2,
+                        chart,
+                      );
+                      if (m > 1) weakNames.push(enc.nickname || sp.name);
+                      else if (m < 1) resistCount += 1;
+                    }
+                    const boxResists =
+                      resistCount === 0
+                        ? box
+                            .map((enc) => {
+                              const sp = enc.pokemonId
+                                ? pokemonById.get(enc.pokemonId)
+                                : undefined;
+                              if (!sp) return null;
+                              const m = typeEffectiveness(
+                                bossType,
+                                sp.type1,
+                                sp.type2,
+                                chart,
+                              );
+                              return m < 1 ? enc.nickname || sp.name : null;
+                            })
+                            .filter((n): n is string => n !== null)
+                            .slice(0, 3)
+                        : [];
+                    return (
+                      <View className="gap-0.5 rounded-tile bg-sunken/70 px-3 py-2">
+                        <Text className="text-caption text-ink-muted">
+                          <Text className="font-semibold text-ink">
+                            vs {titleCase(bossType)}:
+                          </Text>{" "}
+                          <Text
+                            className={
+                              resistCount > 0
+                                ? "font-semibold text-emerald-600"
+                                : "font-semibold text-amber-600"
+                            }
+                          >
+                            {resistCount} resist
+                          </Text>
+                          {" · "}
+                          <Text
+                            className={
+                              weakNames.length > 0
+                                ? "font-semibold text-red-500"
+                                : "text-ink-muted"
+                            }
+                          >
+                            {weakNames.length} weak
+                          </Text>
+                          {weakNames.length > 0
+                            ? ` (${weakNames.slice(0, 3).join(", ")})`
+                            : ""}
+                        </Text>
+                        {boxResists.length > 0 && (
+                          <Text className="text-micro text-ink-subtle">
+                            In PC Box that resist {titleCase(bossType)}:{" "}
+                            {boxResists.join(", ")}
+                          </Text>
+                        )}
+                      </View>
+                    );
+                  })()}
+
                 <Pressable
                   onPress={() => setShowAllCaps((v) => !v)}
                   className="flex-row items-center justify-between rounded-tile bg-sunken/70 px-3 py-2 active:opacity-70"
@@ -479,7 +608,7 @@ export default function NuzlockeScreen() {
                   <Text className="text-caption font-semibold text-ink-muted">
                     {showAllCaps
                       ? "Hide all level caps"
-                      : `View all ${levelCaps.length} ${GAME_INFO[activeRun.game].name} level caps`}
+                      : `View all ${GAME_INFO[activeRun.game].name} level caps (${levelCaps.length} Gyms/E4 · ${bossCaps.length} Bosses)`}
                   </Text>
                   <SymbolView
                     name={{
@@ -493,63 +622,135 @@ export default function NuzlockeScreen() {
                 </Pressable>
 
                 {showAllCaps && (
-                  <View className="gap-1.5 pt-0.5">
-                    {levelCaps.map((cap, idx) => {
-                      const cleared = idx < activeRun.badges;
-                      const current = idx === activeRun.badges;
-                      return (
-                        <Pressable
-                          key={cap.label}
-                          onPress={() => setBadges(activeRun.id, idx)}
-                          className={`flex-row items-center justify-between rounded-tile px-3 py-2 ${
-                            current ? "bg-accent/15" : "bg-sunken/50"
-                          }`}
-                          style={{ opacity: cleared ? 0.5 : 1 }}
-                        >
-                          <View className="flex-1 flex-row items-center gap-2">
-                            {cap.type && <TypeDot type={cap.type} size={18} />}
-                            <Text
-                              className="shrink text-caption font-semibold text-ink"
-                              numberOfLines={1}
-                            >
-                              {cap.label} · {cap.leaderName}
-                            </Text>
-                          </View>
-                          <View className="flex-row items-center gap-2">
-                            <Text
-                              className={`text-caption font-bold ${
-                                current ? "text-accent" : "text-ink-muted"
-                              }`}
-                              style={TABULAR}
-                            >
-                              Lv. {cap.levelCap}
-                            </Text>
+                  <View className="gap-2 pt-0.5">
+                    {bossCaps.length > 0 && (
+                      <Segmented
+                        options={[
+                          {
+                            value: "gyms" as CapsView,
+                            label: `Gyms & League (${levelCaps.length})`,
+                          },
+                          {
+                            value: "bosses" as CapsView,
+                            label: `Rivals & Bosses (${bossCaps.length})`,
+                          },
+                        ]}
+                        value={capsView}
+                        onChange={setCapsView}
+                        fill
+                        small
+                      />
+                    )}
+                    {capsView === "gyms" ? (
+                      <View className="gap-1.5">
+                        {levelCaps.map((cap, idx) => {
+                          const cleared = idx < activeRun.badges;
+                          const current = idx === activeRun.badges;
+                          return (
                             <Pressable
-                              onPress={(e) => {
-                                e.stopPropagation();
-                                openInLeague(cap.bossKey);
-                              }}
-                              hitSlop={6}
-                              aria-label={`View ${cap.leaderName} in League`}
-                              className="flex-row items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 active:opacity-70"
+                              key={cap.label}
+                              onPress={() => setBadges(activeRun.id, idx)}
+                              className={`flex-row items-center justify-between rounded-tile px-3 py-2 ${
+                                current ? "bg-accent/15" : "bg-sunken/50"
+                              }`}
+                              style={{ opacity: cleared ? 0.5 : 1 }}
                             >
-                              <Text className="text-[11px] font-semibold text-accent">
-                                League
-                              </Text>
-                              <SymbolView
-                                name={{
-                                  ios: "chevron.right",
-                                  android: "chevron_right",
-                                  web: "chevron_right",
-                                }}
-                                tintColor={colors.accent}
-                                size={10}
-                              />
+                              <View className="flex-1 flex-row items-center gap-2">
+                                {cap.type && (
+                                  <TypeDot type={cap.type} size={18} />
+                                )}
+                                <Text
+                                  className="shrink text-caption font-semibold text-ink"
+                                  numberOfLines={1}
+                                >
+                                  {cap.label} · {cap.leaderName}
+                                </Text>
+                              </View>
+                              <View className="flex-row items-center gap-2">
+                                <Text
+                                  className={`text-caption font-bold ${
+                                    current ? "text-accent" : "text-ink-muted"
+                                  }`}
+                                  style={TABULAR}
+                                >
+                                  Lv. {cap.levelCap}
+                                </Text>
+                                <Pressable
+                                  onPress={(e) => {
+                                    e.stopPropagation();
+                                    openInLeague(cap.bossKey);
+                                  }}
+                                  hitSlop={6}
+                                  aria-label={`View ${cap.leaderName} in League`}
+                                  className="flex-row items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 active:opacity-70"
+                                >
+                                  <Text className="text-[11px] font-semibold text-accent">
+                                    League
+                                  </Text>
+                                  <SymbolView
+                                    name={{
+                                      ios: "chevron.right",
+                                      android: "chevron_right",
+                                      web: "chevron_right",
+                                    }}
+                                    tintColor={colors.accent}
+                                    size={10}
+                                  />
+                                </Pressable>
+                              </View>
                             </Pressable>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
+                          );
+                        })}
+                      </View>
+                    ) : (
+                      <View className="gap-1.5">
+                        {bossCaps.map((boss) => (
+                          <Pressable
+                            key={`${boss.bossKey}-${boss.place}`}
+                            onPress={() => openInLeague(boss.bossKey)}
+                            className="flex-row items-center justify-between rounded-tile bg-sunken/50 px-3 py-2 active:opacity-70"
+                          >
+                            <View className="flex-1 gap-0.5 pr-2">
+                              <Text
+                                className="text-caption font-semibold text-ink"
+                                numberOfLines={1}
+                              >
+                                {boss.name}
+                              </Text>
+                              <Text
+                                className="text-micro text-ink-subtle"
+                                numberOfLines={1}
+                              >
+                                {boss.kind === "rival" ? "Rival" : "Boss"} ·{" "}
+                                {boss.place}
+                              </Text>
+                            </View>
+                            <View className="flex-row items-center gap-2">
+                              <Text
+                                className="text-caption font-bold text-ink-muted"
+                                style={TABULAR}
+                              >
+                                Lv. {boss.levelCap}
+                              </Text>
+                              <View className="flex-row items-center gap-0.5 rounded-full bg-surface px-2 py-0.5">
+                                <Text className="text-[11px] font-semibold text-accent">
+                                  League
+                                </Text>
+                                <SymbolView
+                                  name={{
+                                    ios: "chevron.right",
+                                    android: "chevron_right",
+                                    web: "chevron_right",
+                                  }}
+                                  tintColor={colors.accent}
+                                  size={10}
+                                />
+                              </View>
+                            </View>
+                          </Pressable>
+                        ))}
+                      </View>
+                    )}
                   </View>
                 )}
 
@@ -1059,6 +1260,15 @@ export default function NuzlockeScreen() {
                         value: "open" as RouteFilter,
                         label: `Open (${openRouteCount})`,
                       },
+                      ...(activeRun.rules.dupesClause &&
+                      runCaughtFamilies.size > 0
+                        ? [
+                            {
+                              value: "fresh" as RouteFilter,
+                              label: `New (${freshRouteCount})`,
+                            },
+                          ]
+                        : []),
                       {
                         value: "logged" as RouteFilter,
                         label: `Logged (${encounterByLoc.size})`,
@@ -1078,6 +1288,17 @@ export default function NuzlockeScreen() {
                           ? pokemonById.get(enc.pokemonId)
                           : undefined;
                       const isUnpickedStarter = loc.kind === "starter" && !enc;
+                      const dupes =
+                        !enc &&
+                        loc.kind !== "starter" &&
+                        activeRun.rules.dupesClause &&
+                        runCaughtFamilies.size > 0
+                          ? routeDupeBreakdown(
+                              loc.pokemonIds,
+                              runCaughtFamilies,
+                              familyOf,
+                            )
+                          : null;
                       return (
                         <View key={loc.id}>
                           {i > 0 && <Divider className="ml-4" />}
@@ -1152,6 +1373,18 @@ export default function NuzlockeScreen() {
                                       ? `${enc.nickname} (${sp?.name ?? ""})`
                                       : (sp?.name ?? "Logged")}
                                 </Text>
+                              ) : dupes ? (
+                                <Text
+                                  className={`text-caption ${
+                                    dupes.allDupes
+                                      ? "font-medium text-amber-600"
+                                      : "text-ink-subtle"
+                                  }`}
+                                >
+                                  {dupes.allDupes
+                                    ? `All ${dupes.total} species already caught`
+                                    : `${dupes.freshCount} of ${dupes.total} new species`}
+                                </Text>
                               ) : (
                                 <Text className="text-caption text-ink-subtle">
                                   {loc.kind === "starter"
@@ -1165,17 +1398,27 @@ export default function NuzlockeScreen() {
                             ) : (
                               <View
                                 className={`rounded-full px-3 py-1 ${
-                                  isUnpickedStarter ? "bg-accent" : "bg-sunken"
+                                  isUnpickedStarter
+                                    ? "bg-accent"
+                                    : dupes?.allDupes
+                                      ? "bg-amber-500/15"
+                                      : "bg-sunken"
                                 }`}
                               >
                                 <Text
                                   className={`text-caption font-semibold ${
                                     isUnpickedStarter
                                       ? "text-on-accent"
-                                      : "text-ink-muted"
+                                      : dupes?.allDupes
+                                        ? "text-amber-600"
+                                        : "text-ink-muted"
                                   }`}
                                 >
-                                  {isUnpickedStarter ? "Pick" : "Log"}
+                                  {isUnpickedStarter
+                                    ? "Pick"
+                                    : dupes?.allDupes
+                                      ? "Dupes"
+                                      : "Log"}
                                 </Text>
                               </View>
                             )}
