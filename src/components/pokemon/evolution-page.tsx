@@ -1,13 +1,16 @@
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
+import { ItemIcon } from "@/components/item-icon";
 import { PokeballMark } from "@/components/pokeball-mark";
 import { dexNumber, useTypeGradient } from "@/components/pokemon-row";
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
 import type { EvolutionNode } from "@/db/queries";
 import { evolutionLabel } from "@/lib/evolution";
+import { useColors } from "@/theme/theme";
 
 /** The Pokémon's whole evolution family, with how each step happens. */
 export function EvolutionPage({
@@ -37,6 +40,7 @@ function Stage({
   node: EvolutionNode;
   currentId: number;
 }) {
+  const colors = useColors();
   const branches = node.evolutions.length > 1;
   return (
     <View>
@@ -49,11 +53,57 @@ function Stage({
           {/* The connector: how this step happens. */}
           <View className="flex-row items-center gap-2.5 py-2 pl-10">
             <View className="h-6 w-0.5 rounded-full bg-line" />
-            <View className="rounded-lg bg-accent/15 px-2.5 py-1">
-              <Text className="text-caption font-semibold text-accent">
-                {evolutionLabel(evo.method, evo.level, evo.item)}
-              </Text>
-            </View>
+            {evo.itemId !== null && evo.item ? (
+              <Link
+                href={{ pathname: "/item/[id]", params: { id: evo.itemId } }}
+                asChild
+              >
+                <Pressable
+                  className="flex-row items-center gap-1.5 rounded-lg bg-accent/15 py-1 pl-2 pr-2 active:opacity-70"
+                  aria-label={`View ${evo.item} item locations`}
+                >
+                  <ItemIcon id={evo.itemId} size={18} />
+                  <Text className="text-caption font-semibold text-accent">
+                    {evolutionLabel(evo.method, evo.level, evo.item)}
+                  </Text>
+                  <SymbolView
+                    name={{
+                      ios: "chevron.right",
+                      android: "chevron_right",
+                      web: "chevron_right",
+                    }}
+                    tintColor={colors.accent}
+                    size={12}
+                  />
+                </Pressable>
+              </Link>
+            ) : evo.method === "beauty" ? (
+              <Link href="/milotic" asChild>
+                <Pressable
+                  className="flex-row items-center gap-1.5 rounded-lg bg-accent/15 py-1 pl-2.5 pr-2 active:opacity-70"
+                  aria-label="Open Feebas to Milotic Beauty guide"
+                >
+                  <Text className="text-caption font-semibold text-accent">
+                    {evolutionLabel(evo.method, evo.level, evo.item)} · Guide
+                  </Text>
+                  <SymbolView
+                    name={{
+                      ios: "chevron.right",
+                      android: "chevron_right",
+                      web: "chevron_right",
+                    }}
+                    tintColor={colors.accent}
+                    size={12}
+                  />
+                </Pressable>
+              </Link>
+            ) : (
+              <View className="rounded-lg bg-accent/15 px-2.5 py-1">
+                <Text className="text-caption font-semibold text-accent">
+                  {evolutionLabel(evo.method, evo.level, evo.item)}
+                </Text>
+              </View>
+            )}
           </View>
           <Stage node={evo.into} currentId={currentId} />
         </View>

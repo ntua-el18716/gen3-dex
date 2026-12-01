@@ -5,9 +5,11 @@ import {
   applyStage,
   battleSpeed,
   calculateDamage,
+  endOfTurnRecovery,
   FRESH_SIDE,
   hiddenPower,
   summarize,
+  weatherSuppressed,
   withConditions,
   type BattleMove,
   type Battler,
@@ -678,5 +680,187 @@ describe("withConditions", () => {
       withConditions(mon(), { ...FRESH_SIDE, hpPercent: 0 }).currentHp,
     ).toBe(1);
     expect(withConditions(mon(), FRESH_SIDE).currentHp).toBe(150);
+  });
+});
+
+describe("Gen 3 Sandstorm, Hail, Doubles, Helping Hand, and EOT KO counts", () => {
+  it("halves SolarBeam in Sandstorm and Hail and turns Weather Ball into Rock/Ice", () => {
+    const caster = mon({
+      stats: { ...uniformSpread(100), attack: 150, spAttack: 150 },
+    });
+    const solar = move({
+      key: "MOVE_SOLAR_BEAM",
+      type: "grass",
+      power: 120,
+      effect: "EFFECT_SOLAR_BEAM",
+    });
+    const clearSolar = max(calculateDamage(caster, mon(), solar, CHART));
+    const sandSolar = max(
+      calculateDamage(caster, mon(), solar, CHART, { weather: "sand" }),
+    );
+    const hailSolar = max(
+      calculateDamage(caster, mon(), solar, CHART, { weather: "hail" }),
+    );
+    expect(sandSolar).toBeLessThan(clearSolar);
+    expect(hailSolar).toBe(sandSolar);
+
+    // Weather Ball becomes 100-BP Rock (Physical!) in Sandstorm and 100-BP Ice (Special) in Hail.
+    const wb = move({
+      key: "MOVE_WEATHER_BALL",
+      type: "normal",
+      power: 50,
+      effect: "EFFECT_WEATHER_BALL",
+    });
+    const rockTarget = mon({ type1: "rock" });
+    // Normal is 0.5x on Rock, but Rock Weather Ball hits neutral (1x) in Sandstorm.
+    expect(
+      calculateDamage(caster, rockTarget, wb, CHART, { weather: "sand" }),
+    ).toMatchObject({ kind: "damage", effectiveness: 1 });
+    // Ice Weather Ball hits Grass for 2x in Hail (add ice->grass row).
+    const iceChart: TypeMatchup[] = [
+      ...CHART,
+      { attackingType: "ice", defendingType: "grass", multiplier: 2 },
+    ];
+    expect(
+      calculateDamage(caster, mon({ type1: "grass" }), wb, iceChart, {
+        weather: "hail",
+      }),
+    ).toMatchObject({ kind: "damage", effectiveness: 2 });
+
+    // Cloud Nine / Air Lock suppresses weather effects completely.
+    const rayquaza = mon({ ability: "ABILITY_AIR_LOCK" });
+    expect(weatherSuppressed(caster, rayquaza)).toBe(true);
+    expect(
+      max(calculateDamage(caster, rayquaza, solar, CHART, { weather: "sand" })),
+    ).toBe(clearSolar);
+  });
+
+  it("applies Gen 3 Doubles spread penalty only to MOVE_TARGET_BOTH, 2/3x screens, and 1.5x Helping Hand", () => {
+    const attacker = mon({
+      stats: { ...uniformSpread(100), attack: 150, spAttack: 150 },
+    });
+    const defender = mon();
+
+    const rockSlide = move({
+      type: "rock",
+      power: 75,
+      target: "MOVE_TARGET_BOTH",
+    });
+    const earthquake = move({
+      type: "ground",
+      power: 100,
+      target: "MOVE_TARGET_FOES_AND_ALLY",
+    });
+
+    // Rock Slide (MOVE_TARGET_BOTH): base 49 → halved in Doubles to 24, +2 = 26.
+    const rsSingle = max(calculateDamage(attacker, defender, rockSlide, CHART));
+    const rsDouble = max(
+      calculateDamage(attacker, defender, rockSlide, CHART, { doubles: true }),
+    );
+    expect(rsSingle).toBe(51);
+    expect(rsDouble).toBe(26);
+
+    // Earthquake (MOVE_TARGET_FOES_AND_ALLY): unchanged in Gen 3 Doubles!
+    expect(
+      max(
+        calculateDamage(attacker, defender, earthquake, CHART, {
+          doubles: true,
+        }),
+      ),
+    ).toBe(max(calculateDamage(attacker, defender, earthquake, CHART)));
+
+    // Reflect: 1/2 in Singles vs 2 * floor(base / 3) in Doubles.
+    const singleHit = move({ type: "fighting", power: 100 });
+    const refSingle = max(
+      calculateDamage(attacker, defender, singleHit, CHART, { reflect: true }),
+    );
+    const refDouble = max(
+      calculateDamage(attacker, defender, singleHit, CHART, {
+        reflect: true,
+        doubles: true,
+      }),
+    );
+    // base = 66: Singles → 33+2 = 35; Doubles → 2*(66/3)+2 = 46.
+    expect(refSingle).toBe(35);
+    expect(refDouble).toBe(46);
+
+    // Helping Hand: 1.5x after base+2.
+    const baseMax = max(calculateDamage(attacker, defender, singleHit, CHART));
+    const hhMax = max(
+      calculateDamage(attacker, defender, singleHit, CHART, {
+        doubles: true,
+        helpingHand: true,
+      }),
+    );
+    expect(baseMax).toBe(68);
+    expect(hhMax).toBe(102);
+  });
+
+  it("computes end-of-turn recovery/chip and adjusts KO counts", () => {
+    const lefties = {
+      key: "ITEM_LEFTOVERS",
+      holdEffect: "HOLD_EFFECT_LEFTOVERS",
+    };
+    const snorlax = mon({
+      stats: { ...uniformSpread(100), hp: 200 },
+      item: lefties,
+    });
+    expect(endOfTurnRecovery(snorlax, "clear").net).toBe(12);
+    // Leftovers (+12) cancels Sandstorm (−12) on a Normal-type!
+    expect(endOfTurnRecovery(snorlax, "sand").net).toBe(0);
+
+    // Rock/Ground/Steel and Sand Veil are immune to Sandstorm; Ice is immune to Hail.
+    const tyranitar = mon({
+      type1: "rock",
+      type2: "dark",
+      stats: { ...uniformSpread(100), hp: 160 },
+    });
+    expect(endOfTurnRecovery(tyranitar, "sand").net).toBe(0);
+    expect(endOfTurnRecovery(tyranitar, "hail").net).toBe(-10);
+
+    const regice = mon({
+      type1: "ice",
+      stats: { ...uniformSpread(100), hp: 160 },
+      status: "burn",
+    });
+    expect(endOfTurnRecovery(regice, "hail").net).toBe(-20);
+
+    // Leftovers (+12) turns a 100-dmg 2HKO on 200 HP into a 3HKO.
+    const fixed100 = {
+      kind: "damage" as const,
+      rolls: Array.from({ length: 16 }, () => 100),
+      hits: [1, 1] as [number, number],
+      effectiveness: 1,
+    };
+    expect(
+      summarize(fixed100, 200, { eotDelta: 12, maxHp: 200 }),
+    ).toMatchObject({ fewestUses: 3, mostUses: 3, koChance: 0 });
+
+    // Leftovers (+12) out-heals 10-dmg hits completely.
+    const tiny = {
+      kind: "damage" as const,
+      rolls: Array.from({ length: 16 }, () => 10),
+      hits: [1, 1] as [number, number],
+      effectiveness: 1,
+    };
+    expect(summarize(tiny, 200, { eotDelta: 12, maxHp: 200 })).toMatchObject({
+      fewestUses: Infinity,
+      mostUses: Infinity,
+    });
+
+    // Sandstorm (−10) finishes a 150-dmg hit on 160 HP in 1 turn.
+    const chipKo = {
+      kind: "damage" as const,
+      rolls: Array.from({ length: 16 }, () => 150),
+      hits: [1, 1] as [number, number],
+      effectiveness: 1,
+    };
+    expect(summarize(chipKo, 160, { eotDelta: -10, maxHp: 160 })).toMatchObject(
+      {
+        fewestUses: 1,
+        mostUses: 1,
+        koChance: 1,
+      },
+    );
   });
 });

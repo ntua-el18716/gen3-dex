@@ -33,8 +33,10 @@ import {
   afterIntimidate,
   battleSpeed,
   calculateDamage,
+  endOfTurnRecovery,
   FRESH_SIDE,
   summarize,
+  weatherSuppressed,
   withConditions,
   type Battler,
   type DamageOptions,
@@ -103,6 +105,7 @@ export default function MatchupScreen() {
   const mine = team ? getTeamCombatants(db, team) : [];
   const [abilityKey, setAbilityKey] = useState<string | null>(null);
   const [weather, setWeather] = useState<Weather>("clear");
+  const [doubles, setDoubles] = useState(false);
   const [critical, setCritical] = useState(false);
   const [theirSide, setTheirSide] = useState<SideConditions>(FRESH_SIDE);
   const [yourSide, setYourSide] = useState<SideConditions>(FRESH_SIDE);
@@ -124,7 +127,7 @@ export default function MatchupScreen() {
       theirSide,
     ),
   };
-  const options: DamageOptions = { weather, critical, frontier: true };
+  const options: DamageOptions = { weather, critical, doubles, frontier: true };
 
   return (
     <ScrollView contentContainerClassName="gap-6 px-4 pb-12 pt-2">
@@ -150,14 +153,33 @@ export default function MatchupScreen() {
           </Field>
         )}
         <Field label="Weather">
-          <Segmented
+          <Pills
             options={[
-              { value: "clear", label: "Clear" },
-              { value: "sun", label: "Sun" },
-              { value: "rain", label: "Rain" },
+              { value: "clear" as const, label: "Clear" },
+              { value: "sun" as const, label: "Sun" },
+              { value: "rain" as const, label: "Rain" },
+              { value: "sand" as const, label: "Sandstorm" },
+              { value: "hail" as const, label: "Hail" },
             ]}
             value={weather}
             onChange={setWeather}
+          />
+        </Field>
+        <Field
+          label="Battle format"
+          note={
+            doubles
+              ? "Gen 3 Doubles: moves targeting both foes deal ½× (Earthquake stays full power) and screens reduce to ⅔×."
+              : undefined
+          }
+        >
+          <Segmented
+            options={[
+              { value: 0, label: "Singles" },
+              { value: 1, label: "Doubles" },
+            ]}
+            value={doubles ? 1 : 0}
+            onChange={(v) => setDoubles(v === 1)}
             fill
           />
         </Field>
@@ -193,12 +215,14 @@ export default function MatchupScreen() {
           title={`Their ${foe.name}`}
           side={theirSide}
           onChange={setTheirSide}
+          doubles={doubles}
         />
         <Divider className="ml-4" />
         <SideConditionsPanel
           title="Your Pokémon"
           side={yourSide}
           onChange={setYourSide}
+          doubles={doubles}
         />
       </Card>
 
@@ -257,8 +281,9 @@ export default function MatchupScreen() {
             )}
           <Text className="px-1 text-caption text-ink-subtle">
             Shares are of the HP left. The game rolls 85–100% of the damage each
-            hit, hence the ranges. Single battles; Quick Claw and other chances
-            aren’t counted.
+            hit, hence the ranges. KO counts factor in Leftovers, Sandstorm,
+            Hail, Burn, and Poison end-of-turn HP changes; Quick Claw and other
+            random procs aren’t counted.
           </Text>
         </View>
       )}
@@ -366,8 +391,9 @@ function MemberMatchup({
   }
   const me = { ...member, battler: mine };
   const them = { ...foe, battler: theirs };
-  const mySpeed = battleSpeed(mine, options.weather);
-  const theirSpeed = battleSpeed(theirs, options.weather);
+  const noWeather = weatherSuppressed(mine, theirs);
+  const mySpeed = battleSpeed(mine, options.weather, noWeather);
+  const theirSpeed = battleSpeed(theirs, options.weather, noWeather);
   return (
     <Card>
       <Link
@@ -419,6 +445,7 @@ function MemberMatchup({
           ...options,
           reflect: theirSide.reflect,
           lightScreen: theirSide.lightScreen,
+          helpingHand: Boolean(options.doubles && yourSide.helpingHand),
         }}
         tone="good"
       />
@@ -432,6 +459,7 @@ function MemberMatchup({
           ...options,
           reflect: yourSide.reflect,
           lightScreen: yourSide.lightScreen,
+          helpingHand: Boolean(options.doubles && theirSide.helpingHand),
         }}
         tone="bad"
       />
@@ -455,9 +483,30 @@ function MoveList({
   /** Damage you deal is good news, damage you take is bad. */
   tone: "good" | "bad";
 }) {
+  const eot = endOfTurnRecovery(
+    defender.battler,
+    options.weather,
+    weatherSuppressed(attacker.battler, defender.battler),
+  );
+  const eotNote =
+    eot.effects.length > 0
+      ? eot.effects
+          .map(
+            (e) => `${e.label} ${e.delta > 0 ? `+${e.delta}` : `−${-e.delta}`}`,
+          )
+          .join(" · ")
+      : null;
+
   return (
     <View className="gap-3 px-4 py-3">
-      <Label>{title}</Label>
+      <View className="gap-0.5">
+        <Label>{title}</Label>
+        {eotNote && (
+          <Text className="text-micro text-ink-subtle" style={TABULAR}>
+            End of turn on {defender.name}: {eotNote} HP
+          </Text>
+        )}
+      </View>
       {attacker.moves.length === 0 && (
         <Text className="text-callout text-ink-subtle">No moves chosen.</Text>
       )}
@@ -474,6 +523,7 @@ function MoveList({
             ? summarize(
                 result,
                 defender.battler.currentHp ?? defender.battler.stats.hp,
+                { eotDelta: eot.net, maxHp: defender.battler.stats.hp },
               )
             : null;
         const effective =
@@ -526,7 +576,7 @@ function MoveList({
             )}
             <Text className="text-caption text-ink-muted">
               {summary
-                ? koText(summary)
+                ? koText(summary, eot.net)
                 : noDamageText(
                     result as Exclude<typeof result, { kind: "damage" }>,
                   )}

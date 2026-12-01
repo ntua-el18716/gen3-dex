@@ -224,6 +224,66 @@ describe("narrowBySeen", () => {
       sets: [],
     });
   });
+
+  it("enforces the no-repeated-held-item rule across seen and remaining sets", () => {
+    const LEFTOVERS = 200;
+    const LUM_BERRY = 142;
+    const CHOICE_BAND = 186;
+    const itemSets = [
+      // Trainer 1 only has Leftovers on both Snorlax (143) and Suicune (245),
+      // plus Lum Berry on Alakazam (65) and Choice Band on Metagross (376).
+      // Trainer 2 has Leftovers on Snorlax, Lum Berry on Suicune, and both
+      // Leftovers & Choice Band on Metagross.
+      {
+        id: 1,
+        pokemonId: 143,
+        itemId: LEFTOVERS,
+        trainerIds: [1, 2],
+        possibleIvs: [3, 6],
+      },
+      {
+        id: 2,
+        pokemonId: 245,
+        itemId: LEFTOVERS,
+        trainerIds: [1],
+        possibleIvs: [3],
+      },
+      {
+        id: 3,
+        pokemonId: 245,
+        itemId: LUM_BERRY,
+        trainerIds: [2],
+        possibleIvs: [6],
+      },
+      {
+        id: 4,
+        pokemonId: 376,
+        itemId: LEFTOVERS,
+        trainerIds: [2],
+        possibleIvs: [6],
+      },
+      {
+        id: 5,
+        pokemonId: 376,
+        itemId: CHOICE_BAND,
+        trainerIds: [1, 2],
+        possibleIvs: [3, 6],
+      },
+    ];
+
+    // Seeing Snorlax (only Leftovers) rules out Leftovers on Suicune and Metagross.
+    const afterSnorlax = narrowBySeen(itemSets, [143], ivOf);
+    expect(afterSnorlax.trainerIds).toEqual([1, 2]);
+    expect(afterSnorlax.sets.map((s) => s.id)).toEqual([1, 3, 5]);
+
+    // Seeing both Snorlax and Suicune rules out Trainer 1 (both hold Leftovers).
+    const afterBoth = narrowBySeen(itemSets, [143, 245], ivOf);
+    expect(afterBoth.trainerIds).toEqual([2]);
+    expect(afterBoth.sets.map((s) => s.id)).toEqual([1, 3, 5]);
+    expect(afterBoth.sets.every((s) => s.possibleIvs.join() === "6")).toBe(
+      true,
+    );
+  });
 });
 
 describe("scaledTrainerRange", () => {

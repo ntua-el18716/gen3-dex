@@ -16,6 +16,10 @@ import {
   type FactoryIvRow,
   type LevelMode,
 } from "@/lib/frontier";
+import {
+  pyramidAbilityPickups,
+  pyramidFloorPickups,
+} from "@/lib/frontier-guides";
 import type { StatSpread } from "@/lib/stats";
 
 import type { Db } from "./queries";
@@ -425,6 +429,40 @@ function moveAliases() {
   ] as const;
 }
 
+/** Packs up to 4 joined moves into aligned name/id/type arrays. */
+function packMoves(m: {
+  move1: string | null;
+  move2: string | null;
+  move3: string | null;
+  move4: string | null;
+  moveId1: number | null;
+  moveId2: number | null;
+  moveId3: number | null;
+  moveId4: number | null;
+  type1: PokemonType | null;
+  type2: PokemonType | null;
+  type3: PokemonType | null;
+  type4: PokemonType | null;
+}) {
+  const moves: string[] = [];
+  const moveIds: number[] = [];
+  const moveTypes: PokemonType[] = [];
+  const slots = [
+    [m.move1, m.moveId1, m.type1],
+    [m.move2, m.moveId2, m.type2],
+    [m.move3, m.moveId3, m.type3],
+    [m.move4, m.moveId4, m.type4],
+  ] as const;
+  for (const [name, id, type] of slots) {
+    if (name && id !== null && type) {
+      moves.push(name);
+      moveIds.push(id);
+      moveTypes.push(type);
+    }
+  }
+  return { moves, moveIds, moveTypes };
+}
+
 /**
  * The Battle Pike's wild Pokémon after `roomsCleared` rooms, with each one's
  * chance (%) and level delta (see pikeWildLevel for the actual level).
@@ -445,6 +483,14 @@ export function getPikeWildMons(
       move2: m2.name,
       move3: m3.name,
       move4: m4.name,
+      moveId1: pikeWildMon.move1Id,
+      moveId2: pikeWildMon.move2Id,
+      moveId3: pikeWildMon.move3Id,
+      moveId4: pikeWildMon.move4Id,
+      type1: m1.type,
+      type2: m2.type,
+      type3: m3.type,
+      type4: m4.type,
     })
     .from(pikeWildMon)
     .innerJoin(pokemon, eq(pokemon.id, pikeWildMon.pokemonId))
@@ -457,10 +503,39 @@ export function getPikeWildMons(
     )
     .orderBy(asc(pikeWildMon.slot))
     .all()
-    .map(({ move1, move2, move3, move4, ...m }) => ({
-      ...m,
-      moves: [move1, move2, move3, move4].filter((x): x is string => !!x),
-    }));
+    .map(
+      ({
+        move1,
+        move2,
+        move3,
+        move4,
+        moveId1,
+        moveId2,
+        moveId3,
+        moveId4,
+        type1,
+        type2,
+        type3,
+        type4,
+        ...m
+      }) => ({
+        ...m,
+        ...packMoves({
+          move1,
+          move2,
+          move3,
+          move4,
+          moveId1,
+          moveId2,
+          moveId3,
+          moveId4,
+          type1,
+          type2,
+          type3,
+          type4,
+        }),
+      }),
+    );
   return { tier, mons };
 }
 
@@ -491,6 +566,14 @@ export function getPyramidWildMons(
       move2: m2.name,
       move3: m3.name,
       move4: m4.name,
+      moveId1: pyramidWildMon.move1Id,
+      moveId2: pyramidWildMon.move2Id,
+      moveId3: pyramidWildMon.move3Id,
+      moveId4: pyramidWildMon.move4Id,
+      type1: m1.type,
+      type2: m2.type,
+      type3: m3.type,
+      type4: m4.type,
     })
     .from(pyramidWildMon)
     .innerJoin(pokemon, eq(pokemon.id, pyramidWildMon.pokemonId))
@@ -513,11 +596,87 @@ export function getPyramidWildMons(
     )
     .orderBy(asc(pyramidWildMon.slot))
     .all()
-    .map(({ move1, move2, move3, move4, ...m }) => ({
-      ...m,
-      moves: [move1, move2, move3, move4].filter((x): x is string => !!x),
-    }));
+    .map(
+      ({
+        move1,
+        move2,
+        move3,
+        move4,
+        moveId1,
+        moveId2,
+        moveId3,
+        moveId4,
+        type1,
+        type2,
+        type3,
+        type4,
+        ...m
+      }) => ({
+        ...m,
+        ...packMoves({
+          move1,
+          move2,
+          move3,
+          move4,
+          moveId1,
+          moveId2,
+          moveId3,
+          moveId4,
+          type1,
+          type2,
+          type3,
+          type4,
+        }),
+      }),
+    );
   return { round, mons };
+}
+
+export type PyramidPickupItem = {
+  itemId: number | null;
+  key: string;
+  name: string;
+  rate: number;
+};
+
+/**
+ * Ground item-ball drops (for `floor` 1–7) and Pickup-ability drops for the
+ * active Battle Pyramid round, resolved against the `item` table so UI can
+ * show icons and link to `/item/[id]`.
+ */
+export function getPyramidPickupItems(
+  db: Db,
+  { floorsCleared, floor }: { floorsCleared: number; floor: number },
+): {
+  round: number;
+  floorDrops: PyramidPickupItem[];
+  abilityDrops: PyramidPickupItem[];
+} {
+  const round = pyramidRound(floorsCleared);
+  const rawFloor = pyramidFloorPickups(round, floor);
+  // In GetBattlePyramidPickupItemId, rounds >= 20 clamp to 19 instead of wrapping.
+  const rawAbility = pyramidAbilityPickups(Math.floor(floorsCleared / 7));
+  const keys = [...new Set([...rawFloor, ...rawAbility].map((d) => d.itemKey))];
+  const rows = db
+    .select({ id: item.id, key: item.key, name: item.name })
+    .from(item)
+    .where(inArray(item.key, keys))
+    .all();
+  const byKey = new Map(rows.map((r) => [r.key, r]));
+  const resolve = (d: { itemKey: string; rate: number }): PyramidPickupItem => {
+    const found = byKey.get(d.itemKey);
+    return {
+      itemId: found?.id ?? null,
+      key: d.itemKey,
+      name: found?.name ?? d.itemKey,
+      rate: d.rate,
+    };
+  };
+  return {
+    round,
+    floorDrops: rawFloor.map(resolve),
+    abilityDrops: rawAbility.map(resolve),
+  };
 }
 
 /** The trainers in a challenge's normal (or 7th-battle) trainer range. */

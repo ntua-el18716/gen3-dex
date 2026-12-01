@@ -119,33 +119,119 @@ export function frontierStats(
 }
 
 /**
+ * Whether one set can be picked from each `group` without repeating any
+ * non-null held item (Gen 3 Frontier teams never share a held item).
+ */
+function canPickDistinctItems(
+  groups: (number | null)[][],
+  used: Set<number>,
+  index = 0,
+): boolean {
+  if (index === groups.length) return true;
+  const tried = new Set<number | null>();
+  for (const itemId of groups[index]!) {
+    if (tried.has(itemId)) continue;
+    tried.add(itemId);
+    if (itemId === null) {
+      if (canPickDistinctItems(groups, used, index + 1)) return true;
+    } else if (!used.has(itemId)) {
+      used.add(itemId);
+      const ok = canPickDistinctItems(groups, used, index + 1);
+      used.delete(itemId);
+      if (ok) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Narrows the predictor by the Pokémon the opponent has already sent out.
- * A trainer's three Pokémon all come from that trainer's own list of sets,
- * so only trainers with a set for every seen species still fit; the sets
- * that remain are theirs. Each set keeps only the trainers that fit, and
- * the IVs those trainers use (`ivOf`).
+ * A trainer's Pokémon all come from that trainer's own list of sets, with
+ * no repeated species and no repeated held item (`FillFrontierTrainerParty`).
+ * Only trainers who can field every seen species with distinct held items
+ * remain, and any set whose held item cannot coexist with the seen species
+ * for a trainer is dropped for that trainer.
  */
 export function narrowBySeen<
-  S extends { pokemonId: number; trainerIds: number[]; possibleIvs: number[] },
+  S extends {
+    pokemonId: number;
+    trainerIds: number[];
+    possibleIvs: number[];
+    itemId?: number | null;
+  },
 >(
   sets: S[],
   seen: number[],
   ivOf: (trainerId: number) => number | undefined,
 ): { trainerIds: number[]; sets: S[] } {
-  let fitting = new Set(sets.flatMap((s) => s.trainerIds));
-  for (const species of seen) {
-    const withIt = new Set(
-      sets.filter((s) => s.pokemonId === species).flatMap((s) => s.trainerIds),
-    );
-    fitting = new Set([...fitting].filter((t) => withIt.has(t)));
+  const allTrainers = new Set(sets.flatMap((s) => s.trainerIds));
+  if (seen.length === 0) {
+    return {
+      trainerIds: [...allTrainers].sort((a, b) => a - b),
+      sets,
+    };
   }
+
+  // Deduplicate seen species while preserving order.
+  const seenSpecies = [...new Set(seen)];
+  const seenSet = new Set(seenSpecies);
+
+  // For each trainer, map seen species -> candidate held itemIds (null = no item).
+  const byTrainer = new Map<number, Map<number, (number | null)[]>>();
+  for (const s of sets) {
+    if (!seenSet.has(s.pokemonId)) continue;
+    const itemId = s.itemId ?? null;
+    for (const t of s.trainerIds) {
+      let map = byTrainer.get(t);
+      if (!map) {
+        map = new Map();
+        byTrainer.set(t, map);
+      }
+      let items = map.get(s.pokemonId);
+      if (!items) {
+        items = [];
+        map.set(s.pokemonId, items);
+      }
+      items.push(itemId);
+    }
+  }
+
+  const fitting = new Set<number>();
+  for (const t of allTrainers) {
+    const map = byTrainer.get(t);
+    if (!map) continue;
+    const groups: (number | null)[][] = [];
+    let hasAll = true;
+    for (const sp of seenSpecies) {
+      const items = map.get(sp);
+      if (!items || items.length === 0) {
+        hasAll = false;
+        break;
+      }
+      groups.push(items);
+    }
+    if (hasAll && canPickDistinctItems(groups, new Set())) {
+      fitting.add(t);
+    }
+  }
+
   const trainerIds = [...fitting].sort((a, b) => a - b);
-  if (seen.length === 0) return { trainerIds, sets };
   return {
     trainerIds,
     sets: sets
       .map((s) => {
-        const mine = s.trainerIds.filter((t) => fitting.has(t));
+        const itemId = s.itemId ?? null;
+        const mine = s.trainerIds.filter((t) => {
+          if (!fitting.has(t)) return false;
+          const map = byTrainer.get(t)!;
+          // Other seen species (excluding this set's own species if it was seen)
+          // must still be assignable without colliding with this set's itemId.
+          const otherGroups = seenSpecies
+            .filter((sp) => sp !== s.pokemonId)
+            .map((sp) => map.get(sp)!);
+          const used = itemId === null ? new Set<number>() : new Set([itemId]);
+          return canPickDistinctItems(otherGroups, used);
+        });
         return {
           ...s,
           trainerIds: mine,

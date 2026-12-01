@@ -1,8 +1,13 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import {
+  PalaceNatureGuideCard,
+  PikeHintsCard,
+  PyramidGuideSection,
+} from "@/components/frontier/facility-guides";
 import { SetCard } from "@/components/frontier/set-card";
 import { ThreatList } from "@/components/frontier/threats";
 import { MoveChip } from "@/components/move-chip";
@@ -35,6 +40,7 @@ import {
   type FrontierSetDetail,
   type FrontierTrainer,
 } from "@/db/frontier-queries";
+import type { PokemonType } from "@/db/schema";
 import {
   battlePosition,
   brainBattle,
@@ -48,7 +54,30 @@ import {
   type LevelMode,
 } from "@/lib/frontier";
 import { facilityInfo, type FacilityInfo } from "@/lib/frontier-facilities";
+import {
+  parseFrontierSession,
+  serializeFrontierSession,
+  type FacilityProgress,
+  type FrontierSessionState,
+} from "@/lib/frontier-state";
+import type { SymbolTier } from "@/lib/frontier-symbols";
+import { readPreference, writePreference } from "@/lib/preferences";
+import { useFrontierSymbols } from "@/state/frontier-symbols";
 import { useColors } from "@/theme/theme";
+
+const FRONTIER_SESSION_KEY = "frontier-session";
+
+const TIER_TO_COUNT: Record<SymbolTier, 0 | 1 | 2> = {
+  none: 0,
+  silver: 1,
+  gold: 2,
+};
+
+const COUNT_TO_TIER: Record<0 | 1 | 2, SymbolTier> = {
+  0: "none",
+  1: "silver",
+  2: "gold",
+};
 
 /** A possible set, the trainers who can field it and the IVs they use. */
 type SetWithIvs = FrontierSetDetail & {
@@ -73,16 +102,58 @@ export default function FacilityScreen() {
 
 function Facility({ info }: { info: FacilityInfo }) {
   const db = useDb();
-  const [levelMode, setLevelMode] = useState<LevelMode>("50");
-  const [battle, setBattle] = useState(1);
-  const [streak, setStreak] = useState(0);
-  const [towerWins, setTowerWins] = useState(0);
-  const [cleared, setCleared] = useState(0);
-  const [floor, setFloor] = useState(1);
+  const { tierOf, setSymbol } = useFrontierSymbols();
+  const [session, setSession] = useState<FrontierSessionState>(() =>
+    parseFrontierSession(readPreference(FRONTIER_SESSION_KEY)),
+  );
+  const updateSession = useCallback(
+    (change: (prev: FrontierSessionState) => FrontierSessionState) => {
+      setSession((prev) => {
+        const next = change(prev);
+        writePreference(FRONTIER_SESSION_KEY, serializeFrontierSession(next));
+        return next;
+      });
+    },
+    [],
+  );
+  const updateFacility = useCallback(
+    (patch: Partial<FacilityProgress>) => {
+      updateSession((prev) => ({
+        ...prev,
+        facilities: {
+          ...prev.facilities,
+          [info.key]: { ...prev.facilities[info.key], ...patch },
+        },
+      }));
+    },
+    [info.key, updateSession],
+  );
+
+  const progress = session.facilities[info.key];
+  const levelMode = session.levelMode;
+  const setLevelMode = (next: LevelMode) =>
+    updateSession((prev) => ({ ...prev, levelMode: next }));
+  const battle = progress.battle;
+  const setBattle = (next: number) => updateFacility({ battle: next });
+  const streak = progress.streak;
+  const setStreak = (next: number) => updateFacility({ streak: next });
+  const towerWins = session.towerWins;
+  const setTowerWins = (next: number) =>
+    updateSession((prev) => ({ ...prev, towerWins: next }));
+  const cleared = progress.cleared;
+  const setCleared = (next: number) => updateFacility({ cleared: next });
+  const floor = progress.floor;
+  const setFloor = (next: number) => updateFacility({ floor: next });
   /** Pike and Pyramid: wild Pokémon, or which kind of trainer battle. */
-  const [encounter, setEncounter] = useState<"wild" | PikeTrainerRoom>("wild");
-  const [symbols, setSymbols] = useState<0 | 1 | 2>(0);
-  const [partyLevel, setPartyLevel] = useState(MIN_OPEN_LEVEL);
+  const encounter = progress.encounter;
+  const setEncounter = (next: "wild" | PikeTrainerRoom) =>
+    updateFacility({ encounter: next });
+  const symbols = TIER_TO_COUNT[tierOf(info.key)];
+  const setSymbols = (next: 0 | 1 | 2) =>
+    setSymbol(info.key, COUNT_TO_TIER[next]);
+  const partyLevel = session.partyLevel;
+  const setPartyLevel = (next: number) =>
+    updateSession((prev) => ({ ...prev, partyLevel: next }));
   const level = opponentLevel(levelMode, partyLevel);
 
   const brain = useMemo(() => getFrontierBrain(db, info.key), [db, info.key]);
@@ -331,6 +402,16 @@ function Facility({ info }: { info: FacilityInfo }) {
       {/* The Factory lends you Pokémon, so there are no teams to save. */}
       {info.key !== "factory" && (
         <TeamsShortcut purpose={info.key} game="emerald" />
+      )}
+
+      {info.key === "pike" && <PikeHintsCard accent={info.color} />}
+      {info.key === "palace" && <PalaceNatureGuideCard accent={info.color} />}
+      {info.key === "pyramid" && (
+        <PyramidGuideSection
+          accent={info.color}
+          floorsCleared={cleared}
+          floor={floor}
+        />
       )}
 
       {brainNow ? null : result.kind === "sets" ? (
@@ -714,6 +795,8 @@ function WildList({
     rate: number;
     levels: string;
     moves: string[];
+    moveIds: number[];
+    moveTypes: PokemonType[];
   }[];
 }) {
   return (
@@ -721,12 +804,32 @@ function WildList({
       <SectionTitle>{title}</SectionTitle>
       {mons.map((m, i) => (
         <Card key={`${m.pokemonId}-${i}`} className="flex-row gap-3 p-3">
-          <Sprite id={m.pokemonId} size={56} game="emerald" />
+          <Link
+            href={{ pathname: "/pokemon/[id]", params: { id: m.pokemonId } }}
+            asChild
+          >
+            <Pressable
+              className="active:opacity-70"
+              aria-label={`${m.species}'s page`}
+            >
+              <Sprite id={m.pokemonId} size={56} game="emerald" />
+            </Pressable>
+          </Link>
           <View className="flex-1 gap-1.5">
             <View className="flex-row items-center gap-2">
-              <Text className="flex-1 text-body font-bold text-ink">
-                {m.species}
-              </Text>
+              <Link
+                href={{
+                  pathname: "/pokemon/[id]",
+                  params: { id: m.pokemonId },
+                }}
+                asChild
+              >
+                <Pressable className="flex-1 active:opacity-60">
+                  <Text className="text-body font-bold text-ink">
+                    {m.species}
+                  </Text>
+                </Pressable>
+              </Link>
               <Tag>{`Lv ${m.levels}`}</Tag>
               <Text
                 className="w-10 text-right text-body font-bold text-ink"
@@ -737,7 +840,12 @@ function WildList({
             </View>
             <View className="flex-row flex-wrap gap-1">
               {m.moves.map((mv, j) => (
-                <MoveChip key={`${mv}-${j}`} name={mv} />
+                <MoveChip
+                  key={`${mv}-${j}`}
+                  id={m.moveIds[j]}
+                  name={mv}
+                  type={m.moveTypes[j]}
+                />
               ))}
             </View>
           </View>

@@ -15,7 +15,7 @@ import { STATS, TYPES, type PokemonType } from "@/db/schema";
 import { damageClass } from "./damage-class";
 import type { StatSpread } from "./stats";
 
-export type Weather = "clear" | "sun" | "rain";
+export type Weather = "clear" | "sun" | "rain" | "sand" | "hail";
 
 /** Major status conditions (STATUS1 in the game). */
 export const STATUSES = [
@@ -73,6 +73,8 @@ export type BattleMove = {
   power: number;
   /** e.g. "EFFECT_MULTI_HIT". */
   effect: string;
+  /** pret target constant, e.g. "MOVE_TARGET_BOTH" (0.5× in Gen 3 Doubles). */
+  target?: string;
 };
 
 /** A row of the game's type chart, in the game's order (it affects rounding). */
@@ -91,6 +93,10 @@ export type DamageOptions = {
   lightScreen?: boolean;
   /** Soul Dew does nothing in the Battle Frontier. */
   frontier?: boolean;
+  /** Double battle: MOVE_TARGET_BOTH deals 0.5× and screens reduce to 2/3×. */
+  doubles?: boolean;
+  /** Partner used Helping Hand on the attacker (1.5× in Cmd_damagecalc). */
+  helpingHand?: boolean;
 };
 
 export type DamageResult =
@@ -226,6 +232,8 @@ export type SideConditions = {
   /** Screens up on this side. */
   reflect: boolean;
   lightScreen: boolean;
+  /** Partner boosted this side's attack with Helping Hand (Doubles). */
+  helpingHand?: boolean;
 };
 
 export const FRESH_SIDE: SideConditions = {
@@ -234,6 +242,7 @@ export const FRESH_SIDE: SideConditions = {
   stages: {},
   reflect: false,
   lightScreen: false,
+  helpingHand: false,
 };
 
 /** A battler in the given conditions (HP rounded down, at least 1). */
@@ -246,15 +255,28 @@ export function withConditions(b: Battler, side: SideConditions): Battler {
   };
 }
 
+/** True when either side suppresses weather (Cloud Nine / Air Lock). */
+export function weatherSuppressed(a: Battler, b?: Battler): boolean {
+  const blocks = (x?: Battler) =>
+    x?.ability === "ABILITY_CLOUD_NINE" || x?.ability === "ABILITY_AIR_LOCK";
+  return blocks(a) || blocks(b);
+}
+
 /**
  * Speed as the game compares it for turn order (GetWhichBattlerFaster):
  * Swift Swim / Chlorophyll in their weather, the stage, Macho Brace,
  * paralysis. Quick Claw is left out: it's a random chance.
  */
-export function battleSpeed(b: Battler, weather: Weather = "clear"): number {
+export function battleSpeed(
+  b: Battler,
+  weather: Weather = "clear",
+  weatherNegated = false,
+): number {
+  const effectiveWeather =
+    weatherNegated || weatherSuppressed(b) ? "clear" : weather;
   const doubled =
-    (b.ability === "ABILITY_SWIFT_SWIM" && weather === "rain") ||
-    (b.ability === "ABILITY_CHLOROPHYLL" && weather === "sun");
+    (b.ability === "ABILITY_SWIFT_SWIM" && effectiveWeather === "rain") ||
+    (b.ability === "ABILITY_CHLOROPHYLL" && effectiveWeather === "sun");
   let speed = applyStage(
     b.stats.speed * (doubled ? 2 : 1),
     stageOf(b, "speed"),
@@ -262,6 +284,56 @@ export function battleSpeed(b: Battler, weather: Weather = "clear"): number {
   if (b.item?.holdEffect === "HOLD_EFFECT_MACHO_BRACE") speed = div(speed, 2);
   if (b.status === "paralysis") speed = div(speed, 4);
   return speed;
+}
+
+export type EndOfTurnEffect = {
+  label: string;
+  /** Positive heals HP; negative deals chip damage. */
+  delta: number;
+};
+
+/**
+ * End-of-turn HP recovery and chip on `defender` in Gen 3:
+ * Leftovers (+1/16), Sandstorm (−1/16 unless Rock/Ground/Steel/Sand Veil),
+ * Hail (−1/16 unless Ice), Burn (−1/8), and Poison (−1/8).
+ */
+export function endOfTurnRecovery(
+  defender: Battler,
+  weather: Weather = "clear",
+  weatherNegated = false,
+): { net: number; effects: EndOfTurnEffect[] } {
+  const maxHp = defender.stats.hp;
+  const sixteenth = Math.max(1, div(maxHp, 16));
+  const eighth = Math.max(1, div(maxHp, 8));
+  const effects: EndOfTurnEffect[] = [];
+  const isType = (t: PokemonType) =>
+    defender.type1 === t || defender.type2 === t;
+
+  if (defender.item?.holdEffect === "HOLD_EFFECT_LEFTOVERS") {
+    effects.push({ label: "Leftovers", delta: sixteenth });
+  }
+  const activeWeather =
+    weatherNegated || weatherSuppressed(defender) ? "clear" : weather;
+  if (
+    activeWeather === "sand" &&
+    !isType("rock") &&
+    !isType("ground") &&
+    !isType("steel") &&
+    defender.ability !== "ABILITY_SAND_VEIL"
+  ) {
+    effects.push({ label: "Sandstorm", delta: -sixteenth });
+  }
+  if (activeWeather === "hail" && !isType("ice")) {
+    effects.push({ label: "Hail", delta: -sixteenth });
+  }
+  if (defender.status === "burn") {
+    effects.push({ label: "Burn", delta: -eighth });
+  }
+  if (defender.status === "poison") {
+    effects.push({ label: "Poison", delta: -eighth });
+  }
+  const net = effects.reduce((sum, e) => sum + e.delta, 0);
+  return { net, effects };
 }
 
 /** Hidden Power's type and power, from the user's IVs (Cmd_hiddenpowercalc). */
@@ -322,9 +394,16 @@ export function calculateDamage(
     frontier = false,
     reflect = false,
     lightScreen = false,
+    doubles = false,
+    helpingHand = false,
   }: DamageOptions = {},
 ): DamageResult {
   if (move.power === 0) return { kind: "status" };
+
+  const activeWeather: Weather = weatherSuppressed(attacker, defender)
+    ? "clear"
+    : weather;
+  const spreadPenalty = doubles && move.target === "MOVE_TARGET_BOTH";
 
   let { type, power } = move;
   let hits: [number, number] = [1, 1];
@@ -385,8 +464,15 @@ export function calculateDamage(
       power = Math.max(1, div(hpOf(attacker) * power, attacker.stats.hp));
       break;
     case "EFFECT_WEATHER_BALL":
-      if (weather !== "clear") {
-        type = weather === "sun" ? "fire" : "water";
+      if (activeWeather !== "clear") {
+        type =
+          activeWeather === "sun"
+            ? "fire"
+            : activeWeather === "rain"
+              ? "water"
+              : activeWeather === "sand"
+                ? "rock"
+                : "ice";
         power *= 2;
       }
       break;
@@ -518,7 +604,9 @@ export function calculateDamage(
     damage = div(div(atk * power * levelFactor, def), 50);
     if (attacker.status === "burn" && attacker.ability !== "ABILITY_GUTS")
       damage = div(damage, 2);
-    if (reflect && !critical) damage = div(damage, 2);
+    if (reflect && !critical)
+      damage = doubles ? 2 * div(damage, 3) : div(damage, 2);
+    if (spreadPenalty) damage = div(damage, 2);
     if (damage === 0) damage = 1;
   } else {
     const atkStage = stageOf(attacker, "spAttack");
@@ -528,13 +616,22 @@ export function calculateDamage(
     const def =
       critical && defStage >= 0 ? spDefense : applyStage(spDefense, defStage);
     damage = div(div(atk * power * levelFactor, def), 50);
-    if (lightScreen && !critical) damage = div(damage, 2);
-    if (weather === "rain") {
+    if (lightScreen && !critical)
+      damage = doubles ? 2 * div(damage, 3) : div(damage, 2);
+    if (spreadPenalty) damage = div(damage, 2);
+    if (activeWeather === "rain") {
       if (type === "fire") damage = div(damage, 2);
       if (type === "water") damage = div(15 * damage, 10);
-      if (move.effect === "EFFECT_SOLAR_BEAM") damage = div(damage, 2);
     }
-    if (weather === "sun") {
+    if (
+      (activeWeather === "rain" ||
+        activeWeather === "sand" ||
+        activeWeather === "hail") &&
+      move.effect === "EFFECT_SOLAR_BEAM"
+    ) {
+      damage = div(damage, 2);
+    }
+    if (activeWeather === "sun") {
       if (type === "fire") damage = div(15 * damage, 10);
       if (type === "water") damage = div(damage, 2);
     }
@@ -562,6 +659,7 @@ export function calculateDamage(
       attacker.status === "paralysis")
   )
     damage *= 2;
+  if (helpingHand) damage = div(damage * 15, 10);
 
   let effectiveness = 1;
   // Struggle has no type: no STAB and no type chart.
@@ -588,16 +686,46 @@ export type DamageSummary = {
   /** As a share of the target's HP (can exceed 1). */
   minShare: number;
   maxShare: number;
-  /** Uses needed to knock out: fewest (best rolls) and most (worst rolls). */
+  /**
+   * Uses needed to knock out: fewest (best rolls) and most (worst rolls).
+   * `Infinity` if end-of-turn recovery (e.g. Leftovers) out-heals the attack.
+   */
   fewestUses: number;
   mostUses: number;
   /**
-   * Chance one use knocks out, 0–1. Exact for single hits;
-   * for multi-hit moves it's 1 or 0 only when the outcome is certain,
-   * otherwise null.
+   * Chance one turn knocks out (including end-of-turn chip when `eotDelta < 0`),
+   * 0–1. Exact for single hits; for multi-hit moves it's 1 or 0 only when the
+   * outcome is certain, otherwise null.
    */
   koChance: number | null;
 };
+
+export type SummarizeOptions = {
+  /** Net end-of-turn HP change on the defender (positive = heal, negative = chip). */
+  eotDelta?: number;
+  /** Defender's max HP, to cap end-of-turn healing (defaults to `hp`). */
+  maxHp?: number;
+};
+
+/** Turns needed for a repeated attack dealing `dmg` to KO with `eotDelta` each turn. */
+function turnsToKo(
+  hp: number,
+  maxHp: number,
+  dmg: number,
+  eotDelta: number,
+): number {
+  if (eotDelta === 0) return Math.ceil(hp / dmg);
+  let cur = hp;
+  for (let turn = 1; turn <= 99; turn++) {
+    cur -= dmg;
+    if (cur <= 0) return turn;
+    cur = Math.min(maxHp, cur + eotDelta);
+    if (cur <= 0) return turn;
+    // If a full hit + recovery fails to make net progress, it can never KO.
+    if (eotDelta > 0 && dmg <= eotDelta) return Infinity;
+  }
+  return Infinity;
+}
 
 /**
  * A result against a target with `hp` HP left, as numbers a screen can
@@ -606,22 +734,26 @@ export type DamageSummary = {
 export function summarize(
   result: Extract<DamageResult, { kind: "damage" }>,
   hp: number,
+  { eotDelta = 0, maxHp = hp }: SummarizeOptions = {},
 ): DamageSummary {
   const low = result.rolls[0]!;
   const high = result.rolls[result.rolls.length - 1]!;
   const min = low * result.hits[0];
   const max = high * result.hits[1];
+  // End-of-turn chip helps finish a 1-turn KO; Leftovers only heals if the target survives the hit.
+  const oneTurnThreshold = eotDelta < 0 ? Math.max(1, hp + eotDelta) : hp;
   let koChance: number | null;
-  if (min >= hp) koChance = 1;
-  else if (max < hp) koChance = 0;
+  if (min >= oneTurnThreshold) koChance = 1;
+  else if (max < oneTurnThreshold) koChance = 0;
   else if (result.hits[0] === result.hits[1])
     // Only exact for a single hit; two hits roll separately, so count pairs.
     koChance =
       result.hits[0] === 1
-        ? result.rolls.filter((r) => r >= hp).length / result.rolls.length
+        ? result.rolls.filter((r) => r >= oneTurnThreshold).length /
+          result.rolls.length
         : result.rolls
             .flatMap((a) => result.rolls.map((b) => a + b))
-            .filter((total) => total >= hp).length /
+            .filter((total) => total >= oneTurnThreshold).length /
           result.rolls.length ** 2;
   else koChance = null;
   return {
@@ -629,8 +761,8 @@ export function summarize(
     max,
     minShare: min / hp,
     maxShare: max / hp,
-    fewestUses: Math.ceil(hp / max),
-    mostUses: Math.ceil(hp / min),
+    fewestUses: turnsToKo(hp, maxHp, max, eotDelta),
+    mostUses: turnsToKo(hp, maxHp, min, eotDelta),
     koChance,
   };
 }

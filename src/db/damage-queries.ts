@@ -120,6 +120,7 @@ function buildMany(db: Db, builds: Build[]): (Combatant | null)[] {
           type: move.type,
           power: move.power,
           effect: move.effect,
+          target: move.target,
         })
         .from(move)
         .where(inArray(move.id, moveIds))

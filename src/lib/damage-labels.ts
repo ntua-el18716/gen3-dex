@@ -16,9 +16,16 @@ export function shareRange(summary: DamageSummary): string {
   return low === high ? `${low}%` : `${low}–${high}%`;
 }
 
-/** How soon the move knocks the target out from full HP. */
-export function koText(summary: DamageSummary): string {
-  if (summary.koChance === 1) return "Knocks out in one turn";
+/** How soon the move knocks the target out (accounting for end-of-turn recovery/chip). */
+export function koText(summary: DamageSummary, eotDelta = 0): string {
+  const suffix =
+    eotDelta > 0 ? " (after Leftovers)" : eotDelta < 0 ? " (after chip)" : "";
+  if (summary.koChance === 1) {
+    // Direct OHKO needs no suffix; chip-assisted 1-turn KO does.
+    return summary.minShare >= 1
+      ? "Knocks out in one turn"
+      : `Knocks out in one turn${suffix}`;
+  }
   if (summary.koChance === null) return "Can knock out in one turn";
   if (summary.koChance > 0) {
     // Never "0%" or "100%" for something that's merely unlikely or likely.
@@ -26,11 +33,17 @@ export function koText(summary: DamageSummary): string {
       99,
       Math.max(1, Math.round(summary.koChance * 100)),
     );
-    return `${percent}% to knock out in one turn`;
+    return `${percent}% to knock out in one turn${eotDelta < 0 && summary.maxShare < 1 ? suffix : ""}`;
+  }
+  if (!Number.isFinite(summary.fewestUses)) {
+    return eotDelta > 0 ? "Out-healed by Leftovers" : "Cannot knock out";
+  }
+  if (!Number.isFinite(summary.mostUses)) {
+    return `Knocks out in ${summary.fewestUses}+ turns${suffix}`;
   }
   return summary.fewestUses === summary.mostUses
-    ? `Knocks out in ${summary.fewestUses} turns`
-    : `Knocks out in ${summary.fewestUses}–${summary.mostUses} turns`;
+    ? `Knocks out in ${summary.fewestUses} turns${suffix}`
+    : `Knocks out in ${summary.fewestUses}–${summary.mostUses} turns${suffix}`;
 }
 
 /** "2×", "½×"… or null for neutral hits. */
@@ -94,6 +107,7 @@ export function describeSide(side: SideConditions): string {
   }
   if (side.reflect) parts.push("Reflect");
   if (side.lightScreen) parts.push("Light Screen");
+  if (side.helpingHand) parts.push("Helping Hand");
   return parts.length > 0
     ? parts.join(" · ")
     : "Full HP, healthy, no stat changes";

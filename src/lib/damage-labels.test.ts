@@ -48,6 +48,24 @@ describe("damage labels", () => {
     );
     expect(koText(summary({}))).toBe("Knocks out in 2–3 turns");
     expect(koText(summary({ mostUses: 2 }))).toBe("Knocks out in 2 turns");
+    expect(koText(summary({ mostUses: 2 }), 12)).toBe(
+      "Knocks out in 2 turns (after Leftovers)",
+    );
+    expect(
+      koText(summary({ fewestUses: Infinity, mostUses: Infinity }), 12),
+    ).toBe("Out-healed by Leftovers");
+    expect(
+      koText(
+        summary({
+          koChance: 1,
+          minShare: 0.94,
+          maxShare: 0.98,
+          fewestUses: 1,
+          mostUses: 1,
+        }),
+        -12,
+      ),
+    ).toBe("Knocks out in one turn (after chip)");
   });
 
   it("labels effectiveness only when it isn't neutral", () => {
@@ -87,7 +105,8 @@ describe("battle condition labels", () => {
         status: "burn",
         stages: { attack: 2, speed: -1, defense: 0 },
         reflect: true,
+        helpingHand: true,
       }),
-    ).toBe("50% HP · Burned · Atk +2 · Spe −1 · Reflect");
+    ).toBe("50% HP · Burned · Atk +2 · Spe −1 · Reflect · Helping Hand");
   });
 });

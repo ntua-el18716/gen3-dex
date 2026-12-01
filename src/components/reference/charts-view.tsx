@@ -10,6 +10,8 @@ import { listNatures } from "@/db/team-queries";
 import { GEN3_PHYSICAL_TYPES, GEN3_SPECIAL_TYPES } from "@/lib/damage-class";
 import { STAT_NAME, STAT_SHORT, TONE_TEXT } from "@/lib/stat-labels";
 
+import { TypeChartSection } from "./type-chart-card";
+
 type NatureFilter = "all" | Exclude<Stat, "hp"> | "neutral";
 
 const NATURE_FILTERS: { value: NatureFilter; label: string }[] = [
@@ -39,6 +41,9 @@ export function ChartsView() {
 
   return (
     <View className="gap-6 pb-8">
+      {/* Interactive Gen 3 Type Chart */}
+      <TypeChartSection />
+
       {/* Gen 3 Physical / Special Split */}
       <View className="gap-2">
         <SectionTitle>Physical / Special Split</SectionTitle>

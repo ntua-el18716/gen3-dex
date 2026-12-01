@@ -15,6 +15,7 @@ import {
   getPikeTrainerSets,
   getPikeWildMons,
   getPossibleSets,
+  getPyramidPickupItems,
   getPyramidTrainerSets,
   getPyramidWildMons,
   getSetDetails,
@@ -213,6 +214,13 @@ describe.skipIf(!existsSync(DB_PATH))("Battle Frontier queries", () => {
         "Body Slam",
         "Sludge Bomb",
       ]);
+      expect(early.mons[0]!.moveIds).toHaveLength(4);
+      expect(early.mons[0]!.moveTypes).toEqual([
+        "poison",
+        "normal",
+        "normal",
+        "poison",
+      ]);
       const late = getPikeWildMons(db, {
         levelMode: "open",
         roomsCleared: 841,
@@ -236,6 +244,8 @@ describe.skipIf(!existsSync(DB_PATH))("Battle Frontier queries", () => {
         ["Pikachu", 37, 15],
         ["Electabuzz", 37, 5],
       ]);
+      expect(first.mons[0]!.moveIds).toHaveLength(first.mons[0]!.moves.length);
+      expect(first.mons[0]!.moveTypes[0]).toBe("electric");
       const top = getPyramidWildMons(db, {
         levelMode: "50",
         floorsCleared: 0,
@@ -252,6 +262,24 @@ describe.skipIf(!existsSync(DB_PATH))("Battle Frontier queries", () => {
         floor: 1,
       });
       expect(again.round).toBe(0);
+    });
+
+    it("resolves every Pyramid pickup item against the item table", () => {
+      for (let round = 0; round < 20; round++) {
+        const res = getPyramidPickupItems(db, {
+          floorsCleared: round * 7,
+          floor: (round % 7) + 1,
+        });
+        expect(res.round).toBe(round);
+        expect(res.floorDrops.every((d) => d.itemId !== null)).toBe(true);
+        expect(res.abilityDrops.every((d) => d.itemId !== null)).toBe(true);
+      }
+      // Round 2 floor 1 has Leftovers (3%) and Choice Band (3%).
+      const r2f1 = getPyramidPickupItems(db, { floorsCleared: 7, floor: 1 });
+      expect(r2f1.floorDrops.find((d) => d.name === "Leftovers")?.rate).toBe(3);
+      expect(r2f1.floorDrops.find((d) => d.name === "Choice Band")?.rate).toBe(
+        3,
+      );
     });
   });
 

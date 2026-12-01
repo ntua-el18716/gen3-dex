@@ -2,7 +2,14 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { Divider, Field, Pills, Stepper, TABULAR } from "@/components/ui";
+import {
+  Divider,
+  Field,
+  Pills,
+  Segmented,
+  Stepper,
+  TABULAR,
+} from "@/components/ui";
 import {
   MAX_STAGE,
   MIN_STAGE,
@@ -37,10 +44,12 @@ export function SideConditionsPanel({
   title,
   side,
   onChange,
+  doubles = false,
 }: {
   title: string;
   side: SideConditions;
   onChange: (side: SideConditions) => void;
+  doubles?: boolean;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -150,6 +159,22 @@ export function SideConditionsPanel({
               }
             />
           </Field>
+          {doubles && (
+            <Field
+              label="Helping Hand"
+              note="Partner boosts this side’s attack by 1.5×."
+            >
+              <Segmented
+                options={[
+                  { value: 0, label: "Off" },
+                  { value: 1, label: "Active (1.5×)" },
+                ]}
+                value={side.helpingHand ? 1 : 0}
+                onChange={(v) => change({ helpingHand: v === 1 })}
+                fill
+              />
+            </Field>
+          )}
         </View>
       )}
     </View>
