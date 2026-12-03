@@ -16,6 +16,7 @@ import { titleCase } from "@/lib/pokemon-format";
 import { LIGHT_TYPES, typeColor } from "@/theme/colors";
 import { useColors } from "@/theme/theme";
 
+import { ModalCardMotion } from "./motion";
 import { TypeDot, TypeIcon } from "./type-badge";
 import { Divider, Label, Segmented } from "./ui";
 
@@ -67,15 +68,19 @@ export function PokedexFilterSheet({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable
-        onPress={onClose}
+      <View
         className="flex-1 items-center justify-center px-4 py-8"
         style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
       >
         <Pressable
-          onPress={(e) => e.stopPropagation()}
-          className="max-h-[85%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface"
+          onPress={onClose}
+          className="absolute inset-0"
+          aria-label="Close filter sheet"
+        />
+        <ModalCardMotion
+          style={{ width: "100%", maxWidth: 420, maxHeight: "85%" }}
         >
+          <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
           {/* Header */}
           <View className="flex-row items-center justify-between px-4 py-3.5">
             <View className="flex-row items-baseline gap-2">
@@ -317,8 +322,9 @@ export function PokedexFilterSheet({
               </View>
             </View>
           </ScrollView>
-        </Pressable>
-      </Pressable>
+          </View>
+        </ModalCardMotion>
+      </View>
     </Modal>
   );
 }

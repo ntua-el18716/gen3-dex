@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 
+import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { Divider, Label, SearchField, Segmented } from "@/components/ui";
 import type { NuzlockeLocation } from "@/db/nuzlocke-queries";
@@ -196,15 +197,19 @@ function EncounterModalContent({
   };
 
   return (
-    <Pressable
-      onPress={onClose}
+    <View
       className="flex-1 items-center justify-center px-4 py-6"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
       <Pressable
-        onPress={(e) => e.stopPropagation()}
-        className="max-h-[88%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface"
+        onPress={onClose}
+        aria-label="Close encounter modal"
+        className="absolute inset-0"
+      />
+      <ModalCardMotion
+        style={{ width: "100%", maxWidth: 420, maxHeight: "88%" }}
       >
+        <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-3.5">
           <View className="flex-1 pr-2">
@@ -461,7 +466,8 @@ function EncounterModalContent({
             </Text>
           </Pressable>
         </View>
-      </Pressable>
-    </Pressable>
+        </View>
+      </ModalCardMotion>
+    </View>
   );
 }

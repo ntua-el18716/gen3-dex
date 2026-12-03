@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { PokeballMark } from "@/components/pokeball-mark";
@@ -110,7 +110,7 @@ function Editor({
       contentContainerClassName="gap-6 px-4 pb-12 pt-2"
       keyboardShouldPersistTaps="handled"
     >
-      <Stack.Screen options={{ title: "" }} />
+      <Stack.Screen options={{ title: detail.name }} />
 
       {/* The Pokémon, in its own colours. */}
       <View className="items-center overflow-hidden rounded-card pb-5 pt-3">
@@ -476,14 +476,33 @@ function Editor({
         </Text>
       </View>
 
-      <Pressable
-        onPress={() => {
+      <RemoveButton
+        name={detail.name}
+        onRemove={() => {
           router.back();
           updateTeam(team.id, (t) => ({
             ...t,
             members: t.members.filter((_, i) => i !== slot),
           }));
         }}
+      />
+    </ScrollView>
+  );
+}
+
+/** Removing a slot discards its EVs/moves, so it asks once, in place. */
+function RemoveButton({
+  name,
+  onRemove,
+}: {
+  name: string;
+  onRemove: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <Pressable
+        onPress={() => setAsking(true)}
         role="button"
         className="h-11 items-center justify-center active:opacity-60"
       >
@@ -491,7 +510,30 @@ function Editor({
           Remove from team
         </Text>
       </Pressable>
-    </ScrollView>
+    );
+  }
+  return (
+    <View className="items-center gap-3">
+      <Text className="text-callout text-ink-muted">
+        Remove {name} from this team?
+      </Text>
+      <View className="flex-row gap-2">
+        <Pressable
+          onPress={() => setAsking(false)}
+          role="button"
+          className="h-11 justify-center rounded-full bg-surface px-5 active:opacity-60"
+        >
+          <Text className="text-body font-semibold text-ink">Keep</Text>
+        </Pressable>
+        <Pressable
+          onPress={onRemove}
+          role="button"
+          className="h-11 justify-center rounded-full bg-red-500 px-5 active:opacity-60"
+        >
+          <Text className="text-body font-semibold text-white">Remove</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -529,7 +571,11 @@ function Row({
   );
 }
 
-/** A small box for typing a whole number; the caller clamps it. */
+/**
+ * A small box for typing a whole number; the caller clamps it.
+ * Keeps a local string draft while editing so clearing the box doesn't snap
+ * back to "0" mid-entry, then syncs to the clamped value on blur.
+ */
 function NumberInput({
   value,
   onChange,
@@ -541,13 +587,26 @@ function NumberInput({
   label: string;
   className: string;
 }): ReactNode {
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <TextInput
       className={`h-9 rounded-lg bg-sunken text-center text-callout font-semibold text-ink outline-none ${className}`}
       style={TABULAR}
       aria-label={label}
-      value={String(value)}
-      onChangeText={(text) => onChange(Number(text.replace(/\D/g, "")))}
+      value={draft ?? String(value)}
+      onChangeText={(text) => {
+        const digits = text.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+        setDraft(digits);
+        if (digits !== "") {
+          onChange(Number(digits));
+        }
+      }}
+      onBlur={() => {
+        if (draft === "") {
+          onChange(0);
+        }
+        setDraft(null);
+      }}
       keyboardType="number-pad"
       selectTextOnFocus
       maxLength={3}

@@ -171,7 +171,7 @@ export default function MiloticGuideScreen() {
                 ? `Likes Dry (+Sp. Atk): ${DRY_LIKING_NATURES.join(", ")}`
                 : preference === "dislikes"
                   ? `Dislikes Dry (−Sp. Atk): ${DRY_DISLIKING_NATURES.join(", ")}`
-                  : "All other 17 natures (Timid, Bold, Calm, Modest-free neutral, etc.)"}
+                  : "All other 17 natures (Timid, Bold, Calm, neutral natures, etc.)"}
             </Text>
           </View>
 
@@ -246,7 +246,9 @@ export default function MiloticGuideScreen() {
                 />
                 <Text
                   className={`text-body font-bold ${
-                    plan.evolves ? "text-emerald-700" : "text-amber-700"
+                    plan.evolves
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-amber-700 dark:text-amber-400"
                   }`}
                 >
                   {plan.evolves

@@ -4,9 +4,10 @@ import { Modal, Pressable, Text, View } from "react-native";
 
 import type { PokemonType } from "@/db/schema";
 import { FILTERABLE_TYPES } from "@/lib/pokedex-filter";
-import { LIGHT_TYPES, typeColor } from "@/theme/colors";
+import { typeColor } from "@/theme/colors";
 import { useColors } from "@/theme/theme";
 
+import { ModalCardMotion } from "./motion";
 import { TypeDot, TypeIcon } from "./type-badge";
 import { Divider } from "./ui";
 
@@ -102,12 +103,12 @@ export function TypeFilterCircles({
           ) : (
             <SymbolView
               name={{
-                ios: "flame",
-                android: "local_fire_department",
-                web: "local_fire_department",
+                ios: "square.grid.2x2",
+                android: "category",
+                web: "category",
               }}
               tintColor={colors["ink-subtle"]}
-              size={19}
+              size={18}
             />
           )}
         </Pressable>
@@ -149,114 +150,114 @@ export function TypeFilterCircles({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable
-          onPress={() => setOpen(false)}
+        <View
           className="flex-1 items-center justify-center px-4 py-6"
           style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
         >
           <Pressable
-            onPress={(e) => e.stopPropagation()}
-            className="w-full max-w-[380px] overflow-hidden rounded-card bg-surface"
-          >
-            {/* Header */}
-            <View className="flex-row items-center justify-between px-4 py-3">
-              <Text className="text-headline font-bold text-ink">
-                Filter by Type
-              </Text>
-              <View className="flex-row items-center gap-2">
-                {types.length > 0 && (
+            onPress={() => setOpen(false)}
+            aria-label="Close type filter"
+            className="absolute inset-0"
+          />
+          <ModalCardMotion style={{ width: "100%", maxWidth: 380 }}>
+            <View className="w-full overflow-hidden rounded-card bg-surface">
+              {/* Header */}
+              <View className="flex-row items-center justify-between px-4 py-3">
+                <Text className="text-headline font-bold text-ink">
+                  Filter by Type
+                </Text>
+                <View className="flex-row items-center gap-2">
+                  {types.length > 0 && (
+                    <Pressable
+                      onPress={() => {
+                        onChange([]);
+                        setSlot(0);
+                      }}
+                      hitSlop={6}
+                      className="rounded-full bg-sunken px-3 py-1.5 active:opacity-60"
+                    >
+                      <Text className="text-caption font-semibold text-ink-muted">
+                        Clear
+                      </Text>
+                    </Pressable>
+                  )}
                   <Pressable
-                    onPress={() => {
-                      onChange([]);
-                      setSlot(0);
-                    }}
+                    onPress={() => setOpen(false)}
                     hitSlop={6}
-                    className="rounded-full bg-sunken px-3 py-1.5 active:opacity-60"
+                    className="rounded-full bg-accent px-3.5 py-1.5 active:opacity-75"
                   >
-                    <Text className="text-caption font-semibold text-ink-muted">
-                      Clear
+                    <Text className="text-caption font-bold text-on-accent">
+                      Done
                     </Text>
                   </Pressable>
-                )}
-                <Pressable
-                  onPress={() => setOpen(false)}
-                  hitSlop={6}
-                  className="rounded-full bg-accent px-3.5 py-1.5 active:opacity-75"
-                >
-                  <Text className="text-caption font-bold text-on-accent">
-                    Done
-                  </Text>
-                </Pressable>
+                </View>
+              </View>
+              <Divider />
+
+              {/* Two interactive slot circles */}
+              <View className="flex-row items-center justify-center gap-5 px-4 py-3.5">
+                <SlotCircle
+                  label="Type 1"
+                  type={first}
+                  active={slot === 0}
+                  onPress={() => setSlot(0)}
+                  onClear={() => clearSlot(0)}
+                />
+                <Text className="text-body font-semibold text-ink-subtle">
+                  +
+                </Text>
+                <SlotCircle
+                  label="Type 2"
+                  type={second}
+                  active={slot === 1}
+                  onPress={() => setSlot(1)}
+                  onClear={() => clearSlot(1)}
+                />
+              </View>
+              <Divider />
+
+              {/* Compact 5-column circle grid: all 17 Gen 3 types at once, no scrolling */}
+              <View className="flex-row flex-wrap justify-center gap-x-2 gap-y-2.5 px-3 py-3.5">
+                {FILTERABLE_TYPES.map((type) => {
+                  const selected = types.includes(type);
+                  const bg = typeColor(type);
+                  return (
+                    <Pressable
+                      key={type}
+                      onPress={() => pickType(type)}
+                      role="checkbox"
+                      aria-checked={selected}
+                      aria-label={type}
+                      className="w-[62px] items-center gap-1 active:opacity-70"
+                    >
+                      <View
+                        className="h-11 w-11 items-center justify-center rounded-full"
+                        style={{
+                          backgroundColor: bg,
+                          opacity: types.length === 0 || selected ? 1 : 0.72,
+                          borderWidth: selected ? 2.5 : 0,
+                          borderColor: selected ? colors.ink : "transparent",
+                        }}
+                      >
+                        <TypeIcon type={type} size={22} />
+                      </View>
+                      <Text
+                        numberOfLines={1}
+                        className={`text-[11px] capitalize ${
+                          selected
+                            ? "font-bold text-ink"
+                            : "font-medium text-ink-muted"
+                        }`}
+                      >
+                        {type}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
-            <Divider />
-
-            {/* Two interactive slot circles */}
-            <View className="flex-row items-center justify-center gap-5 px-4 py-3.5">
-              <SlotCircle
-                label="Type 1"
-                type={first}
-                active={slot === 0}
-                onPress={() => setSlot(0)}
-                onClear={() => clearSlot(0)}
-              />
-              <Text className="text-body font-semibold text-ink-subtle">+</Text>
-              <SlotCircle
-                label="Type 2"
-                type={second}
-                active={slot === 1}
-                onPress={() => setSlot(1)}
-                onClear={() => clearSlot(1)}
-              />
-            </View>
-            <Divider />
-
-            {/* Compact 5-column circle grid: all 17 Gen 3 types at once, no scrolling */}
-            <View className="flex-row flex-wrap justify-center gap-x-2 gap-y-2.5 px-3 py-3.5">
-              {FILTERABLE_TYPES.map((type) => {
-                const selected = types.includes(type);
-                const bg = typeColor(type);
-                const darkText = LIGHT_TYPES.has(type);
-                return (
-                  <Pressable
-                    key={type}
-                    onPress={() => pickType(type)}
-                    role="checkbox"
-                    aria-checked={selected}
-                    aria-label={type}
-                    className="w-[62px] items-center gap-1 active:opacity-70"
-                  >
-                    <View
-                      className="h-11 w-11 items-center justify-center rounded-full"
-                      style={{
-                        backgroundColor: bg,
-                        opacity: types.length === 0 || selected ? 1 : 0.72,
-                        borderWidth: selected ? 2.5 : 0,
-                        borderColor: selected
-                          ? darkText
-                            ? "#1F2937"
-                            : colors.ink
-                          : "transparent",
-                      }}
-                    >
-                      <TypeIcon type={type} size={22} />
-                    </View>
-                    <Text
-                      numberOfLines={1}
-                      className={`text-[11px] capitalize ${
-                        selected
-                          ? "font-bold text-ink"
-                          : "font-medium text-ink-muted"
-                      }`}
-                    >
-                      {type}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </Pressable>
-        </Pressable>
+          </ModalCardMotion>
+        </View>
       </Modal>
     </>
   );

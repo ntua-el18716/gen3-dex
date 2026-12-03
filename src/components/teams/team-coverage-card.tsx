@@ -27,11 +27,22 @@ type CoverageMode = "defense" | "offense" | "matrix";
 type MatrixAxis = "defense" | "offense";
 
 function defenseCellStyle(m: number): { bg: string; text: string } {
-  if (m === 0) return { bg: "bg-sky-500/20", text: "text-sky-600" };
-  if (m <= 0.25) return { bg: "bg-emerald-500/25", text: "text-emerald-700" };
-  if (m < 1) return { bg: "bg-emerald-500/15", text: "text-emerald-600" };
-  if (m >= 4) return { bg: "bg-red-500/25", text: "text-red-600" };
-  if (m > 1) return { bg: "bg-red-500/15", text: "text-red-500" };
+  if (m === 0)
+    return { bg: "bg-sky-500/20", text: "text-sky-700 dark:text-sky-400" };
+  if (m <= 0.25)
+    return {
+      bg: "bg-emerald-500/25",
+      text: "text-emerald-700 dark:text-emerald-400",
+    };
+  if (m < 1)
+    return {
+      bg: "bg-emerald-500/15",
+      text: "text-emerald-700 dark:text-emerald-400",
+    };
+  if (m >= 4)
+    return { bg: "bg-red-500/25", text: "text-red-600 dark:text-red-400" };
+  if (m > 1)
+    return { bg: "bg-red-500/15", text: "text-red-600 dark:text-red-400" };
   return { bg: "bg-transparent", text: "text-ink-subtle" };
 }
 
@@ -141,7 +152,7 @@ export function TeamCoverageCard({
                   tintColor="#059669"
                   size={15}
                 />
-                <Text className="text-caption font-semibold text-emerald-600">
+                <Text className="text-caption font-semibold text-emerald-700 dark:text-emerald-400">
                   No shared unresisted weaknesses — solid defensive balance!
                 </Text>
               </View>
@@ -173,7 +184,7 @@ export function TeamCoverageCard({
                           isSelected
                             ? "text-canvas"
                             : row.weak > 0
-                              ? "text-red-500"
+                              ? "text-red-600 dark:text-red-400"
                               : "text-ink-subtle"
                         }`}
                         style={TABULAR}
@@ -185,7 +196,7 @@ export function TeamCoverageCard({
                           isSelected
                             ? "text-canvas/80"
                             : row.resist > 0
-                              ? "text-emerald-600"
+                              ? "text-emerald-700 dark:text-emerald-400"
                               : "text-ink-subtle"
                         }`}
                         style={TABULAR}
@@ -277,7 +288,7 @@ export function TeamCoverageCard({
                   </View>
                 </View>
               ) : (
-                <Text className="text-callout font-semibold text-emerald-600">
+                <Text className="text-callout font-semibold text-emerald-700 dark:text-emerald-400">
                   Your moves hit all 17 types super-effectively!
                 </Text>
               )}
@@ -478,7 +489,9 @@ export function TeamCoverageCard({
                           >
                             <Text
                               className={`text-micro font-bold ${
-                                hits ? "text-emerald-600" : "text-ink-subtle"
+                                hits
+                                  ? "text-emerald-700 dark:text-emerald-400"
+                                  : "text-ink-subtle"
                               }`}
                               style={TABULAR}
                             >
@@ -495,7 +508,9 @@ export function TeamCoverageCard({
                         >
                           <Text
                             className={
-                              row.weak > 0 ? "text-red-500" : "text-ink-subtle"
+                              row.weak > 0
+                                ? "text-red-600 dark:text-red-400"
+                                : "text-ink-subtle"
                             }
                           >
                             {row.weak}
@@ -504,7 +519,7 @@ export function TeamCoverageCard({
                           <Text
                             className={
                               row.resist > 0
-                                ? "text-emerald-600"
+                                ? "text-emerald-700 dark:text-emerald-400"
                                 : "text-ink-subtle"
                             }
                           >
@@ -515,7 +530,7 @@ export function TeamCoverageCard({
                         <Text
                           className={`text-micro font-bold ${
                             row.superEffectiveMoves > 0
-                              ? "text-emerald-600"
+                              ? "text-emerald-700 dark:text-emerald-400"
                               : "text-ink-subtle"
                           }`}
                           style={TABULAR}

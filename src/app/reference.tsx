@@ -65,18 +65,15 @@ export default function ReferenceScreen() {
       <Stack.Screen options={{ title: "Reference" }} />
       <Segmented
         options={[
-          { value: "moves", label: "Moves", count: all.moves.length },
-          {
-            value: "abilities",
-            label: "Abilities",
-            count: all.abilities.length,
-          },
-          { value: "items", label: "Items", count: all.items.length },
+          { value: "moves", label: "Moves" },
+          { value: "abilities", label: "Abilities" },
+          { value: "items", label: "Items" },
           { value: "charts", label: "Charts" },
           { value: "tools", label: "Tools" },
         ]}
         value={kind}
         onChange={(k) => setKind(k)}
+        fill
       />
     </>
   );
@@ -136,7 +133,7 @@ export default function ReferenceScreen() {
           badge: m.machine ?? undefined,
           left: <TypeDot type={m.type} size={20} />,
           rightNode: <CategoryIcon cls={damageClass(m)} size={15} />,
-          right: m.power > 1 ? String(m.power) : undefined,
+          right: m.power === 0 ? "—" : m.power === 1 ? "var" : String(m.power),
         }))
       : kind === "abilities"
         ? filteredAbilities.map((a) => ({
@@ -298,7 +295,10 @@ export default function ReferenceScreen() {
             </View>
             {r.rightNode}
             {r.right && (
-              <Text className="text-callout text-ink-muted" style={TABULAR}>
+              <Text
+                className={`text-callout text-ink-muted ${kind === "moves" ? "w-9 text-right" : ""}`}
+                style={TABULAR}
+              >
                 {r.right}
               </Text>
             )}

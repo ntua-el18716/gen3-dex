@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Modal, Pressable, Text, TextInput, View } from "react-native";
 
+import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
 import { Divider, Label } from "@/components/ui";
@@ -96,15 +97,17 @@ function MonActionContent({
     encounter.placement !== "party" && partyCount >= MAX_PARTY_SIZE;
 
   return (
-    <Pressable
-      onPress={onClose}
+    <View
       className="flex-1 items-center justify-center px-4 py-6"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
       <Pressable
-        onPress={(e) => e.stopPropagation()}
-        className="w-full max-w-[380px] overflow-hidden rounded-card bg-surface"
-      >
+        onPress={onClose}
+        aria-label="Close Pokémon actions"
+        className="absolute inset-0"
+      />
+      <ModalCardMotion style={{ width: "100%", maxWidth: 380 }}>
+        <View className="w-full overflow-hidden rounded-card bg-surface">
         {/* Hero */}
         <View className="flex-row items-center gap-3 p-4">
           <View style={{ opacity: encounter.placement === "dead" ? 0.5 : 1 }}>
@@ -286,8 +289,9 @@ function MonActionContent({
             </View>
           )}
         </View>
-      </Pressable>
-    </Pressable>
+        </View>
+      </ModalCardMotion>
+    </View>
   );
 }
 

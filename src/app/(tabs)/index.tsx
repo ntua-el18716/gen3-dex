@@ -405,9 +405,9 @@ export default function PokedexScreen() {
                 role="switch"
                 aria-label="Caught and Shiny tracker view"
                 aria-checked={showTracker}
-                hitSlop={4}
-                className={`h-11 w-11 items-center justify-center rounded-full active:opacity-60 ${
-                  showTracker ? "bg-accent" : "bg-surface"
+                hitSlop={6}
+                className={`h-10 w-10 items-center justify-center rounded-full active:opacity-60 ${
+                  showTracker ? "bg-accent" : "bg-sunken"
                 }`}
               >
                 <PokeballIcon
@@ -424,9 +424,9 @@ export default function PokedexScreen() {
                     ? `Filter and sort (${filterCount} active)`
                     : "Filter and sort"
                 }
-                hitSlop={4}
-                className={`h-11 w-11 items-center justify-center rounded-full active:opacity-60 ${
-                  filterCount > 0 ? "bg-accent" : "bg-surface"
+                hitSlop={6}
+                className={`h-10 w-10 items-center justify-center rounded-full active:opacity-60 ${
+                  filterCount > 0 ? "bg-accent" : "bg-sunken"
                 }`}
               >
                 <SymbolView

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { FlatList, Modal, Pressable, Text, View } from "react-native";
 
 import type { NatureInfo } from "@/components/breeding/goal-card";
+import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { Divider, TABULAR, Tag } from "@/components/ui";
 import { useDb } from "@/db";
@@ -126,7 +127,10 @@ export function BoxPickerModal({
           aria-label="Dismiss box picker"
           className="absolute inset-0"
         />
-        <View className="max-h-[82%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface">
+        <ModalCardMotion
+          style={{ width: "100%", maxWidth: 420, maxHeight: "82%" }}
+        >
+          <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
           {/* Header */}
           <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
             <View className="flex-1 gap-0.5">
@@ -272,7 +276,8 @@ export function BoxPickerModal({
               );
             }}
           />
-        </View>
+          </View>
+        </ModalCardMotion>
       </View>
     </Modal>
   );

@@ -13,7 +13,7 @@ import {
   offensiveProfile,
   REAL_TYPES,
 } from "@/lib/type-matchups";
-import { LIGHT_TYPES, typeColor } from "@/theme/colors";
+import { typeColor } from "@/theme/colors";
 import { useColors } from "@/theme/theme";
 
 type Mode = "defending" | "attacking";
@@ -142,7 +142,6 @@ export function TypeChartSection() {
                 ? defending.includes(type)
                 : attacking === type;
             const bg = typeColor(type);
-            const darkBorder = LIGHT_TYPES.has(type);
             return (
               <Pressable
                 key={type}
@@ -162,11 +161,7 @@ export function TypeChartSection() {
                     backgroundColor: bg,
                     opacity: selected ? 1 : 0.45,
                     borderWidth: selected ? 2.5 : 0,
-                    borderColor: selected
-                      ? darkBorder
-                        ? "#1F2937"
-                        : colors.ink
-                      : "transparent",
+                    borderColor: selected ? colors.ink : "transparent",
                   }}
                 >
                   <TypeIcon type={type} size={18} />

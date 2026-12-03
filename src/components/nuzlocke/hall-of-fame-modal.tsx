@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SymbolView } from "expo-symbols";
 import { Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
 
+import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
 import { Divider, TABULAR, Tag } from "@/components/ui";
@@ -102,14 +103,16 @@ export function HallOfFameModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable
-        onPress={onClose}
-        className="flex-1 items-center justify-center bg-black/55 px-4 py-8"
-      >
+      <View className="flex-1 items-center justify-center bg-black/55 px-4 py-8">
         <Pressable
-          onPress={(e) => e.stopPropagation()}
-          className="max-h-[88%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface"
+          onPress={onClose}
+          aria-label="Close Hall of Fame"
+          className="absolute inset-0"
+        />
+        <ModalCardMotion
+          style={{ width: "100%", maxWidth: 420, maxHeight: "88%" }}
         >
+          <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
           {/* Gold Champion Header */}
           <View className="overflow-hidden">
             <LinearGradient
@@ -130,15 +133,12 @@ export function HallOfFameModal({
                       android: "workspace_premium",
                       web: "workspace_premium",
                     }}
-                    tintColor="#FFFFFF"
+                    tintColor="#181C26"
                     size={22}
                   />
                 </View>
                 <View className="flex-1 gap-0.5">
-                  <Text
-                    className="text-micro font-bold uppercase tracking-wider"
-                    style={{ color: GOLD }}
-                  >
+                  <Text className="text-micro font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                     Hall of Fame · {dateLabel}
                   </Text>
                   <Text
@@ -189,55 +189,70 @@ export function HallOfFameModal({
                 </Text>
               </View>
             ) : (
-              <View className="flex-row flex-wrap gap-2">
-                {champions.map((champ, idx) => {
-                  const sp = pokemonById.get(champ.pokemonId);
-                  if (!sp) return null;
-                  return (
-                    <View
-                      key={`${champ.pokemonId}-${idx}`}
-                      className="items-center rounded-tile bg-sunken/70 p-2.5"
-                      style={{ width: "48.6%" }}
-                    >
-                      <View className="w-full flex-row items-center justify-between">
-                        <View className="flex-row gap-1">
-                          <TypeDot type={sp.type1} size={14} />
-                          {sp.type2 && <TypeDot type={sp.type2} size={14} />}
-                        </View>
-                        {champ.shiny && (
-                          <SymbolView
-                            name={{
-                              ios: "sparkles",
-                              android: "auto_awesome",
-                              web: "auto_awesome",
-                            }}
-                            tintColor={GOLD}
-                            size={13}
+              <View className="gap-2">
+                {(() => {
+                  const entries = champions.flatMap((champ, idx) => {
+                    const sp = pokemonById.get(champ.pokemonId);
+                    return sp ? [{ champ, sp, idx }] : [];
+                  });
+                  const rows: (typeof entries)[] = [];
+                  for (let i = 0; i < entries.length; i += 2) {
+                    rows.push(entries.slice(i, i + 2));
+                  }
+                  return rows.map((row, rowIdx) => (
+                    <View key={rowIdx} className="flex-row gap-2">
+                      {row.map(({ champ, sp, idx }) => (
+                        <View
+                          key={`${champ.pokemonId}-${idx}`}
+                          className="items-center rounded-tile bg-sunken/70 p-2.5"
+                          style={{ flex: 1, flexBasis: 0 }}
+                        >
+                          <View className="w-full flex-row items-center justify-between">
+                            <View className="flex-row gap-1">
+                              <TypeDot type={sp.type1} size={14} />
+                              {sp.type2 && (
+                                <TypeDot type={sp.type2} size={14} />
+                              )}
+                            </View>
+                            {champ.shiny && (
+                              <SymbolView
+                                name={{
+                                  ios: "sparkles",
+                                  android: "auto_awesome",
+                                  web: "auto_awesome",
+                                }}
+                                tintColor={GOLD}
+                                size={13}
+                              />
+                            )}
+                          </View>
+                          <Sprite
+                            id={sp.id}
+                            size={68}
+                            game={run.game}
+                            shiny={champ.shiny}
                           />
-                        )}
-                      </View>
-                      <Sprite
-                        id={sp.id}
-                        size={68}
-                        game={run.game}
-                        shiny={champ.shiny}
-                      />
-                      <Text
-                        className="text-center text-callout font-bold text-ink"
-                        numberOfLines={1}
-                      >
-                        {champ.nickname || sp.name}
-                      </Text>
-                      <Text
-                        className="text-center text-micro text-ink-subtle"
-                        numberOfLines={1}
-                      >
-                        {champ.nickname ? `${sp.name} · ` : ""}
-                        {champ.locationName}
-                      </Text>
+                          <Text
+                            className="text-center text-callout font-bold text-ink"
+                            numberOfLines={1}
+                          >
+                            {champ.nickname || sp.name}
+                          </Text>
+                          <Text
+                            className="text-center text-micro text-ink-subtle"
+                            numberOfLines={1}
+                          >
+                            {champ.nickname ? `${sp.name} · ` : ""}
+                            {champ.locationName}
+                          </Text>
+                        </View>
+                      ))}
+                      {row.length === 1 && (
+                        <View style={{ flex: 1, flexBasis: 0 }} />
+                      )}
                     </View>
-                  );
-                })}
+                  ));
+                })()}
               </View>
             )}
 
@@ -324,10 +339,10 @@ export function HallOfFameModal({
                     android: "share",
                     web: "share",
                   }}
-                  tintColor="#FFFFFF"
+                  tintColor="#181C26"
                   size={16}
                 />
-                <Text className="text-callout font-bold text-white">
+                <Text className="text-callout font-bold text-[#181C26]">
                   Share Victory
                 </Text>
               </Pressable>
@@ -341,8 +356,9 @@ export function HallOfFameModal({
               </Pressable>
             </View>
           </ScrollView>
-        </Pressable>
-      </Pressable>
+          </View>
+        </ModalCardMotion>
+      </View>
     </Modal>
   );
 }

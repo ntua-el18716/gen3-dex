@@ -50,22 +50,11 @@ export default function TeamsScreen() {
             : "Playthrough & Battle Frontier builder"
         }
         actions={
-          <>
-            <IconButton
-              name={{
-                ios: "square.and.arrow.down",
-                android: "download",
-                web: "download",
-              }}
-              label="Import teams"
-              onPress={() => router.push("/teams/import")}
-            />
-            <IconButton
-              name={{ ios: "plus", android: "add", web: "add" }}
-              label="New team"
-              onPress={create}
-            />
-          </>
+          <IconButton
+            name={{ ios: "plus", android: "add", web: "add" }}
+            label="New team"
+            onPress={create}
+          />
         }
       />
       {teams.length === 0 ? (
@@ -190,7 +179,7 @@ export default function TeamsScreen() {
                 size={16}
               />
               <Text className="text-callout font-semibold text-accent">
-                Export all
+                Back up teams
               </Text>
             </Pressable>
           </View>

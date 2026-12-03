@@ -105,6 +105,7 @@ export function ThreatList({
                   }))}
                   value={team.id}
                   onChange={setTeamId}
+                  surface="card"
                 />
               </View>
             )}

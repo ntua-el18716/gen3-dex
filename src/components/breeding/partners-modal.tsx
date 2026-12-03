@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, Text, View } from "react-native";
 
+import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
 import { Chevron, Divider, SearchField, Tag } from "@/components/ui";
@@ -82,7 +83,10 @@ function PartnersModalContent({
         aria-label="Dismiss compatible partners"
         className="absolute inset-0"
       />
-      <View className="max-h-[82%] w-full max-w-[420px] overflow-hidden rounded-card bg-surface">
+      <ModalCardMotion
+        style={{ width: "100%", maxWidth: 420, maxHeight: "82%" }}
+      >
+        <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
         {/* Header */}
         <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
           <View className="flex-1 flex-row items-center gap-2.5">
@@ -179,7 +183,8 @@ function PartnersModalContent({
             );
           }}
         />
-      </View>
+        </View>
+      </ModalCardMotion>
     </View>
   );
 }

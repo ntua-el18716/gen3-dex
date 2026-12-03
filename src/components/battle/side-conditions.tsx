@@ -97,6 +97,7 @@ export function SideConditionsPanel({
               }))}
               value={side.status}
               onChange={(status) => change({ status })}
+              surface="card"
             />
           </Field>
           <Field label="Stat changes">
@@ -157,6 +158,7 @@ export function SideConditionsPanel({
                   lightScreen: v === "light" || v === "both",
                 })
               }
+              surface="card"
             />
           </Field>
           {doubles && (

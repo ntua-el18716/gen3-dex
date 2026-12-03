@@ -285,6 +285,7 @@ export function PalaceNatureGuideCard({ accent }: { accent: string }) {
             ]}
             value={filter}
             onChange={setFilter}
+            surface="card"
           />
 
           <SearchField

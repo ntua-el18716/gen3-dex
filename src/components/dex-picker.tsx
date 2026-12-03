@@ -7,6 +7,7 @@ import { GAME_INFO } from "@/lib/games";
 import type { DexScope } from "@/lib/pokedex-filter";
 import { useColors } from "@/theme/theme";
 
+import { ModalCardMotion } from "./motion";
 import { Divider, TABULAR } from "./ui";
 
 export type { DexScope };
@@ -130,69 +131,72 @@ export function DexPicker({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable
-          onPress={() => setOpen(false)}
+        <View
           className="flex-1 items-center justify-center px-6"
           style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
         >
           <Pressable
-            onPress={(e) => e.stopPropagation()}
-            className="w-full max-w-[340px] overflow-hidden rounded-card bg-surface"
-          >
-            <View className="flex-row items-baseline justify-between px-4 pb-2.5 pt-4">
-              <Text className="text-headline font-bold text-ink">
-                Select Pokédex
-              </Text>
-              <Text className="text-caption font-medium text-ink-subtle">
-                {gameName}
-              </Text>
-            </View>
-            <Divider />
-            {options.map((opt, i) => {
-              const selected = opt.value === value;
-              return (
-                <View key={opt.value}>
-                  {i > 0 && <Divider className="ml-4" />}
-                  <Pressable
-                    onPress={() => choose(opt.value)}
-                    role="radio"
-                    aria-checked={selected}
-                    android_ripple={{ color: colors.sunken }}
-                    className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
-                      selected ? "bg-sunken/60" : ""
-                    }`}
-                  >
-                    <View className="flex-1">
-                      <Text className="text-body font-semibold text-ink">
-                        {opt.name}
-                      </Text>
-                      <Text className="text-caption text-ink-subtle">
-                        {opt.note}
-                      </Text>
-                    </View>
-                    <Text
-                      className="text-caption font-semibold text-ink-subtle"
-                      style={TABULAR}
+            onPress={() => setOpen(false)}
+            aria-label="Close Pokédex picker"
+            className="absolute inset-0"
+          />
+          <ModalCardMotion style={{ width: "100%", maxWidth: 340 }}>
+            <View className="w-full overflow-hidden rounded-card bg-surface">
+              <View className="flex-row items-baseline justify-between px-4 pb-2.5 pt-4">
+                <Text className="text-headline font-bold text-ink">
+                  Select Pokédex
+                </Text>
+                <Text className="text-caption font-medium text-ink-subtle">
+                  {gameName}
+                </Text>
+              </View>
+              <Divider />
+              {options.map((opt, i) => {
+                const selected = opt.value === value;
+                return (
+                  <View key={opt.value}>
+                    {i > 0 && <Divider className="ml-4" />}
+                    <Pressable
+                      onPress={() => choose(opt.value)}
+                      role="radio"
+                      aria-checked={selected}
+                      android_ripple={{ color: colors.sunken }}
+                      className={`flex-row items-center gap-3 px-4 py-3 active:bg-sunken ${
+                        selected ? "bg-sunken/60" : ""
+                      }`}
                     >
-                      {counts[opt.value]}
-                    </Text>
-                    {selected && (
-                      <SymbolView
-                        name={{
-                          ios: "checkmark",
-                          android: "check",
-                          web: "check",
-                        }}
-                        tintColor={colors.accent}
-                        size={18}
-                      />
-                    )}
-                  </Pressable>
-                </View>
-              );
-            })}
-          </Pressable>
-        </Pressable>
+                      <View className="flex-1">
+                        <Text className="text-body font-semibold text-ink">
+                          {opt.name}
+                        </Text>
+                        <Text className="text-caption text-ink-subtle">
+                          {opt.note}
+                        </Text>
+                      </View>
+                      <Text
+                        className="text-caption font-semibold text-ink-subtle"
+                        style={TABULAR}
+                      >
+                        {counts[opt.value]}
+                      </Text>
+                      {selected && (
+                        <SymbolView
+                          name={{
+                            ios: "checkmark",
+                            android: "check",
+                            web: "check",
+                          }}
+                          tintColor={colors.accent}
+                          size={18}
+                        />
+                      )}
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          </ModalCardMotion>
+        </View>
       </Modal>
     </>
   );

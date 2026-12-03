@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useMemo } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { ItemIcon } from "@/components/item-icon";
 import { Sprite } from "@/components/sprite";
@@ -17,6 +17,7 @@ import {
   toggleStatInList,
   type BreedingGoal,
 } from "@/lib/breeding-goals";
+import { confirmAction } from "@/lib/confirm";
 import { GAME_INFO } from "@/lib/games";
 import { DISPLAY_STATS, STAT_SHORT } from "@/lib/stat-labels";
 import { natureEffect } from "@/lib/team-labels";
@@ -163,14 +164,12 @@ export function GoalCard({
   }, [goal.eggsHatched, hasIvTargets, needNature, odds.combinedProbability]);
 
   const confirmDelete = () => {
-    Alert.alert(
-      `Remove ${meta.species.name} goal?`,
-      "This removes the saved breeding plan and hatch count.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Remove", style: "destructive", onPress: onDelete },
-      ],
-    );
+    confirmAction({
+      title: `Remove ${meta.species.name} goal?`,
+      message: "This removes the saved breeding plan and hatch count.",
+      confirmLabel: "Remove",
+      onConfirm: onDelete,
+    });
   };
 
   const partnerLabel = meta.dittoOnly
@@ -362,7 +361,7 @@ export function GoalCard({
                 role="checkbox"
                 aria-checked={goal.everstone}
                 className={`flex-row items-center justify-between gap-2.5 rounded-tile px-3 py-2 active:opacity-75 ${
-                  goal.everstone ? "bg-accent/12" : "bg-sunken/70"
+                  goal.everstone ? "bg-accent/15" : "bg-sunken/70"
                 }`}
               >
                 <View className="flex-1 flex-row items-center gap-2">
@@ -417,7 +416,7 @@ export function GoalCard({
               <Pressable
                 onPress={onOpenBoxPicker}
                 className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 active:opacity-70 ${
-                  compatibleBoxCount > 0 ? "bg-accent/12" : "bg-sunken"
+                  compatibleBoxCount > 0 ? "bg-accent/15" : "bg-sunken"
                 }`}
               >
                 <SymbolView
@@ -632,7 +631,9 @@ export function GoalCard({
                     })`
                   : ""}
                 {" · "}
-                {isEmerald ? "Emerald shrinking-pool" : "R/S/FR/LG distinct-3"}
+                {isEmerald
+                  ? "Emerald IV inheritance"
+                  : "R/S/FR/LG IV inheritance"}
               </Text>
 
               {coachingTip && (

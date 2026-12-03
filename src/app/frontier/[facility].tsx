@@ -330,6 +330,7 @@ function Facility({ info }: { info: FacilityInfo }) {
               ]}
               value={encounter}
               onChange={setEncounter}
+              surface="card"
             />
           </Field>
         )}
@@ -666,27 +667,44 @@ function SetsExplorer({
         </View>
       )}
       {picked === null && (
-        <View className="flex-row flex-wrap gap-2">
-          {shown.map((s) => (
-            <Pressable
-              key={s.id}
-              onPress={() => setPicked(s.id)}
-              className="w-[23%] flex-grow items-center rounded-tile bg-surface pb-2 pt-1 active:opacity-60"
-            >
-              <Sprite id={s.id} size={56} game="emerald" />
-              <Text
-                className="px-1 text-micro font-semibold text-ink"
-                numberOfLines={1}
-              >
-                {s.name}
-              </Text>
-              <Text className="text-micro text-ink-subtle">
-                {s.count} {s.count === 1 ? "set" : "sets"}
-              </Text>
-            </Pressable>
-          ))}
+        <View className="gap-1.5">
+          {(() => {
+            const rows: (typeof shown)[] = [];
+            for (let i = 0; i < shown.length; i += 4) {
+              rows.push(shown.slice(i, i + 4));
+            }
+            return rows.map((row, rowIdx) => (
+              <View key={rowIdx} className="flex-row gap-1.5">
+                {row.map((s) => (
+                  <Pressable
+                    key={s.id}
+                    onPress={() => setPicked(s.id)}
+                    className="items-center rounded-tile bg-surface pb-2 pt-1 active:opacity-60"
+                    style={{ flex: 1, flexBasis: 0 }}
+                  >
+                    <Sprite id={s.id} size={56} game="emerald" />
+                    <Text
+                      className="px-1 text-micro font-semibold text-ink"
+                      numberOfLines={1}
+                    >
+                      {s.name}
+                    </Text>
+                    <Text className="text-micro text-ink-subtle">
+                      {s.count} {s.count === 1 ? "set" : "sets"}
+                    </Text>
+                  </Pressable>
+                ))}
+                {Array.from({ length: 4 - row.length }).map((_, padIdx) => (
+                  <View
+                    key={`pad-${padIdx}`}
+                    style={{ flex: 1, flexBasis: 0 }}
+                  />
+                ))}
+              </View>
+            ));
+          })()}
           {shown.length === 0 && q !== "" && (
-            <Text className="flex-1 p-6 text-center text-body text-ink-muted">
+            <Text className="p-6 text-center text-body text-ink-muted">
               No opponent here uses “{query}”.
             </Text>
           )}

@@ -1,6 +1,6 @@
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import type { NatureInfo } from "@/components/breeding/goal-card";
 import { Sprite } from "@/components/sprite";
@@ -10,6 +10,7 @@ import { getBreedingSpeciesMap } from "@/db/breeding-queries";
 import { EGG_GROUPS, type EggGroup, type Game, type Stat } from "@/db/schema";
 import { DITTO_ID, formatEggGroups } from "@/lib/breeding";
 import type { SavedBreeder } from "@/lib/breeding-goals";
+import { confirmAction } from "@/lib/confirm";
 import { titleCase } from "@/lib/pokemon-format";
 import { DISPLAY_STATS, STAT_SHORT } from "@/lib/stat-labels";
 import { useColors } from "@/theme/theme";
@@ -154,14 +155,12 @@ export function BreedersTab({
   };
 
   const confirmDelete = (b: SavedBreeder, name: string) => {
-    Alert.alert(
-      `Remove ${name}?`,
-      "Remove this Pokémon from your 31-IV Breeders Box?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Remove", style: "destructive", onPress: () => onDelete(b.id) },
-      ],
-    );
+    confirmAction({
+      title: `Remove ${name}?`,
+      message: "Remove this Pokémon from your 31-IV Breeders Box?",
+      confirmLabel: "Remove",
+      onConfirm: () => onDelete(b.id),
+    });
   };
 
   return (
@@ -231,7 +230,7 @@ export function BreedersTab({
             ) : (
               <Pressable
                 onPress={onAdd}
-                className="bg-accent/12 flex-row items-center gap-1 rounded-full px-2.5 py-1 active:opacity-70"
+                className="flex-row items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 active:opacity-70"
               >
                 <SymbolView
                   name={{ ios: "plus", android: "add", web: "add" }}

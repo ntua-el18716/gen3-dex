@@ -8,7 +8,7 @@ import { useDb } from "@/db";
 import type { Stat } from "@/db/schema";
 import { listNatures } from "@/db/team-queries";
 import { GEN3_PHYSICAL_TYPES, GEN3_SPECIAL_TYPES } from "@/lib/damage-class";
-import { STAT_NAME, STAT_SHORT, TONE_TEXT } from "@/lib/stat-labels";
+import { STAT_NAME, TONE_TEXT } from "@/lib/stat-labels";
 
 import { TypeChartSection } from "./type-chart-card";
 
@@ -154,9 +154,9 @@ export function ChartsView() {
                         +{STAT_NAME[n.increasedStat!]}
                       </Text>
                       <Text
-                        className={`min-w-[68px] text-right text-callout font-semibold ${TONE_TEXT.lowered}`}
+                        className={`min-w-[76px] text-right text-callout font-semibold ${TONE_TEXT.lowered}`}
                       >
-                        −{STAT_SHORT[n.decreasedStat!]}
+                        −{STAT_NAME[n.decreasedStat!]}
                       </Text>
                     </View>
                   )}

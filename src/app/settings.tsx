@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { ModalCardMotion } from "@/components/motion";
 import {
   Card,
   Divider,
@@ -352,89 +353,90 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setExportOpen(false)}
       >
-        <Pressable
-          onPress={() => setExportOpen(false)}
-          className="flex-1 items-center justify-center bg-black/50 px-5"
-        >
+        <View className="flex-1 items-center justify-center bg-black/50 px-5">
           <Pressable
-            onPress={(e) => e.stopPropagation()}
-            className="w-full max-w-[420px] gap-3 rounded-card bg-surface p-4"
-          >
-            <View className="flex-row items-center justify-between">
-              <Text className="text-title font-bold text-ink">
-                Export Backup
-              </Text>
-              <Pressable
-                onPress={() => setExportOpen(false)}
-                hitSlop={8}
-                className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
-              >
-                <SymbolView
-                  name={{ ios: "xmark", android: "close", web: "close" }}
-                  tintColor={colors.ink}
-                  size={14}
-                />
-              </Pressable>
-            </View>
-            <Text className="text-caption text-ink-subtle">
-              Copy to clipboard or save as a portable .json file to back up your
-              data.
-            </Text>
-            <TextInput
-              value={backupJson}
-              editable={false}
-              multiline
-              selectTextOnFocus
-              className="h-44 rounded-tile bg-sunken p-3 font-mono text-[11px] text-ink"
-              style={{ textAlignVertical: "top" }}
-            />
-            {exportNote && (
-              <Text className="text-caption font-semibold text-accent">
-                {exportNote}
-              </Text>
-            )}
-            <View className="flex-row gap-2">
-              <Pressable
-                onPress={handleCopyBackup}
-                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile bg-sunken py-2.5 active:opacity-75"
-              >
-                <SymbolView
-                  name={{
-                    ios: copied ? "checkmark" : "doc.on.doc",
-                    android: copied ? "check" : "content_copy",
-                    web: copied ? "check" : "content_copy",
-                  }}
-                  tintColor={copied ? colors.accent : colors.ink}
-                  size={15}
-                />
-                <Text
-                  className={`text-callout font-semibold ${
-                    copied ? "text-accent" : "text-ink"
-                  }`}
+            onPress={() => setExportOpen(false)}
+            aria-label="Close export backup"
+            className="absolute inset-0"
+          />
+          <ModalCardMotion style={{ width: "100%", maxWidth: 420 }}>
+            <View className="w-full gap-3 rounded-card bg-surface p-4">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-title font-bold text-ink">
+                  Export Backup
+                </Text>
+                <Pressable
+                  onPress={() => setExportOpen(false)}
+                  hitSlop={8}
+                  className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
                 >
-                  {copied ? "Copied" : "Copy JSON"}
+                  <SymbolView
+                    name={{ ios: "xmark", android: "close", web: "close" }}
+                    tintColor={colors.ink}
+                    size={14}
+                  />
+                </Pressable>
+              </View>
+              <Text className="text-caption text-ink-subtle">
+                Copy to clipboard or save as a portable .json file to back up
+                your data.
+              </Text>
+              <TextInput
+                value={backupJson}
+                editable={false}
+                multiline
+                selectTextOnFocus
+                className="h-44 rounded-tile bg-sunken p-3 font-mono text-[11px] text-ink"
+                style={{ textAlignVertical: "top" }}
+              />
+              {exportNote && (
+                <Text className="text-caption font-semibold text-accent">
+                  {exportNote}
                 </Text>
-              </Pressable>
-              <Pressable
-                onPress={handleSaveJsonFile}
-                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile bg-accent py-2.5 active:opacity-80"
-              >
-                <SymbolView
-                  name={{
-                    ios: "square.and.arrow.up",
-                    android: "ios_share",
-                    web: "download",
-                  }}
-                  tintColor={colors["on-accent"]}
-                  size={15}
-                />
-                <Text className="text-callout font-bold text-on-accent">
-                  Save .json
-                </Text>
-              </Pressable>
+              )}
+              <View className="flex-row gap-2">
+                <Pressable
+                  onPress={handleCopyBackup}
+                  className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile bg-sunken py-2.5 active:opacity-75"
+                >
+                  <SymbolView
+                    name={{
+                      ios: copied ? "checkmark" : "doc.on.doc",
+                      android: copied ? "check" : "content_copy",
+                      web: copied ? "check" : "content_copy",
+                    }}
+                    tintColor={copied ? colors.accent : colors.ink}
+                    size={15}
+                  />
+                  <Text
+                    className={`text-callout font-semibold ${
+                      copied ? "text-accent" : "text-ink"
+                    }`}
+                  >
+                    {copied ? "Copied" : "Copy JSON"}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleSaveJsonFile}
+                  className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile bg-accent py-2.5 active:opacity-80"
+                >
+                  <SymbolView
+                    name={{
+                      ios: "square.and.arrow.up",
+                      android: "ios_share",
+                      web: "download",
+                    }}
+                    tintColor={colors["on-accent"]}
+                    size={15}
+                  />
+                  <Text className="text-callout font-bold text-on-accent">
+                    Save .json
+                  </Text>
+                </Pressable>
+              </View>
             </View>
-          </Pressable>
-        </Pressable>
+          </ModalCardMotion>
+        </View>
       </Modal>
 
       {/* Restore Modal */}
@@ -444,18 +446,22 @@ export default function SettingsScreen() {
         animationType="fade"
         onRequestClose={() => setRestoreOpen(false)}
       >
-        <Pressable
-          onPress={() => setRestoreOpen(false)}
-          className="flex-1 items-center justify-center bg-black/50 px-5"
-        >
+        <View className="flex-1 items-center justify-center bg-black/50 px-5">
+          <Pressable
+            onPress={() => setRestoreOpen(false)}
+            aria-label="Close restore backup"
+            className="absolute inset-0"
+          />
           {restoreOpen && (
-            <RestoreBackupSheet
-              key={restoreKey}
-              onCancel={() => setRestoreOpen(false)}
-              onRestore={handleRestore}
-            />
+            <ModalCardMotion style={{ width: "100%", maxWidth: 420 }}>
+              <RestoreBackupSheet
+                key={restoreKey}
+                onCancel={() => setRestoreOpen(false)}
+                onRestore={handleRestore}
+              />
+            </ModalCardMotion>
           )}
-        </Pressable>
+        </View>
       </Modal>
     </ScrollView>
   );
@@ -505,10 +511,7 @@ function RestoreBackupSheet({
   };
 
   return (
-    <Pressable
-      onPress={(e) => e.stopPropagation()}
-      className="w-full max-w-[420px] gap-3 rounded-card bg-surface p-4"
-    >
+    <View className="w-full gap-3 rounded-card bg-surface p-4">
       <View className="flex-row items-center justify-between">
         <Text className="text-title font-bold text-ink">Restore Backup</Text>
         <Pressable
@@ -606,6 +609,6 @@ function RestoreBackupSheet({
           <Text className="text-callout font-semibold text-ink">Cancel</Text>
         </Pressable>
       </View>
-    </Pressable>
+    </View>
   );
 }

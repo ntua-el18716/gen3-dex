@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
 import { Divider, Label, SearchField, Tag } from "@/components/ui";
@@ -158,7 +159,10 @@ function GoalModalContent({
           aria-label="Dismiss goal modal"
           className="absolute inset-0"
         />
-        <View className="max-h-[88%] w-full max-w-[440px] overflow-hidden rounded-card bg-surface">
+        <ModalCardMotion
+          style={{ width: "100%", maxWidth: 440, maxHeight: "88%" }}
+        >
+          <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
           {/* Header */}
           <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
             <View className="flex-1 gap-0.5">
@@ -519,7 +523,8 @@ function GoalModalContent({
               </View>
             </>
           )}
-        </View>
+          </View>
+        </ModalCardMotion>
       </View>
     </KeyboardAvoidingView>
   );

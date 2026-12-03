@@ -1,7 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useColorScheme } from "nativewind";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { EncounterModal } from "@/components/nuzlocke/encounter-modal";
@@ -68,6 +69,7 @@ type UndoToast = {
 export default function NuzlockeScreen() {
   const db = useDb();
   const colors = useColors();
+  const scheme = useColorScheme().colorScheme === "dark" ? "dark" : "light";
   const { surface, accent: accentRgb } = usePalette();
   const { game: currentGame, setGame } = useCurrentGame();
   const { addTeams } = useTeams();
@@ -96,6 +98,12 @@ export default function NuzlockeScreen() {
   /** Location ID of a boxed mon currently choosing a party slot to swap with. */
   const [swappingBoxLocId, setSwappingBoxLocId] = useState<number | null>(null);
   const [undoToast, setUndoToast] = useState<UndoToast | null>(null);
+
+  useEffect(() => {
+    if (!undoToast) return;
+    const timer = setTimeout(() => setUndoToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [undoToast]);
 
   const [runModalOpen, setRunModalOpen] = useState(false);
   const [runModalTab, setRunModalTab] = useState<"runs" | "new">("runs");
@@ -435,13 +443,10 @@ export default function NuzlockeScreen() {
                             android: "workspace_premium",
                             web: "workspace_premium",
                           }}
-                          tintColor="#E2B33C"
+                          tintColor={scheme === "dark" ? "#FCD34D" : "#B45309"}
                           size={18}
                         />
-                        <Text
-                          className="text-title font-bold"
-                          style={{ color: "#E2B33C" }}
-                        >
+                        <Text className="text-title font-bold text-amber-700 dark:text-amber-300">
                           Hall of Fame!
                         </Text>
                       </View>
@@ -806,11 +811,17 @@ export default function NuzlockeScreen() {
                       android: "workspace_premium",
                       web: "workspace_premium",
                     }}
-                    tintColor={runWon ? "#FFFFFF" : "#E2B33C"}
+                    tintColor={
+                      runWon
+                        ? "#181C26"
+                        : scheme === "dark"
+                          ? "#FCD34D"
+                          : "#B45309"
+                    }
                     size={13}
                   />
                   <Text
-                    className={`text-caption font-bold ${runWon ? "text-white" : "text-ink"}`}
+                    className={`text-caption font-bold ${runWon ? "text-[#181C26]" : "text-ink"}`}
                   >
                     {activeRun.hallOfFame
                       ? "View Hall of Fame"
@@ -900,136 +911,151 @@ export default function NuzlockeScreen() {
                     </Pressable>
                   </Card>
                 ) : (
-                  <View className="flex-row flex-wrap gap-2.5">
-                    {party.map((enc) => {
-                      const sp = enc.pokemonId
-                        ? pokemonById.get(enc.pokemonId)
-                        : undefined;
-                      if (!sp) return null;
-                      const canEvolve =
-                        (evolutionsOf.get(sp.id)?.length ?? 0) > 0;
-                      const displayName = enc.nickname || sp.name;
-                      const tint = hexToRgb(typeColor(sp.type1));
-                      const cardGradient = [
-                        mix(tint, surface, 0.16),
-                        mix(tint, surface, 0.03),
-                      ] as const;
-                      return (
-                        <Pressable
-                          key={enc.locationId}
-                          onPress={() => setSelectedMon(enc)}
-                          className="overflow-hidden rounded-card bg-surface p-3 active:opacity-80"
-                          style={{ width: "48.5%" }}
-                        >
-                          <LinearGradient
-                            colors={cardGradient}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={{ position: "absolute", inset: 0 }}
-                          />
-                          <View className="flex-row items-center justify-between">
-                            <View className="flex-row gap-1">
-                              <TypeDot type={sp.type1} size={16} />
-                              {sp.type2 && (
-                                <TypeDot type={sp.type2} size={16} />
-                              )}
-                            </View>
-                            <View className="flex-row items-center gap-1">
-                              {enc.shiny && (
-                                <SymbolView
-                                  name={{
-                                    ios: "sparkles",
-                                    android: "auto_awesome",
-                                    web: "auto_awesome",
-                                  }}
-                                  tintColor="#E2B33C"
-                                  size={14}
+                  <View className="gap-2.5">
+                    {(() => {
+                      const entries = party.flatMap((enc) => {
+                        const sp = enc.pokemonId
+                          ? pokemonById.get(enc.pokemonId)
+                          : undefined;
+                        return sp ? [{ enc, sp }] : [];
+                      });
+                      const rows: (typeof entries)[] = [];
+                      for (let i = 0; i < entries.length; i += 2) {
+                        rows.push(entries.slice(i, i + 2));
+                      }
+                      return rows.map((row, rowIdx) => (
+                        <View key={rowIdx} className="flex-row gap-2.5">
+                          {row.map(({ enc, sp }) => {
+                            const canEvolve =
+                              (evolutionsOf.get(sp.id)?.length ?? 0) > 0;
+                            const displayName = enc.nickname || sp.name;
+                            const tint = hexToRgb(typeColor(sp.type1));
+                            const cardGradient = [
+                              mix(tint, surface, 0.16),
+                              mix(tint, surface, 0.03),
+                            ] as const;
+                            return (
+                              <Pressable
+                                key={enc.locationId}
+                                onPress={() => setSelectedMon(enc)}
+                                className="overflow-hidden rounded-card bg-surface p-3 active:opacity-80"
+                                style={{ flex: 1, flexBasis: 0 }}
+                              >
+                                <LinearGradient
+                                  colors={cardGradient}
+                                  start={{ x: 0, y: 0 }}
+                                  end={{ x: 1, y: 1 }}
+                                  style={{ position: "absolute", inset: 0 }}
                                 />
-                              )}
-                              {canEvolve && (
-                                <SymbolView
-                                  name={{
-                                    ios: "arrow.up.circle.fill",
-                                    android: "upgrade",
-                                    web: "upgrade",
-                                  }}
-                                  tintColor={colors.accent}
-                                  size={15}
-                                />
-                              )}
-                            </View>
-                          </View>
-                          <View className="items-center py-1">
-                            <Sprite
-                              id={sp.id}
-                              size={72}
-                              game={activeRun.game}
-                              shiny={enc.shiny}
-                            />
-                          </View>
-                          <Text
-                            className="text-center text-callout font-bold text-ink"
-                            numberOfLines={1}
-                          >
-                            {displayName}
-                          </Text>
-                          <Text
-                            className="text-center text-caption text-ink-subtle"
-                            numberOfLines={1}
-                          >
-                            {enc.nickname ? sp.name : enc.locationName}
-                          </Text>
+                                <View className="flex-row items-center justify-between">
+                                  <View className="flex-row gap-1">
+                                    <TypeDot type={sp.type1} size={16} />
+                                    {sp.type2 && (
+                                      <TypeDot type={sp.type2} size={16} />
+                                    )}
+                                  </View>
+                                  <View className="flex-row items-center gap-1">
+                                    {enc.shiny && (
+                                      <SymbolView
+                                        name={{
+                                          ios: "sparkles",
+                                          android: "auto_awesome",
+                                          web: "auto_awesome",
+                                        }}
+                                        tintColor="#E2B33C"
+                                        size={14}
+                                      />
+                                    )}
+                                    {canEvolve && (
+                                      <SymbolView
+                                        name={{
+                                          ios: "arrow.up.circle.fill",
+                                          android: "upgrade",
+                                          web: "upgrade",
+                                        }}
+                                        tintColor={colors.accent}
+                                        size={15}
+                                      />
+                                    )}
+                                  </View>
+                                </View>
+                                <View className="items-center py-1">
+                                  <Sprite
+                                    id={sp.id}
+                                    size={72}
+                                    game={activeRun.game}
+                                    shiny={enc.shiny}
+                                  />
+                                </View>
+                                <Text
+                                  className="text-center text-callout font-bold text-ink"
+                                  numberOfLines={1}
+                                >
+                                  {displayName}
+                                </Text>
+                                <Text
+                                  className="text-center text-caption text-ink-subtle"
+                                  numberOfLines={1}
+                                >
+                                  {enc.nickname ? sp.name : enc.locationName}
+                                </Text>
 
-                          {/* 1-tap Box / RIP quick actions */}
-                          <View className="mt-2.5 flex-row gap-1.5">
-                            <Pressable
-                              onPress={(e) => {
-                                e.stopPropagation();
-                                quickMove(enc, "box", displayName);
-                              }}
-                              hitSlop={4}
-                              aria-label={`Move ${displayName} to PC Box`}
-                              className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-surface/85 py-1.5 active:opacity-60"
-                            >
-                              <SymbolView
-                                name={{
-                                  ios: "archivebox",
-                                  android: "inventory_2",
-                                  web: "inventory_2",
-                                }}
-                                tintColor={colors["ink-muted"]}
-                                size={12}
-                              />
-                              <Text className="text-[11px] font-semibold text-ink-muted">
-                                Box
-                              </Text>
-                            </Pressable>
-                            <Pressable
-                              onPress={(e) => {
-                                e.stopPropagation();
-                                quickMove(enc, "dead", displayName);
-                              }}
-                              hitSlop={4}
-                              aria-label={`Mark ${displayName} fallen`}
-                              className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-red-500/10 py-1.5 active:opacity-60"
-                            >
-                              <SymbolView
-                                name={{
-                                  ios: "heart.slash",
-                                  android: "heart_broken",
-                                  web: "heart_broken",
-                                }}
-                                tintColor="#EF4444"
-                                size={12}
-                              />
-                              <Text className="text-[11px] font-semibold text-red-500">
-                                RIP
-                              </Text>
-                            </Pressable>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
+                                {/* 1-tap Box / RIP quick actions */}
+                                <View className="mt-2.5 flex-row gap-1.5">
+                                  <Pressable
+                                    onPress={(e) => {
+                                      e.stopPropagation();
+                                      quickMove(enc, "box", displayName);
+                                    }}
+                                    hitSlop={4}
+                                    aria-label={`Move ${displayName} to PC Box`}
+                                    className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-surface/85 py-1.5 active:opacity-60"
+                                  >
+                                    <SymbolView
+                                      name={{
+                                        ios: "archivebox",
+                                        android: "inventory_2",
+                                        web: "inventory_2",
+                                      }}
+                                      tintColor={colors["ink-muted"]}
+                                      size={12}
+                                    />
+                                    <Text className="text-[11px] font-semibold text-ink-muted">
+                                      Box
+                                    </Text>
+                                  </Pressable>
+                                  <Pressable
+                                    onPress={(e) => {
+                                      e.stopPropagation();
+                                      quickMove(enc, "dead", displayName);
+                                    }}
+                                    hitSlop={4}
+                                    aria-label={`Mark ${displayName} fallen`}
+                                    className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-red-500/10 py-1.5 active:opacity-60"
+                                  >
+                                    <SymbolView
+                                      name={{
+                                        ios: "heart.slash",
+                                        android: "heart_broken",
+                                        web: "heart_broken",
+                                      }}
+                                      tintColor="#EF4444"
+                                      size={12}
+                                    />
+                                    <Text className="text-[11px] font-semibold text-red-500">
+                                      RIP
+                                    </Text>
+                                  </Pressable>
+                                </View>
+                              </Pressable>
+                            );
+                          })}
+                          {row.length === 1 && (
+                            <View style={{ flex: 1, flexBasis: 0 }} />
+                          )}
+                        </View>
+                      ));
+                    })()}
                   </View>
                 )}
               </View>

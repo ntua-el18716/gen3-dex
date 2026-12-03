@@ -2,7 +2,6 @@ import { SymbolView } from "expo-symbols";
 import { useColorScheme } from "nativewind";
 import { useState } from "react";
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -12,8 +11,10 @@ import {
   View,
 } from "react-native";
 
+import { ModalCardMotion } from "@/components/motion";
 import { Divider, Label } from "@/components/ui";
 import { GAMES, type Game } from "@/db/schema";
+import { confirmAction } from "@/lib/confirm";
 import { GAME_INFO } from "@/lib/games";
 import {
   DEFAULT_NUZLOCKE_RULES,
@@ -96,32 +97,30 @@ function RunModalContent({
   };
 
   const confirmDelete = (run: NuzlockeRun) => {
-    Alert.alert(
-      "Delete Nuzlocke run?",
-      `Remove "${run.name}" and all its logged encounters?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => onDeleteRun(run.id),
-        },
-      ],
-    );
+    confirmAction({
+      title: "Delete Nuzlocke run?",
+      message: `Remove "${run.name}" and all its logged encounters?`,
+      confirmLabel: "Delete",
+      onConfirm: () => onDeleteRun(run.id),
+    });
   };
 
   const showNewForm = tab === "new" || runs.length === 0;
 
   return (
-    <Pressable
-      onPress={onClose}
+    <View
       className="flex-1 items-center justify-center px-4 py-8"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
       <Pressable
-        onPress={(e) => e.stopPropagation()}
-        className="max-h-[85%] w-full max-w-[400px] overflow-hidden rounded-card bg-surface"
+        onPress={onClose}
+        aria-label="Close runs modal"
+        className="absolute inset-0"
+      />
+      <ModalCardMotion
+        style={{ width: "100%", maxWidth: 400, maxHeight: "85%" }}
       >
+        <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
         <View className="flex-row items-center justify-between px-4 py-3.5">
           <Text className="text-headline font-bold text-ink">
             {showNewForm ? "New Nuzlocke Run" : "Your Runs"}
@@ -284,13 +283,12 @@ function RunModalContent({
                                 android: "workspace_premium",
                                 web: "workspace_premium",
                               }}
-                              tintColor="#E2B33C"
+                              tintColor={
+                                scheme === "dark" ? "#FCD34D" : "#B45309"
+                              }
                               size={11}
                             />
-                            <Text
-                              className="text-[10px] font-bold"
-                              style={{ color: "#E2B33C" }}
-                            >
+                            <Text className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
                               HoF
                             </Text>
                           </View>
@@ -340,8 +338,9 @@ function RunModalContent({
             })}
           </ScrollView>
         )}
-      </Pressable>
-    </Pressable>
+        </View>
+      </ModalCardMotion>
+    </View>
   );
 }
 

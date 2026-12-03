@@ -134,6 +134,7 @@ function TeamEditor({ team }: { team: Team }) {
             }))}
             value={team.purpose}
             onChange={(p) => updateTeam(team.id, (t) => withPurpose(t, p))}
+            surface="card"
           />
         </View>
 

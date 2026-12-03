@@ -112,7 +112,7 @@ export function TeamCard({ team }: { team: Team }) {
                         tintColor="#D97706"
                         size={10}
                       />
-                      <Text className="text-[10px] font-bold text-amber-600">
+                      <Text className="text-[10px] font-bold text-amber-700 dark:text-amber-400">
                         Rules
                       </Text>
                     </View>
