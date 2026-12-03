@@ -49,6 +49,22 @@ describe("app-backup", () => {
     expect(restored!.frontierSymbols.pike).toBe("silver");
   });
 
+  it("preserves undefined for omitted breeding fields in older v1 backups", () => {
+    const legacy = JSON.stringify({
+      app: "gen3-companion",
+      version: 1,
+      exportedAt: "2026-01-01T00:00:00.000Z",
+      teams: [],
+      dexTracker: {},
+      nuzlocke: { runs: [], activeRunId: null },
+      frontierSymbols: {},
+    });
+    const restored = parseAppBackup(legacy);
+    expect(restored).not.toBeNull();
+    expect(restored!.breedingGoals).toBeUndefined();
+    expect(restored!.savedBreeders).toBeUndefined();
+  });
+
   it("rejects non-backup JSON or garbage text", () => {
     expect(parseAppBackup("not json")).toBeNull();
     expect(parseAppBackup('{"app":"other","version":1}')).toBeNull();

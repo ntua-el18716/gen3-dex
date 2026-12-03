@@ -11,7 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { readPreference, writePreference } from "@/lib/preferences";
 import { GAMES, type Game } from "@/db/schema";
@@ -134,7 +134,7 @@ export function useColors(): Record<ColorToken, string> {
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   const scheme = useScheme();
   const { game } = useCurrentGame();
-  const { colors, themeVars } = BUNDLES[scheme][game];
+  const { rgb, colors, themeVars } = BUNDLES[scheme][game];
 
   const [preference, setPreferenceState] = useState(initialPreference);
   const setPreference = useCallback((next: ThemePreference) => {
@@ -149,6 +149,16 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     () => ({ preference, setPreference }),
     [preference, setPreference],
   );
+
+  // React Native Web portals <Modal> directly into document.body, outside the
+  // themeVars <View>. Mirror the active CSS variables on <html> so modals match.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    const root = document.documentElement.style;
+    for (const [token, c] of Object.entries(rgb)) {
+      root.setProperty(`--${token}`, c.join(" "));
+    }
+  }, [rgb]);
 
   // The window behind the app (visible under Android's navigation bar).
   useEffect(() => {

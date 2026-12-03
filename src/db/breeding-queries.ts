@@ -7,6 +7,7 @@ import {
   type EggMoveBreedingPlan,
   type EvolutionEdge,
 } from "@/lib/breeding";
+import { isUnusedMap } from "@/lib/places";
 
 import type { Db } from "./queries";
 import {
@@ -15,6 +16,7 @@ import {
   evolution,
   GAMES,
   learnset,
+  location,
   machine,
   move,
   pokemon,
@@ -80,10 +82,12 @@ function getInGameIds(db: Db, game: Game): Set<number> {
 
   ids = new Set<number>([
     ...db
-      .selectDistinct({ id: encounter.pokemonId })
+      .selectDistinct({ id: encounter.pokemonId, key: location.key })
       .from(encounter)
+      .innerJoin(location, eq(location.id, encounter.locationId))
       .where(eq(encounter.game, game))
       .all()
+      .filter((r) => !isUnusedMap(r.key))
       .map((r) => r.id),
     ...db
       .selectDistinct({ id: staticEncounter.pokemonId })

@@ -181,9 +181,16 @@ function Picker({
   }, [db, field, slot, index, member, team.game, allMoves]);
 
   const q = query.trim().toLowerCase();
+  const digits = q.replace(/^#/, "");
+  const paddedNum = /^\d+$/.test(digits)
+    ? `#${digits.padStart(3, "0")}`
+    : null;
   const shown = q
     ? options.filter(
-        (o) => o.title.toLowerCase().includes(q) || o.aside === `#${q}`,
+        (o) =>
+          o.title.toLowerCase().includes(q) ||
+          o.aside === `#${q}` ||
+          (paddedNum !== null && o.aside === paddedNum),
       )
     : options;
 

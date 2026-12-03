@@ -11,12 +11,19 @@ import { readPreference, writePreference } from "@/lib/preferences";
 
 const SHOW_NUZLOCKE_KEY = "settings.show-nuzlocke-tab";
 const SHOW_BREEDING_KEY = "settings.show-breeding-tab";
+const LIST_LAYOUT_KEY = "listLayout";
+
+/** Where the sprite sits on the Pokédex list cards (both designs were liked). */
+export const LIST_LAYOUTS = ["sprite-right", "sprite-left"] as const;
+export type ListLayout = (typeof LIST_LAYOUTS)[number];
 
 type AppSettingsStore = {
   showNuzlockeTab: boolean;
   setShowNuzlockeTab: (show: boolean) => void;
   showBreedingTab: boolean;
   setShowBreedingTab: (show: boolean) => void;
+  listLayout: ListLayout;
+  setListLayout: (next: ListLayout) => void;
 };
 
 const AppSettingsContext = createContext<AppSettingsStore | null>(null);
@@ -26,6 +33,11 @@ function readBoolPref(key: string, fallback: boolean): boolean {
   return saved === null ? fallback : saved === "true";
 }
 
+function readListLayout(): ListLayout {
+  const saved = readPreference(LIST_LAYOUT_KEY);
+  return LIST_LAYOUTS.find((l) => l === saved) ?? "sprite-right";
+}
+
 export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [showNuzlockeTab, setShowNuzlockeState] = useState<boolean>(() =>
     readBoolPref(SHOW_NUZLOCKE_KEY, true),
@@ -33,6 +45,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [showBreedingTab, setShowBreedingState] = useState<boolean>(() =>
     readBoolPref(SHOW_BREEDING_KEY, true),
   );
+  const [listLayout, setListLayoutState] = useState<ListLayout>(readListLayout);
 
   const setShowNuzlockeTab = useCallback((show: boolean) => {
     setShowNuzlockeState(show);
@@ -44,14 +57,28 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     writePreference(SHOW_BREEDING_KEY, show ? "true" : "false");
   }, []);
 
+  const setListLayout = useCallback((next: ListLayout) => {
+    setListLayoutState(next);
+    writePreference(LIST_LAYOUT_KEY, next);
+  }, []);
+
   const value = useMemo(
     () => ({
       showNuzlockeTab,
       setShowNuzlockeTab,
       showBreedingTab,
       setShowBreedingTab,
+      listLayout,
+      setListLayout,
     }),
-    [showNuzlockeTab, setShowNuzlockeTab, showBreedingTab, setShowBreedingTab],
+    [
+      showNuzlockeTab,
+      setShowNuzlockeTab,
+      showBreedingTab,
+      setShowBreedingTab,
+      listLayout,
+      setListLayout,
+    ],
   );
 
   return <AppSettingsContext value={value}>{children}</AppSettingsContext>;

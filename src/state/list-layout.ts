@@ -1,22 +1,13 @@
-import { useCallback, useState } from "react";
+import {
+  LIST_LAYOUTS,
+  useAppSettings,
+  type ListLayout,
+} from "@/state/app-settings";
 
-import { readPreference, writePreference } from "@/lib/preferences";
+export { LIST_LAYOUTS, type ListLayout };
 
-/** Where the sprite sits on the Pokédex list cards (both designs were liked). */
-export const LIST_LAYOUTS = ["sprite-right", "sprite-left"] as const;
-export type ListLayout = (typeof LIST_LAYOUTS)[number];
-
-const PREFERENCE_KEY = "listLayout";
-
-/** The list layout, remembered between launches. */
+/** The list layout, shared live across Settings and the Pokédex tab. */
 export function useListLayout() {
-  const [layout, setLayoutState] = useState<ListLayout>(() => {
-    const saved = readPreference(PREFERENCE_KEY);
-    return LIST_LAYOUTS.find((l) => l === saved) ?? "sprite-right";
-  });
-  const setLayout = useCallback((next: ListLayout) => {
-    setLayoutState(next);
-    writePreference(PREFERENCE_KEY, next);
-  }, []);
+  const { listLayout: layout, setListLayout: setLayout } = useAppSettings();
   return { layout, setLayout };
 }

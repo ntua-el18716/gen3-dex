@@ -95,16 +95,14 @@ export function parseAppBackup(raw: string): AppBackupData | null {
           ? JSON.stringify(parsed.frontierSymbols)
           : null,
       ),
-      breedingGoals: parseBreedingGoals(
+      breedingGoals:
         parsed.breedingGoals !== undefined
-          ? JSON.stringify(parsed.breedingGoals)
-          : null,
-      ),
-      savedBreeders: parseSavedBreeders(
+          ? parseBreedingGoals(JSON.stringify(parsed.breedingGoals))
+          : undefined,
+      savedBreeders:
         parsed.savedBreeders !== undefined
-          ? JSON.stringify(parsed.savedBreeders)
-          : null,
-      ),
+          ? parseSavedBreeders(JSON.stringify(parsed.savedBreeders))
+          : undefined,
     };
   } catch {
     return null;
