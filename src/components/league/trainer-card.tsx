@@ -3,7 +3,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SymbolView } from "expo-symbols";
 import { Fragment, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 
+import { ExpandReveal, ScalePressable } from "@/components/motion";
 import { MoveChip } from "@/components/move-chip";
 import { ItemLink } from "@/components/reference/item-link";
 import { Sprite } from "@/components/sprite";
@@ -41,50 +43,45 @@ export function TrainerCard({
   highlighted?: boolean;
 }) {
   const colors = useColors();
-  const { surface } = usePalette();
+  const { surface, accent } = usePalette();
   const { game } = useCurrentGame();
   const [variant, setVariant] = useState(0);
   const [open, setOpen] = useState(initialOpen);
   const trainer = pick(entry.variants[variant]?.keys ?? []);
   if (!trainer) return null;
 
-  const tint =
+  const tintHex =
     kind === "champion"
       ? CHAMPION_GOLD
       : entry.type
         ? typeColor(entry.type)
         : null;
-  const gradient = tint
-    ? ([
-        mix(hexToRgb(tint), surface, 0.2),
-        mix(hexToRgb(tint), surface, 0.04),
-      ] as const)
-    : ([colors.surface, colors.surface] as const);
+  const tintRgb = tintHex ? hexToRgb(tintHex) : accent;
+  const gradient = [
+    mix(tintRgb, surface, 0.2),
+    mix(tintRgb, surface, 0.05),
+  ] as const;
 
   return (
-    <View
-      className={`overflow-hidden rounded-card ${highlighted ? "border-2 border-accent" : ""}`}
-    >
-      <LinearGradient
-        colors={gradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0.4 }}
-        style={{ position: "absolute", inset: 0 }}
-      />
-      <Pressable
-        onPress={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="gap-3.5 p-4"
-      >
+    <Animated.View layout={LinearTransition.duration(200)}>
+      <ScalePressable scaleTo={0.985} onPress={() => setOpen((o) => !o)} aria-expanded={open}>
+        <View
+          className={`overflow-hidden rounded-card ${highlighted ? "border-2 border-accent" : ""}`}
+        >
+          <LinearGradient
+            colors={gradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0.4 }}
+            style={{ position: "absolute", inset: 0 }}
+          />
+          <View className="gap-3.5 p-4">
         <View className="flex-row items-center gap-3">
           {/* The trainer as the game draws them, with their speciality. */}
           <View className="h-20 w-20 items-center justify-center">
             <View
               className="absolute h-16 w-16 rounded-full"
               style={{
-                backgroundColor: tint
-                  ? mix(hexToRgb(tint), surface, 0.3)
-                  : colors.sunken,
+                backgroundColor: mix(tintRgb, surface, 0.3),
               }}
             />
             <TrainerPic game={game} trainerKey={trainer.key} size={80} />
@@ -106,7 +103,9 @@ export function TrainerCard({
                         kind === "champion" ? "workspace_premium" : "person",
                       web: kind === "champion" ? "workspace_premium" : "person",
                     }}
-                    tintColor="#FFFFFF"
+                    tintColor={
+                      kind === "champion" ? "#181C26" : colors["on-accent"]
+                    }
                     size={14}
                   />
                 </View>
@@ -165,82 +164,105 @@ export function TrainerCard({
             ))}
           </View>
         ) : (
-          <View className="gap-2">
-            {trainer.items.length > 0 && (
-              <View className="flex-row flex-wrap items-center gap-1 rounded-tile bg-surface/75 px-3 py-2">
-                <Text className="text-caption font-semibold text-ink-muted">
-                  Uses in battle:
-                </Text>
-                <Text className="text-caption text-ink">
-                  {trainer.items.map((bag, i) => (
-                    <Fragment key={bag.id}>
-                      {i > 0 && ", "}
-                      {bag.count > 1 ? `${bag.count}× ` : ""}
-                      <ItemLink id={bag.id} name={bag.name} />
-                    </Fragment>
-                  ))}
-                </Text>
-              </View>
-            )}
-            {trainer.team.map((m) => (
-              <TeamMember key={m.slot} mon={m} />
-            ))}
-          </View>
+          <ExpandReveal>
+            <View className="gap-2">
+              {trainer.items.length > 0 && (
+                <View className="flex-row flex-wrap items-center gap-1 rounded-tile bg-surface/75 px-3 py-2">
+                  <Text className="text-caption font-semibold text-ink-muted">
+                    Uses in battle:
+                  </Text>
+                  <Text className="text-caption text-ink">
+                    {trainer.items.map((bag, i) => (
+                      <Fragment key={bag.id}>
+                        {i > 0 && ", "}
+                        {bag.count > 1 ? `${bag.count}× ` : ""}
+                        <ItemLink id={bag.id} name={bag.name} />
+                      </Fragment>
+                    ))}
+                  </Text>
+                </View>
+              )}
+              {trainer.team.map((m) => (
+                <TeamMember key={m.slot} mon={m} />
+              ))}
+            </View>
+          </ExpandReveal>
         )}
-      </Pressable>
-    </View>
+          </View>
+        </View>
+      </ScalePressable>
+    </Animated.View>
   );
 }
 
 /** A team member in full: sprite, types, level, item, moves. */
 function TeamMember({ mon }: { mon: TrainerTeam["team"][number] }) {
+  const rows: number[][] = [];
+  for (let i = 0; i < mon.moves.length; i += 2) {
+    rows.push(i + 1 < mon.moves.length ? [i, i + 1] : [i]);
+  }
   return (
-    <View className="flex-row gap-3 rounded-tile bg-surface/80 p-3">
-      <Link
-        href={{ pathname: "/pokemon/[id]", params: { id: mon.pokemonId } }}
-        asChild
-      >
-        <Pressable className="items-center active:opacity-70" hitSlop={4}>
-          <Sprite id={mon.pokemonId} size={64} />
-        </Pressable>
-      </Link>
-      <View className="flex-1 gap-1.5">
-        <View className="flex-row items-center gap-2">
-          <Text
-            className="flex-shrink text-body font-bold text-ink"
-            numberOfLines={1}
-          >
-            {mon.name}
-          </Text>
-          <Text className="text-caption font-medium text-ink-muted">
-            Lv {mon.level}
-          </Text>
-          <View className="ml-auto flex-row gap-1">
-            <TypeDot type={mon.type1} size={20} />
-            {mon.type2 && <TypeDot type={mon.type2} size={20} />}
+    <View className="gap-2.5 rounded-tile border border-line/60 bg-surface/85 p-3">
+      <View className="flex-row items-center gap-3">
+        <Link
+          href={{ pathname: "/pokemon/[id]", params: { id: mon.pokemonId } }}
+          asChild
+        >
+          <Pressable className="items-center active:opacity-70" hitSlop={4}>
+            <Sprite id={mon.pokemonId} size={56} />
+          </Pressable>
+        </Link>
+        <View className="flex-1 gap-1">
+          <View className="flex-row items-center gap-2">
+            <Text
+              className="flex-shrink text-body font-bold text-ink"
+              numberOfLines={1}
+            >
+              {mon.name}
+            </Text>
+            <Text
+              className="text-caption font-medium text-ink-muted"
+              style={TABULAR}
+            >
+              Lv {mon.level}
+            </Text>
+            <View className="ml-auto flex-row gap-1">
+              <TypeDot type={mon.type1} size={20} />
+              {mon.type2 && <TypeDot type={mon.type2} size={20} />}
+            </View>
           </View>
+          {mon.item && (
+            <Text className="text-caption text-ink-muted">
+              Holds <ItemLink id={mon.itemId} name={mon.item} />
+            </Text>
+          )}
         </View>
-        {mon.item && (
-          <Text className="text-caption text-ink-muted">
-            Holds <ItemLink id={mon.itemId} name={mon.item} />
-          </Text>
-        )}
-        <View className="flex-row flex-wrap gap-1">
-          {mon.moves.map((name, i) => (
-            <MoveChip
-              key={`${name}-${i}`}
-              id={mon.moveIds[i]}
-              name={name}
-              type={mon.moveTypes[i]}
-            />
-          ))}
-        </View>
-        {mon.movesComputed && (
-          <Text className="text-micro text-ink-subtle">
-            The game&apos;s default moves for this level
-          </Text>
-        )}
       </View>
+      <View className="gap-1.5">
+        {rows.map((pair, r) => (
+          <View key={r} className="flex-row gap-1.5">
+            {pair.map((i) => (
+              <View
+                key={`${mon.moves[i]}-${i}`}
+                style={{ flex: 1, flexBasis: 0 }}
+              >
+                <MoveChip
+                  id={mon.moveIds[i]}
+                  name={mon.moves[i]!}
+                  type={mon.moveTypes[i]}
+                  fill
+                />
+              </View>
+            ))}
+            {pair.length === 1 && <View style={{ flex: 1, flexBasis: 0 }} />}
+          </View>
+        ))}
+      </View>
+      {mon.movesComputed && (
+        <Text className="text-micro text-ink-subtle">
+          The game&apos;s default moves for this level
+        </Text>
+      )}
     </View>
   );
 }

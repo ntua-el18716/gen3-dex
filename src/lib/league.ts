@@ -457,6 +457,24 @@ function fireRedLeafGreen(): LeagueSection[] {
             { label: "Silph Co.", keys: ["TRAINER_BOSS_GIOVANNI_2"] },
           ],
         },
+        {
+          place: "Rocket Warehouse · Five Island",
+          detail: "Rocket Admin (Post-game)",
+          type: "poison",
+          variants: one("TRAINER_TEAM_ROCKET_ADMIN"),
+        },
+        {
+          place: "Rocket Warehouse · Five Island",
+          detail: "Rocket Admin (Post-game)",
+          type: "dark",
+          variants: one("TRAINER_TEAM_ROCKET_ADMIN_2"),
+        },
+        {
+          place: "Rocket Warehouse · Five Island",
+          detail: "Sapphire thief (Post-game)",
+          type: "electric",
+          variants: one("TRAINER_SCIENTIST_GIDEON"),
+        },
       ],
     },
     {

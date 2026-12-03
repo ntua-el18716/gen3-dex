@@ -199,6 +199,9 @@ export const trainerPics: Record<string, ImageSourcePropType> = {
   "firered:TRAINER_RIVAL_SS_ANNE_BULBASAUR": require("../../assets/trainer-pics/pokefirered/rival_late_front_pic.png"),
   "firered:TRAINER_RIVAL_SS_ANNE_CHARMANDER": require("../../assets/trainer-pics/pokefirered/rival_late_front_pic.png"),
   "firered:TRAINER_RIVAL_SS_ANNE_SQUIRTLE": require("../../assets/trainer-pics/pokefirered/rival_late_front_pic.png"),
+  "firered:TRAINER_SCIENTIST_GIDEON": require("../../assets/trainer-pics/pokefirered/scientist_front_pic.png"),
+  "firered:TRAINER_TEAM_ROCKET_ADMIN": require("../../assets/trainer-pics/pokefirered/rocket_grunt_f_front_pic.png"),
+  "firered:TRAINER_TEAM_ROCKET_ADMIN_2": require("../../assets/trainer-pics/pokefirered/rocket_grunt_m_front_pic.png"),
   "leafgreen:TRAINER_BOSS_GIOVANNI": require("../../assets/trainer-pics/pokefirered/leader_giovanni_front_pic.png"),
   "leafgreen:TRAINER_BOSS_GIOVANNI_2": require("../../assets/trainer-pics/pokefirered/leader_giovanni_front_pic.png"),
   "leafgreen:TRAINER_CHAMPION_FIRST_BULBASAUR": require("../../assets/trainer-pics/pokefirered/champion_rival_front_pic.png"),
@@ -244,4 +247,7 @@ export const trainerPics: Record<string, ImageSourcePropType> = {
   "leafgreen:TRAINER_RIVAL_SS_ANNE_BULBASAUR": require("../../assets/trainer-pics/pokefirered/rival_late_front_pic.png"),
   "leafgreen:TRAINER_RIVAL_SS_ANNE_CHARMANDER": require("../../assets/trainer-pics/pokefirered/rival_late_front_pic.png"),
   "leafgreen:TRAINER_RIVAL_SS_ANNE_SQUIRTLE": require("../../assets/trainer-pics/pokefirered/rival_late_front_pic.png"),
+  "leafgreen:TRAINER_SCIENTIST_GIDEON": require("../../assets/trainer-pics/pokefirered/scientist_front_pic.png"),
+  "leafgreen:TRAINER_TEAM_ROCKET_ADMIN": require("../../assets/trainer-pics/pokefirered/rocket_grunt_f_front_pic.png"),
+  "leafgreen:TRAINER_TEAM_ROCKET_ADMIN_2": require("../../assets/trainer-pics/pokefirered/rocket_grunt_m_front_pic.png"),
 };

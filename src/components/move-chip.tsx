@@ -11,6 +11,7 @@ export function MoveChip({
   name,
   type,
   wide = false,
+  fill = false,
 }: {
   /** The move's id: the chip then opens the move's page. */
   id?: number;
@@ -18,15 +19,23 @@ export function MoveChip({
   type?: PokemonType;
   /** Fill half the row (for 2×2 move grids). */
   wide?: boolean;
+  /** Fill its container width (for exact equal-width grids). */
+  fill?: boolean;
 }) {
-  const className = `flex-row items-center gap-1.5 rounded-lg bg-sunken py-1 pl-1 pr-2.5 ${
-    wide ? "w-[48.5%]" : ""
+  const className = `flex-row items-center gap-1.5 rounded-lg bg-sunken py-1.5 pl-1.5 pr-2.5 ${
+    fill ? "w-full" : wide ? "w-[48.5%]" : ""
   }`;
   const content = (
     <>
       {type ? <TypeDot type={type} size={18} /> : <View className="w-1.5" />}
       <Text
-        className={`font-semibold text-ink ${wide ? "flex-1 text-callout" : "text-caption"}`}
+        className={`font-semibold text-ink ${
+          wide
+            ? "flex-1 text-callout"
+            : fill
+              ? "flex-1 text-caption"
+              : "text-caption"
+        }`}
         numberOfLines={1}
       >
         {name}

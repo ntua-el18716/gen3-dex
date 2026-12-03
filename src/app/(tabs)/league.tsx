@@ -16,7 +16,7 @@ import { TrainerCard } from "@/components/league/trainer-card";
 import { ScreenHeader } from "@/components/screen-header";
 import { Sprite } from "@/components/sprite";
 import { TeamsShortcut } from "@/components/teams/teams-shortcut";
-import { Divider, Label, SectionTitle } from "@/components/ui";
+import { Divider, Label, SectionTitle, Segmented } from "@/components/ui";
 import { useDb } from "@/db";
 import {
   getTrainerTeams,
@@ -25,10 +25,70 @@ import {
 } from "@/db/league-queries";
 import type { Game } from "@/db/schema";
 import { GAME_INFO } from "@/lib/games";
-import { leagueFor, REGION, STARTERS, type Region } from "@/lib/league";
+import {
+  leagueFor,
+  REGION,
+  STARTERS,
+  type LeagueSection,
+  type Region,
+} from "@/lib/league";
 import { readPreference, writePreference } from "@/lib/preferences";
 import { useCurrentGame } from "@/state/current-game";
 import { useColors } from "@/theme/theme";
+
+type LeagueTab = "gyms" | "elite" | "bosses" | "rivals" | "tools";
+
+const LEAGUE_TABS: { value: LeagueTab; label: string }[] = [
+  { value: "gyms", label: "Gyms" },
+  { value: "elite", label: "Elite 4" },
+  { value: "bosses", label: "Bosses" },
+  { value: "rivals", label: "Rivals" },
+  { value: "tools", label: "Tools" },
+];
+
+const SECTION_ICON: Record<
+  LeagueSection["kind"],
+  { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol }
+> = {
+  gym: { ios: "shield.fill", android: "shield", web: "shield" },
+  elite: { ios: "star.fill", android: "star", web: "star" },
+  champion: {
+    ios: "crown.fill",
+    android: "workspace_premium",
+    web: "workspace_premium",
+  },
+  boss: { ios: "flame.fill", android: "whatshot", web: "whatshot" },
+  rival: { ios: "person.2.fill", android: "groups", web: "groups" },
+};
+
+function tabForKind(kind: LeagueSection["kind"]): LeagueTab {
+  switch (kind) {
+    case "gym":
+      return "gyms";
+    case "elite":
+    case "champion":
+      return "elite";
+    case "boss":
+      return "bosses";
+    case "rival":
+      return "rivals";
+  }
+}
+
+function findBossTab(
+  sections: LeagueSection[],
+  boss: string | undefined,
+): LeagueTab | null {
+  if (!boss) return null;
+  for (const s of sections) {
+    for (const tr of s.trainers) {
+      if (tr.variants.some((v) => v.keys.includes(boss))) {
+        return tabForKind(s.kind);
+      }
+    }
+  }
+  return null;
+}
 
 const leagueTeamsCache = new WeakMap<
   ReturnType<typeof useDb>,
@@ -69,11 +129,16 @@ function useStarter(region: Region) {
 /** Gym Leaders, Elite Four, Champion and rivals of the current game. */
 export default function LeagueScreen() {
   const db = useDb();
+  const colors = useColors();
   const { game } = useCurrentGame();
   const deferredGame = useDeferredValue(game);
   const { boss, t } = useLocalSearchParams<{ boss?: string; t?: string }>();
   const region = REGION[deferredGame];
   const [starter, setStarter] = useStarter(region);
+  const [tabOverride, setTabOverride] = useState<{
+    tab: LeagueTab;
+    forToken: string | null;
+  }>({ tab: "gyms", forToken: null });
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const contentOffsetY = useRef(0);
@@ -100,6 +165,9 @@ export default function LeagueScreen() {
     );
 
   const scrollToken = boss ? `${deferredGame}:${boss}:${t ?? ""}` : null;
+  const bossTab = findBossTab(sections, boss);
+  const activeTab =
+    bossTab && tabOverride.forToken !== scrollToken ? bossTab : tabOverride.tab;
 
   const tryScrollToBoss = useCallback((bossKey: string, token: string) => {
     if (pendingScrollToken.current !== token) return;
@@ -121,6 +189,15 @@ export default function LeagueScreen() {
     return () => cancelAnimationFrame(frame);
   }, [boss, scrollToken, tryScrollToBoss]);
 
+  const visibleSections = sections.filter(
+    (s) => tabForKind(s.kind) === activeTab,
+  );
+
+  const handleSelectTab = (next: LeagueTab) => {
+    setTabOverride({ tab: next, forToken: scrollToken });
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
   return (
     <ScrollView ref={scrollRef} contentContainerClassName="pb-10">
       <ScreenHeader
@@ -128,6 +205,12 @@ export default function LeagueScreen() {
         subtitle={`Every team you face in ${GAME_INFO[game].name}`}
       >
         <GamePicker />
+        <Segmented
+          options={LEAGUE_TABS}
+          value={activeTab}
+          onChange={handleSelectTab}
+          fill
+        />
       </ScreenHeader>
       <View
         className="gap-7 px-4 pt-2"
@@ -136,60 +219,75 @@ export default function LeagueScreen() {
           if (boss && scrollToken) tryScrollToBoss(boss, scrollToken);
         }}
       >
-        <TeamsShortcut purpose="walkthrough" game={deferredGame} />
-        <PlacesLink />
-        {sections.map((section) => (
-          <View
-            key={section.title}
-            className="gap-2"
-            onLayout={(e) => {
-              sectionY.current.set(section.title, e.nativeEvent.layout.y);
-              if (boss && scrollToken) tryScrollToBoss(boss, scrollToken);
-            }}
-          >
-            <SectionTitle
-              action={
-                section.kind === "rival" && (
-                  <StarterPicker
-                    region={region}
-                    value={starter}
-                    onChange={setStarter}
-                  />
-                )
-              }
-            >
-              {section.title}
-            </SectionTitle>
-            {section.trainers.map((entry, i) => {
-              const allKeys = entry.variants.flatMap((v) => v.keys);
-              const primaryKey = entry.variants[0]?.keys[0] ?? "";
-              const isTarget = Boolean(boss && allKeys.includes(boss));
-              return (
-                <View
-                  key={`${deferredGame}-${section.title}-${i}-${isTarget ? (t ?? "hit") : ""}`}
-                  onLayout={(e) => {
-                    const y = e.nativeEvent.layout.y;
-                    for (const k of allKeys) {
-                      cardY.current.set(k, { section: section.title, y });
-                    }
-                    if (isTarget && boss && scrollToken) {
-                      tryScrollToBoss(boss, scrollToken);
-                    }
-                  }}
-                >
-                  <TrainerCard
-                    entry={entry}
-                    kind={section.kind}
-                    pick={pick}
-                    initialOpen={isTarget}
-                    highlighted={isTarget}
-                    key={primaryKey}
-                  />
-                </View>
-              );
-            })}
+        {activeTab === "tools" ? (
+          <View className="gap-4">
+            <TeamsShortcut purpose="walkthrough" game={deferredGame} />
+            <PlacesLink />
           </View>
-        ))}
+        ) : (
+          visibleSections.map((section) => (
+            <View
+              key={section.title}
+              className="gap-2"
+              onLayout={(e) => {
+                sectionY.current.set(section.title, e.nativeEvent.layout.y);
+                if (boss && scrollToken) tryScrollToBoss(boss, scrollToken);
+              }}
+            >
+              <SectionTitle
+                icon={
+                  <SymbolView
+                    name={SECTION_ICON[section.kind]}
+                    tintColor={
+                      section.kind === "champion" ? "#E2B33C" : colors.accent
+                    }
+                    size={18}
+                  />
+                }
+                action={
+                  (section.kind === "rival" ||
+                    (section.kind === "champion" && region === "kanto")) && (
+                    <StarterPicker
+                      region={region}
+                      value={starter}
+                      onChange={setStarter}
+                    />
+                  )
+                }
+              >
+                {section.title}
+              </SectionTitle>
+              {section.trainers.map((entry, i) => {
+                const allKeys = entry.variants.flatMap((v) => v.keys);
+                const primaryKey = entry.variants[0]?.keys[0] ?? "";
+                const isTarget = Boolean(boss && allKeys.includes(boss));
+                return (
+                  <View
+                    key={`${deferredGame}-${section.title}-${i}-${isTarget ? (t ?? "hit") : ""}`}
+                    onLayout={(e) => {
+                      const y = e.nativeEvent.layout.y;
+                      for (const k of allKeys) {
+                        cardY.current.set(k, { section: section.title, y });
+                      }
+                      if (isTarget && boss && scrollToken) {
+                        tryScrollToBoss(boss, scrollToken);
+                      }
+                    }}
+                  >
+                    <TrainerCard
+                      entry={entry}
+                      kind={section.kind}
+                      pick={pick}
+                      initialOpen={isTarget}
+                      highlighted={isTarget}
+                      key={primaryKey}
+                    />
+                  </View>
+                );
+              })}
+            </View>
+          ))
+        )}
       </View>
     </ScrollView>
   );
@@ -276,7 +374,10 @@ function LinkRow({
   const colors = useColors();
   return (
     <Link href={href} asChild>
-      <Pressable className="flex-row items-center gap-3 px-4 py-3.5 active:bg-sunken">
+      <Pressable
+        android_ripple={{ color: colors.sunken }}
+        className="flex-row items-center gap-3 px-4 py-3.5 active:bg-sunken"
+      >
         <View className="h-10 w-10 items-center justify-center rounded-tile bg-accent">
           <SymbolView name={icon} tintColor={colors["on-accent"]} size={22} />
         </View>
