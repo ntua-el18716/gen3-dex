@@ -1,10 +1,10 @@
 import { Link } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
 import type { LocationEntry, StaticEncounterEntry } from "@/db/queries";
 import { Card, Divider, SectionTitle, TABULAR, Tag } from "@/components/ui";
-import type { Game } from "@/db/schema";
+import type { EncounterMethod, Game } from "@/db/schema";
 import { GAME_INFO, gamesLabel } from "@/lib/games";
 import {
   KIND_LABELS,
@@ -13,6 +13,16 @@ import {
   staticDetails,
 } from "@/lib/places";
 import { useColors } from "@/theme/theme";
+
+const METHOD_ICON: Record<EncounterMethod, SymbolViewProps["name"]> = {
+  grass: { ios: "leaf.fill", android: "grass", web: "grass" },
+  surf: { ios: "water.waves", android: "waves", web: "waves" },
+  "old-rod": { ios: "figure.fishing", android: "phishing", web: "phishing" },
+  "good-rod": { ios: "figure.fishing", android: "phishing", web: "phishing" },
+  "super-rod": { ios: "figure.fishing", android: "phishing", web: "phishing" },
+  "rock-smash": { ios: "hammer.fill", android: "hardware", web: "hardware" },
+  "feebas-spots": { ios: "figure.fishing", android: "phishing", web: "phishing" },
+};
 
 /** Where to get the Pokémon in the current game: gifts and one-time encounters, then the wild. */
 export function LocationsPage({
@@ -29,6 +39,7 @@ export function LocationsPage({
   /** Games where it can be caught or received at all. */
   foundIn: Game[];
 }) {
+  const colors = useColors();
   const gameName = GAME_INFO[game].name;
   return (
     <View className="gap-2 px-4 pb-12 pt-5">
@@ -50,7 +61,17 @@ export function LocationsPage({
 
       {oneTime.length > 0 ? (
         <>
-          <SectionTitle>{`Gifts and one-time in ${gameName}`}</SectionTitle>
+          <SectionTitle
+            icon={
+              <SymbolView
+                name={{ ios: "gift.fill", android: "redeem", web: "redeem" }}
+                tintColor={colors.accent}
+                size={18}
+              />
+            }
+          >
+            {`Gifts and one-time in ${gameName}`}
+          </SectionTitle>
           {oneTime.map((e) => (
             <Card key={e.id} className="gap-1 p-4">
               <View className="flex-row items-center gap-3">
@@ -71,7 +92,17 @@ export function LocationsPage({
       {places.length > 0 ? (
         <>
           <View className={oneTime.length > 0 ? "mt-4" : ""}>
-            <SectionTitle>{`In the wild in ${gameName}`}</SectionTitle>
+            <SectionTitle
+              icon={
+                <SymbolView
+                  name={{ ios: "leaf.fill", android: "grass", web: "grass" }}
+                  tintColor={colors.accent}
+                  size={18}
+                />
+              }
+            >
+              {`In the wild in ${gameName}`}
+            </SectionTitle>
           </View>
           {places.map((place) => (
             <Card key={place.locationId}>
@@ -79,7 +110,12 @@ export function LocationsPage({
               {place.encounters.map((e) => (
                 <View key={e.method}>
                   <Divider className="ml-4" />
-                  <View className="flex-row items-center gap-3 px-4 py-2.5">
+                  <View className="flex-row items-center gap-2.5 px-4 py-2.5">
+                    <SymbolView
+                      name={METHOD_ICON[e.method]}
+                      tintColor={colors["ink-subtle"]}
+                      size={16}
+                    />
                     <Text className="flex-1 text-callout text-ink-muted">
                       {METHOD_LABELS[e.method]}
                     </Text>

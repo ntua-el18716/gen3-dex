@@ -1,17 +1,27 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
+
+import { ScalePressable } from "@/components/motion";
 
 import {
   Card,
-  Chevron,
   Divider,
   Label,
   SectionTitle,
   Segmented,
   TABULAR,
 } from "@/components/ui";
+import { PokedexIcon, PokemonEggIcon } from "@/components/icons";
+import { ItemIcon } from "@/components/item-icon";
 import { PokeballIcon } from "@/components/pokeball-mark";
 import { ItemLink } from "@/components/reference/item-link";
 import { Sprite } from "@/components/sprite";
@@ -22,11 +32,18 @@ import type { CastformForm } from "@/generated/sprites";
 import { captureChance } from "@/lib/catch-rate";
 import { GAME_INFO, gamesLabel } from "@/lib/games";
 import { HELD_CHANCE } from "@/lib/reference-labels";
-import { femaleShare, genderLabel, titleCase } from "@/lib/pokemon-format";
+import {
+  femaleShare,
+  formatHeight,
+  formatWeight,
+  genderLabel,
+  titleCase,
+} from "@/lib/pokemon-format";
 import { DISPLAY_STATS, STAT_NAME } from "@/lib/stat-labels";
 import { statRange } from "@/lib/stats";
 import { useDexTracker } from "@/state/dex-tracker";
-import { useColors } from "@/theme/theme";
+import { mix } from "@/theme/colors";
+import { useColors, usePalette } from "@/theme/theme";
 
 const STAT_ROWS = DISPLAY_STATS.map((stat) => ({
   stat,
@@ -45,7 +62,7 @@ const EV_FIELDS: Record<Stat, keyof PokemonDetail> = {
 /** One egg cycle is 256 steps in Gen 3. */
 const STEPS_PER_EGG_CYCLE = 256;
 
-/** The Overview tab: Pokédex text, stats, and values from the game's formulas. */
+/** The Overview tab: abilities, base stats, tracking, Pokédex text, and formulas. */
 export function OverviewPage({
   pokemon,
   entries,
@@ -56,6 +73,9 @@ export function OverviewPage({
   game: Game;
 }) {
   const colors = useColors();
+  const palette = usePalette();
+  const abilityBg = mix(palette.accent, palette.surface, 0.12);
+  const abilityBorder = mix(palette.accent, palette.line, 0.35);
   const { isCaught, isShiny, toggleCaught, toggleShiny } = useDexTracker();
   const caught = isCaught(game, pokemon.id);
   const shiny = isShiny(game, pokemon.id);
@@ -75,13 +95,50 @@ export function OverviewPage({
   );
 
   return (
-    <View className="gap-6 px-4 pb-12 pt-5">
+    <View className="gap-4 px-4 pb-12 pt-3.5">
+      <View className="gap-1.5">
+        <SectionTitle>
+          {pokemon.abilities.length > 1 ? "Abilities" : "Ability"}
+        </SectionTitle>
+        <View className="flex-row gap-2">
+          {pokemon.abilities.map((a) => (
+            <Link
+              key={a.id}
+              href={{ pathname: "/ability/[id]", params: { id: a.id } }}
+              asChild
+            >
+              <ScalePressable
+                scaleTo={0.96}
+                containerStyle={{ flex: 1 }}
+                className="items-center justify-center rounded-tile px-3.5 py-2.5 active:opacity-75"
+                style={{
+                  backgroundColor: abilityBg,
+                  borderWidth: 1,
+                  borderColor: abilityBorder,
+                }}
+              >
+                <Text
+                  className="text-body font-bold text-ink"
+                  numberOfLines={1}
+                >
+                  {a.name}
+                </Text>
+              </ScalePressable>
+            </Link>
+          ))}
+        </View>
+      </View>
+
+      <BaseStats pokemon={pokemon} />
+
       <Card className="flex-row items-center gap-2 p-3">
-        <Pressable
+        <ScalePressable
+          scaleTo={0.96}
+          containerStyle={{ flex: 1 }}
           onPress={() => toggleCaught(game, pokemon.id)}
           role="checkbox"
           aria-checked={caught}
-          className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-tile py-2.5 active:opacity-70 ${
+          className={`flex-row items-center justify-center gap-1.5 rounded-tile py-2.5 active:opacity-75 ${
             caught ? "bg-accent" : "bg-sunken"
           }`}
         >
@@ -97,13 +154,15 @@ export function OverviewPage({
           >
             {caught ? `Caught in ${GAME_INFO[game].short}` : "Mark caught"}
           </Text>
-        </Pressable>
+        </ScalePressable>
 
-        <Pressable
+        <ScalePressable
+          scaleTo={0.96}
+          containerStyle={{ flex: 1 }}
           onPress={() => toggleShiny(game, pokemon.id)}
           role="checkbox"
           aria-checked={shiny}
-          className="flex-1 flex-row items-center justify-center gap-1.5 rounded-tile py-2.5 active:opacity-70"
+          className="flex-row items-center justify-center gap-1.5 rounded-tile py-2.5 active:opacity-75"
           style={{ backgroundColor: shiny ? "#E2B33C" : colors.sunken }}
         >
           <SymbolView
@@ -112,21 +171,26 @@ export function OverviewPage({
               android: "auto_awesome",
               web: "auto_awesome",
             }}
-            tintColor={shiny ? "#FFFFFF" : colors["ink-muted"]}
+            tintColor={shiny ? "#181C26" : colors["ink-muted"]}
             size={16}
           />
           <Text
-            className={`text-callout font-semibold ${
-              shiny ? "text-white" : "text-ink"
-            }`}
+            className="text-callout font-semibold"
+            style={{ color: shiny ? "#181C26" : colors.ink }}
           >
             {shiny ? "Shiny caught" : "Mark shiny"}
           </Text>
-        </Pressable>
+        </ScalePressable>
       </Card>
 
+      {pokemon.id === 351 && <CastformForms />}
+
       <View className="gap-2">
-        <SectionTitle>Pokédex entry</SectionTitle>
+        <SectionTitle
+          icon={<PokedexIcon size={18} color={colors.accent} />}
+        >
+          Pokédex entry
+        </SectionTitle>
         <Card>
           {sorted.map((entry, i) => {
             const current = entry.games.includes(game);
@@ -155,19 +219,40 @@ export function OverviewPage({
         </Card>
       </View>
 
-      {pokemon.id === 351 && <CastformForms />}
-
-      <BaseStats pokemon={pokemon} />
-
       <View className="gap-2">
-        <SectionTitle>Training</SectionTitle>
+        <SectionTitle
+          icon={
+            <SymbolView
+              name={{
+                ios: "dumbbell.fill",
+                android: "fitness_center",
+                web: "fitness_center",
+              }}
+              tintColor={colors.accent}
+              size={18}
+            />
+          }
+        >
+          Training
+        </SectionTitle>
         <View className="flex-row gap-2">
           <Figure
             label="Catch chance"
+            icon={<PokeballIcon size={14} color={colors["ink-subtle"]} />}
             value={`${(captureChance(pokemon.catchRate) * 100).toFixed(1)}%`}
             note={`Poké Ball at full HP (rate ${pokemon.catchRate})`}
           />
-          <Figure label="Gender" note={genderLabel(pokemon.genderRatio)}>
+          <Figure
+            label="Gender"
+            icon={
+              <SymbolView
+                name={{ ios: "person.2", android: "wc", web: "wc" }}
+                tintColor={colors["ink-subtle"]}
+                size={14}
+              />
+            }
+            note={genderLabel(pokemon.genderRatio)}
+          >
             {female === null ? (
               <View className="my-3 h-2 rounded-full bg-sunken" />
             ) : (
@@ -181,6 +266,7 @@ export function OverviewPage({
         <View className="flex-row gap-2">
           <Figure
             label="Steps to hatch"
+            icon={<PokemonEggIcon size={14} color={colors["ink-subtle"]} />}
             value={(pokemon.eggCycles * STEPS_PER_EGG_CYCLE).toLocaleString(
               "en",
             )}
@@ -188,6 +274,17 @@ export function OverviewPage({
           />
           <Figure
             label="EV yield"
+            icon={
+              <SymbolView
+                name={{
+                  ios: "arrow.up.right",
+                  android: "trending_up",
+                  web: "trending_up",
+                }}
+                tintColor={colors["ink-subtle"]}
+                size={14}
+              />
+            }
             value={evYield}
             note={`Base friendship ${pokemon.baseFriendship}`}
           />
@@ -195,57 +292,47 @@ export function OverviewPage({
       </View>
 
       <View className="gap-2">
-        <SectionTitle>Abilities</SectionTitle>
+        <SectionTitle
+          icon={
+            <SymbolView
+              name={{ ios: "info.circle", android: "info", web: "info" }}
+              tintColor={colors.accent}
+              size={18}
+            />
+          }
+        >
+          More
+        </SectionTitle>
         <Card>
-          {pokemon.abilities.map((a, i) => (
-            <View key={a.id}>
-              {i > 0 && <Divider className="ml-4" />}
-              <Link
-                href={{ pathname: "/ability/[id]", params: { id: a.id } }}
-                asChild
-              >
-                <Pressable className="flex-row items-center gap-3 p-4 active:bg-sunken">
-                  <View className="flex-1 gap-0.5">
-                    <Text className="text-body font-semibold text-ink">
-                      {a.name}
-                    </Text>
-                    <Text className="text-callout text-ink-muted">
-                      {a.description}
-                    </Text>
-                  </View>
-                  <Chevron />
-                </Pressable>
-              </Link>
-            </View>
-          ))}
-        </Card>
-      </View>
-
-      <View className="gap-2">
-        <SectionTitle>More</SectionTitle>
-        <Card>
+          <InfoRow label="Height" value={formatHeight(pokemon.heightDm)} />
+          <Divider className="ml-4" />
+          <InfoRow label="Weight" value={formatWeight(pokemon.weightHg)} />
+          <Divider className="ml-4" />
           <InfoRow label="Base experience" value={pokemon.baseExperience} />
           <Divider className="ml-4" />
           <InfoRow label="Growth rate" value={titleCase(pokemon.growthRate)} />
           <Divider className="ml-4" />
-          <InfoRow
-            label="Held in the wild"
-            value={
-              pokemon.heldItems.length ? (
-                <>
-                  {pokemon.heldItems.map((h, i) => (
-                    <Fragment key={`${h.id}-${h.rarity}`}>
-                      {i > 0 && ", "}
+          {pokemon.heldItems.length ? (
+            <View className="flex-row items-center justify-between gap-4 px-4 py-3">
+              <Text className="text-body text-ink-muted">Held in the wild</Text>
+              <View className="flex-1 flex-row flex-wrap items-center justify-end gap-x-2.5 gap-y-1">
+                {pokemon.heldItems.map((h) => (
+                  <View
+                    key={`${h.id}-${h.rarity}`}
+                    className="flex-row items-center gap-1"
+                  >
+                    <ItemIcon id={h.id} size={20} />
+                    <Text className="text-body font-semibold text-ink">
                       <ItemLink id={h.id} name={h.name} />
                       {` (${HELD_CHANCE[h.rarity]}%)`}
-                    </Fragment>
-                  ))}
-                </>
-              ) : (
-                "Nothing"
-              )
-            }
-          />
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : (
+            <InfoRow label="Held in the wild" value="Nothing" />
+          )}
         </Card>
       </View>
     </View>
@@ -255,18 +342,23 @@ export function OverviewPage({
 /** A tile for one computed value. */
 function Figure({
   label,
+  icon,
   value,
   note,
   children,
 }: {
   label: string;
+  icon?: ReactNode;
   value?: string;
   note: string;
   children?: ReactNode;
 }) {
   return (
     <Card className="flex-1 p-4">
-      <Label>{label}</Label>
+      <View className="flex-row items-center gap-1.5">
+        {icon}
+        <Label>{label}</Label>
+      </View>
       {value !== undefined && (
         <Text
           className="mt-1 text-title font-bold tracking-tight text-ink"
@@ -285,6 +377,7 @@ const LEVELS = [50, 100] as const;
 const LEVEL_OPTIONS = LEVELS.map((l) => ({ value: l, label: `Lv ${l}` }));
 
 function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
+  const colors = useColors();
   const [level, setLevel] = useState<(typeof LEVELS)[number]>(50);
   const total = STAT_ROWS.reduce(
     (sum, { stat }) => sum + pokemon.baseStats[stat],
@@ -292,8 +385,19 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
   );
 
   return (
-    <View className="gap-2">
+    <View className="gap-1.5">
       <SectionTitle
+        icon={
+          <SymbolView
+            name={{
+              ios: "chart.bar.fill",
+              android: "bar_chart",
+              web: "bar_chart",
+            }}
+            tintColor={colors.accent}
+            size={18}
+          />
+        }
         action={
           <Segmented
             options={LEVEL_OPTIONS}
@@ -305,8 +409,8 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
       >
         Base stats
       </SectionTitle>
-      <Card className="gap-3 p-4">
-        {STAT_ROWS.map(({ stat, label }) => {
+      <Card className="gap-2 p-3.5">
+        {STAT_ROWS.map(({ stat, label }, index) => {
           const base = pokemon.baseStats[stat];
           const { min, max } = statRange(stat, base, level);
           return (
@@ -318,13 +422,7 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
               >
                 {base}
               </Text>
-              <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
-                <View
-                  className={`h-full rounded-full ${barColour(base)}`}
-                  // 255 is the highest base stat a Pokémon can have.
-                  style={{ width: `${(base / 255) * 100}%` }}
-                />
-              </View>
+              <AnimatedStatBar base={base} index={index} />
               <Text
                 className="w-[68px] text-right text-caption text-ink-subtle"
                 style={TABULAR}
@@ -347,32 +445,54 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
             Right: lowest to highest at Lv {level}
           </Text>
         </View>
-        <Divider />
-        <Link
-          href={{
-            pathname: "/iv-calc",
-            params: { pokemon: pokemon.id, level },
-          }}
-          asChild
-        >
-          <Pressable className="flex-row items-center justify-between active:opacity-60">
-            <Text className="text-callout font-semibold text-accent">
-              Calculate IVs & Hidden Power
-            </Text>
-            <Chevron />
-          </Pressable>
-        </Link>
       </Card>
     </View>
   );
 }
 
-function barColour(base: number): string {
-  if (base < 50) return "bg-red-400";
-  if (base < 80) return "bg-orange-400";
-  if (base < 100) return "bg-yellow-400";
-  if (base < 120) return "bg-lime-500";
-  return "bg-emerald-500";
+function AnimatedStatBar({ base, index }: { base: number; index: number }) {
+  // 255 is the highest base stat a Pokémon can have.
+  const target = (base / 255) * 100;
+  const pct = useSharedValue(0);
+
+  useEffect(() => {
+    pct.set(
+      withDelay(
+        index * 35,
+        withTiming(target, {
+          duration: 380,
+          easing: Easing.out(Easing.cubic),
+        }),
+      ),
+    );
+  }, [index, pct, target]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${pct.get()}%`,
+  }));
+
+  return (
+    <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
+      <Animated.View
+        style={[
+          {
+            height: "100%",
+            borderRadius: 999,
+            backgroundColor: barColorHex(base),
+          },
+          fillStyle,
+        ]}
+      />
+    </View>
+  );
+}
+
+function barColorHex(base: number): string {
+  if (base < 50) return "#f87171";
+  if (base < 80) return "#fb923c";
+  if (base < 100) return "#facc15";
+  if (base < 120) return "#84cc16";
+  return "#10b981";
 }
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {

@@ -4,6 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
 import { ItemIcon } from "@/components/item-icon";
+import { ScalePressable } from "@/components/motion";
 import { PokeballMark } from "@/components/pokeball-mark";
 import { dexNumber, useTypeGradient } from "@/components/pokemon-row";
 import { Sprite } from "@/components/sprite";
@@ -164,7 +165,9 @@ function StageCard({
   if (current) return card;
   return (
     <Link href={{ pathname: "/pokemon/[id]", params: { id: node.id } }} asChild>
-      <Pressable className="active:opacity-70">{card}</Pressable>
+      <ScalePressable scaleTo={0.975} className="active:opacity-85">
+        {card}
+      </ScalePressable>
     </Link>
   );
 }

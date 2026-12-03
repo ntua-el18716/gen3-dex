@@ -1,8 +1,10 @@
 import { Link } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 
 import { CategoryIcon } from "@/components/category-icon";
+import { ExpandReveal } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
 import { Card, Chevron, Label, Segmented, TABULAR, Tag } from "@/components/ui";
@@ -63,6 +65,7 @@ export function MovesPage({
         }))}
         value={section.method}
         onChange={setMethod}
+        fill
       />
 
       <View className="gap-1.5">
@@ -110,83 +113,88 @@ function MoveRow({
       ? String(move.level)
       : (move.machine ?? "").replace(/^TM/, "");
   return (
-    <Pressable
-      onPress={() => setOpen((o) => !o)}
-      aria-expanded={open}
-      className={`px-4 py-3 active:bg-sunken ${first ? "" : "border-t border-line"}`}
-    >
-      <View className="flex-row items-center gap-2">
-        {showLabel && (
-          <Text
-            className="w-9 text-callout font-medium text-ink-subtle"
-            style={TABULAR}
-          >
-            {label}
-          </Text>
-        )}
-        <View className="flex-1">
-          <Text className="text-body font-semibold text-ink">{move.name}</Text>
-          {/* An earlier stage's egg move, which this Pokémon keeps. */}
-          {move.from && (
-            <Text className="text-caption text-ink-subtle">
-              From {move.from}
+    <Animated.View layout={LinearTransition.duration(180)}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className={`px-4 py-3 active:bg-sunken ${first ? "" : "border-t border-line"}`}
+      >
+        <View className="flex-row items-center gap-2">
+          {showLabel && (
+            <Text
+              className="w-9 text-callout font-medium text-ink-subtle"
+              style={TABULAR}
+            >
+              {label}
             </Text>
           )}
-        </View>
-        <TypeDot type={move.type} size={22} />
-        <CategoryIcon cls={cls} />
-        <Text
-          className="w-10 text-right text-callout font-medium text-ink-muted"
-          style={TABULAR}
-        >
-          {/* 0 = status move, 1 = power is calculated (e.g. Low Kick). */}
-          {move.power === 0 ? "—" : move.power === 1 ? "var" : move.power}
-        </Text>
-        <Text
-          className="w-11 text-right text-callout font-medium text-ink-muted"
-          style={TABULAR}
-        >
-          {/* 0 = never misses. */}
-          {move.accuracy === 0 ? "—" : `${move.accuracy}%`}
-        </Text>
-      </View>
-      {open && (
-        <View
-          className="gap-2.5 pb-0.5 pt-2"
-          style={showLabel ? { paddingLeft: 44 } : null}
-        >
-          <Text className="text-callout text-ink-muted">
-            {move.description}
-          </Text>
-          {move.method === "egg" && (
-            <EggMoveHint
-              pokemonId={pokemonId}
-              moveId={move.moveId}
-              game={game}
-            />
-          )}
-          {(move.method === "machine" || move.method === "tutor") && (
-            <MoveObtainHint
-              moveId={move.moveId}
-              method={move.method}
-              game={game}
-            />
-          )}
-          <View className="flex-row items-center gap-1.5">
-            <Tag>{`PP ${move.pp}`}</Tag>
-            <Tag>{cls[0]!.toUpperCase() + cls.slice(1)}</Tag>
-            {move.makesContact && <Tag>Contact</Tag>}
-            <View className="flex-1" />
-            <Link
-              href={{ pathname: "/move/[id]", params: { id: move.moveId } }}
-              className="text-callout font-semibold text-accent"
-            >
-              Who learns it
-            </Link>
+          <View className="flex-1">
+            <Text className="text-body font-semibold text-ink">
+              {move.name}
+            </Text>
+            {/* An earlier stage's egg move, which this Pokémon keeps. */}
+            {move.from && (
+              <Text className="text-caption text-ink-subtle">
+                From {move.from}
+              </Text>
+            )}
           </View>
+          <TypeDot type={move.type} size={22} />
+          <CategoryIcon cls={cls} />
+          <Text
+            className="w-10 text-right text-callout font-medium text-ink-muted"
+            style={TABULAR}
+          >
+            {/* 0 = status move, 1 = power is calculated (e.g. Low Kick). */}
+            {move.power === 0 ? "—" : move.power === 1 ? "var" : move.power}
+          </Text>
+          <Text
+            className="w-11 text-right text-callout font-medium text-ink-muted"
+            style={TABULAR}
+          >
+            {/* 0 = never misses. */}
+            {move.accuracy === 0 ? "—" : `${move.accuracy}%`}
+          </Text>
         </View>
-      )}
-    </Pressable>
+        {open && (
+          <ExpandReveal
+            style={showLabel ? { paddingLeft: 44 } : undefined}
+          >
+            <View className="gap-2.5 pb-0.5 pt-2">
+              <Text className="text-callout text-ink-muted">
+                {move.description}
+              </Text>
+              {move.method === "egg" && (
+                <EggMoveHint
+                  pokemonId={pokemonId}
+                  moveId={move.moveId}
+                  game={game}
+                />
+              )}
+              {(move.method === "machine" || move.method === "tutor") && (
+                <MoveObtainHint
+                  moveId={move.moveId}
+                  method={move.method}
+                  game={game}
+                />
+              )}
+              <View className="flex-row items-center gap-1.5">
+                <Tag>{`PP ${move.pp}`}</Tag>
+                <Tag>{cls[0]!.toUpperCase() + cls.slice(1)}</Tag>
+                {move.makesContact && <Tag>Contact</Tag>}
+                <View className="flex-1" />
+                <Link
+                  href={{ pathname: "/move/[id]", params: { id: move.moveId } }}
+                  className="text-callout font-semibold text-accent"
+                >
+                  Who learns it
+                </Link>
+              </View>
+            </View>
+          </ExpandReveal>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 

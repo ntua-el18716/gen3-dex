@@ -4,11 +4,15 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
+  Easing,
   interpolate,
   useAnimatedReaction,
   useAnimatedStyle,
+  useSharedValue,
+  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import Svg, { Path, Polygon } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 
 import type { PagerHeaderProps } from "@/components/collapsible-pager";
@@ -17,10 +21,8 @@ import { PokeballMark } from "@/components/pokeball-mark";
 import { dexNumber } from "@/components/pokemon-row";
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
-import { IconButton, Label, TABULAR } from "@/components/ui";
+import { IconButton, TABULAR } from "@/components/ui";
 import type { PokemonDetail } from "@/db/queries";
-import { captureChance } from "@/lib/catch-rate";
-import { formatHeight, formatWeight } from "@/lib/pokemon-format";
 import { hexToRgb, mix, typeColor } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
@@ -32,11 +34,11 @@ import { TypeDefensesModal } from "./type-defenses-modal";
 // Layout of the expanded header, in dp below the status bar.
 const BAR = 56; // the collapsed bar
 const SPRITE = 192;
-const SPRITE_TOP = 36;
-const NAME_TOP = 232;
+const SPRITE_TOP = 28;
+const NAME_TOP = 224;
 const NAME_HEIGHT = 40;
-const DETAILS_TOP = 278;
-const HERO = 470; // expanded height, without the tabs
+const DETAILS_TOP = 268;
+const HERO = 342; // expanded height, without the tabs
 const TABS = 44;
 
 /** Header sizes for a status bar of `top` dp. */
@@ -78,7 +80,23 @@ export function HeroHeader({
   const [collapsed, setCollapsed] = useState(false);
   const [defensesOpen, setDefensesOpen] = useState(false);
   const { collapse } = heroMetrics(top);
-  const toggleShiny = () => setShiny((s) => !s);
+  // Runs 0 → 38 GBA frames (633ms at 60fps); -1 when idle.
+  const sparkleFrame = useSharedValue(-1);
+  const toggleShiny = () => {
+    const next = !shiny;
+    setShiny(next);
+    if (next) {
+      sparkleFrame.set(0);
+      sparkleFrame.set(
+        withTiming(SHINY_TOTAL_FRAMES, {
+          duration: SHINY_DURATION_MS,
+          easing: Easing.linear,
+        }),
+      );
+    } else {
+      sparkleFrame.set(-1);
+    }
+  };
 
   // Only the visible controls take touches (state, so React re-renders).
   useAnimatedReaction(
@@ -132,7 +150,6 @@ export function HeroHeader({
     mix(hexToRgb(typeColor(pokemon.type1)), canvas, 0.38),
     mix(hexToRgb(typeColor(pokemon.type2 ?? pokemon.type1)), canvas, 0.16),
   ] as const;
-  const catchPct = (captureChance(pokemon.catchRate) * 100).toFixed(1);
 
   return (
     <Animated.View
@@ -181,7 +198,8 @@ export function HeroHeader({
           opacity={0.045}
           style={{ position: "absolute" }}
         />
-        <Sprite id={pokemon.id} size={SPRITE} shiny={shiny} />
+        <Sprite id={pokemon.id} size={SPRITE} shiny={shiny} preloadShiny />
+        <ShinySparkles frame={sparkleFrame} />
       </Animated.View>
 
       <Animated.View
@@ -219,13 +237,13 @@ export function HeroHeader({
             left: 16,
             right: 16,
             alignItems: "center",
-            gap: 12,
+            gap: 10,
           },
           { top: top + DETAILS_TOP },
           details,
         ]}
       >
-        <Text className="text-callout text-ink-muted">
+        <Text className="text-callout text-ink-muted" numberOfLines={1}>
           {pokemon.category} Pokémon
           {pokemon.formName ? ` · ${pokemon.formName}` : ""}
         </Text>
@@ -238,17 +256,9 @@ export function HeroHeader({
           <TypeBadge type={pokemon.type1} />
           {pokemon.type2 && <TypeBadge type={pokemon.type2} />}
         </Pressable>
-        <View className="w-full flex-row gap-2">
-          <Fact label="Height" value={formatHeight(pokemon.heightDm)} />
-          <Fact label="Weight" value={formatWeight(pokemon.weightHg)} />
-          <Fact label="Catch" value={`${catchPct}%`} />
-        </View>
-        <View className="w-full">
-          <GamePicker />
-        </View>
       </Animated.View>
 
-      {/* The bar: back button, shiny switch, thumbnail. */}
+      {/* The bar: back button on left, collapsed thumbnail on right. */}
       <Animated.View
         pointerEvents="box-none"
         style={[
@@ -267,12 +277,6 @@ export function HeroHeader({
       >
         <BackButton />
         <Animated.View
-          style={fadeOut}
-          pointerEvents={collapsed ? "none" : "auto"}
-        >
-          <ShinyToggle shiny={shiny} onPress={toggleShiny} />
-        </Animated.View>
-        <Animated.View
           style={[{ position: "absolute", right: 12 }, fadeIn]}
           pointerEvents={collapsed ? "auto" : "none"}
         >
@@ -285,6 +289,25 @@ export function HeroHeader({
             <Sprite id={pokemon.id} size={48} shiny={shiny} />
           </Pressable>
         </Animated.View>
+      </Animated.View>
+
+      {/* Top-right pills: game chooser with shiny toggle right below it (sibling of BAR so Android never clips touches). */}
+      <Animated.View
+        pointerEvents={collapsed ? "none" : "box-none"}
+        style={[
+          {
+            position: "absolute",
+            top: top + 10,
+            right: 12,
+            alignItems: "flex-end",
+            gap: 8,
+          },
+          pinned,
+          fadeOut,
+        ]}
+      >
+        <GamePicker pill />
+        <ShinyToggle shiny={shiny} onPress={toggleShiny} />
       </Animated.View>
 
       <TabBar
@@ -302,17 +325,6 @@ export function HeroHeader({
         onClose={() => setDefensesOpen(false)}
       />
     </Animated.View>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-1 items-center rounded-tile bg-surface/70 py-2">
-      <Text className="text-headline font-bold text-ink" style={TABULAR}>
-        {value}
-      </Text>
-      <Label>{label}</Label>
-    </View>
   );
 }
 
@@ -344,7 +356,7 @@ function ShinyToggle({
       aria-checked={shiny}
       aria-label="Shiny"
       hitSlop={8}
-      className={`h-10 flex-row items-center gap-1.5 rounded-full pl-3 pr-3.5 active:opacity-60 ${shiny ? "bg-accent" : "bg-surface/70"}`}
+      className={`h-9 flex-row items-center gap-1.5 rounded-full pl-3 pr-3.5 active:opacity-60 ${shiny ? "bg-accent" : "bg-surface/75"}`}
     >
       <SymbolView
         name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
@@ -417,5 +429,132 @@ function TabBar({
         ]}
       />
     </View>
+  );
+}
+
+// Exact GBA constants from pret/pokeemerald & pokefirered `battle_anim_throw.c`
+// (`Task_ShinyStars`, `SpriteCB_ShinyStars_Encircle`, `SpriteCB_ShinyStars_Diagonal`).
+const SHINY_TOTAL_FRAMES = 38; // 16 (last spawn) + 22 (full 256-step encircle)
+const SHINY_DURATION_MS = Math.round((SHINY_TOTAL_FRAMES / 60) * 1000);
+const GBA_SCALE = 2.5; // Maps GBA 64px battler offsets cleanly into the 192px hero box
+
+type StarSpec = {
+  idx: number;
+  kind: "encircle" | "diagonal";
+  spawnFrame: number;
+  tier: "big" | "medium" | "small";
+  size: number;
+};
+
+const SHINY_STARS: StarSpec[] = (["encircle", "diagonal"] as const).flatMap(
+  (kind) =>
+    [0, 1, 2, 3, 4].map((idx) => ({
+      idx,
+      kind,
+      // Diagonal stars wait 4 frames before becoming visible (de-synced from encircle).
+      spawnFrame: idx * 4 + (kind === "diagonal" ? 4 : 0),
+      tier: idx === 0 ? "big" : idx < 4 ? "medium" : "small",
+      size: idx === 0 ? 28 : idx < 4 ? 18 : 12,
+    })),
+);
+
+/**
+ * Cartridge-accurate Gen 3 shiny battle-entry animation (`Task_ShinyStars`):
+ * - 5 encircling stars (1 big → 3 medium → 1 small, 4 frames apart) whipping
+ *   360° around the Pokémon starting from the bottom (`sin(phase)*24, cos(phase)*24`).
+ * - 5 diagonal stars (same 1→3→1 tail, delayed 4 frames) streaking from
+ *   bottom-left `(-32, +32)` to top-right `(+32, -32)` at `(+5, -5)` per frame.
+ */
+function ShinySparkles({ frame }: { frame: SharedValue<number> }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        inset: 0,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {SHINY_STARS.map((star) => (
+        <GbaShinyStar
+          key={`${star.kind}-${star.idx}`}
+          star={star}
+          frame={frame}
+        />
+      ))}
+    </View>
+  );
+}
+
+function GbaShinyStar({
+  star,
+  frame,
+}: {
+  star: StarSpec;
+  frame: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => {
+    const f = frame.get();
+    if (f < 0) return { opacity: 0 };
+    const age = f - star.spawnFrame;
+    if (age < 0) return { opacity: 0 };
+
+    if (star.kind === "encircle") {
+      const phase = age * 12;
+      if (phase > 255) return { opacity: 0 };
+      const rad = (phase / 256) * Math.PI * 2;
+      const radius = 24 * GBA_SCALE;
+      const twinkle = star.tier === "big" ? 1 : 0.88 + 0.16 * Math.sin(age * 1.4);
+      return {
+        opacity: 1,
+        transform: [
+          { translateX: Math.sin(rad) * radius },
+          { translateY: Math.cos(rad) * radius },
+          { scale: twinkle },
+        ],
+      };
+    }
+
+    // SHINY_STAR_DIAGONAL: starts at (-32, +32), moves (+5, -5) per frame until x > 32.
+    const gx = -32 + age * 5;
+    const gy = 32 - age * 5;
+    if (gx > 32) return { opacity: 0 };
+    return {
+      opacity: 1,
+      transform: [
+        { translateX: gx * GBA_SCALE },
+        { translateY: gy * GBA_SCALE },
+      ],
+    };
+  });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: "absolute" }, style]}
+    >
+      {star.tier === "small" ? (
+        <Svg width={star.size} height={star.size} viewBox="0 0 24 24">
+          <Path
+            d="M12 1.5 L15 9 L22.5 12 L15 15 L12 22.5 L9 15 L1.5 12 L9 9 Z"
+            fill="#FFF7B2"
+            stroke="#D97706"
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+          />
+        </Svg>
+      ) : (
+        <Svg width={star.size} height={star.size} viewBox="0 0 24 24">
+          <Polygon
+            points="12,1.5 15.1,8.3 22.5,9.1 17,14.1 18.5,21.5 12,17.8 5.5,21.5 7,14.1 1.5,9.1 8.9,8.3"
+            fill={star.tier === "big" ? "#FFE066" : "#FFF3A1"}
+            stroke="#C27803"
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+          />
+        </Svg>
+      )}
+    </Animated.View>
   );
 }

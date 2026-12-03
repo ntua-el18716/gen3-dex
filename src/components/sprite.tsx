@@ -1,5 +1,5 @@
 import { Image, type ImageProps, type ImageStyle } from "expo-image";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 
 import type { Game } from "@/db/schema";
 import {
@@ -32,12 +32,15 @@ export function Sprite({
   id,
   size = 64,
   shiny = false,
+  preloadShiny = false,
   game,
   castformForm,
 }: {
   id: number;
   size?: number;
   shiny?: boolean;
+  /** Keep both normal and shiny decoded in memory so the first toggle is instant. */
+  preloadShiny?: boolean;
   /** Draw as in this game instead of the current one (e.g. the Frontier). */
   game?: Game;
   /** Optional Castform weather form (id 351). */
@@ -68,7 +71,8 @@ export function Sprite({
     frontShinySprites[id];
 
   const source = (shiny ? (shinySource ?? normalSource) : normalSource) as
-    ImageProps["source"] | undefined;
+    | ImageProps["source"]
+    | undefined;
   const fallback = normalSource as ImageProps["placeholder"];
 
   // Only vary recyclingKey when the underlying sprite asset actually differs
@@ -76,6 +80,35 @@ export function Sprite({
   // switching between Ruby/Sapphire/Emerald doesn't reload unchanged sprites.
   const variant =
     formKey ?? (gameSpecific ? activeGame : frlgSpecific ? "frlg" : "rse");
+
+  if (preloadShiny && shinySource) {
+    return (
+      <View style={{ width: size, height: size }}>
+        <Image
+          source={normalSource as ImageProps["source"]}
+          contentFit="contain"
+          transition={0}
+          cachePolicy="memory-disk"
+          recyclingKey={`${id}:${variant}:normal`}
+          style={[
+            { position: "absolute", inset: 0, opacity: shiny ? 0 : 1 },
+            PIXELATED,
+          ]}
+        />
+        <Image
+          source={shinySource as ImageProps["source"]}
+          contentFit="contain"
+          transition={0}
+          cachePolicy="memory-disk"
+          recyclingKey={`${id}:${variant}:shiny`}
+          style={[
+            { position: "absolute", inset: 0, opacity: shiny ? 1 : 0 },
+            PIXELATED,
+          ]}
+        />
+      </View>
+    );
+  }
 
   return (
     <Image

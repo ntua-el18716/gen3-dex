@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import {
   Platform,
   Pressable,
@@ -8,7 +8,13 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 
+import { SPRING_SNAPPY } from "@/components/motion";
 import { useColors } from "@/theme/theme";
 
 /**
@@ -43,17 +49,23 @@ export function Card({
 
 export function SectionTitle({
   children,
+  icon,
   action,
 }: {
   children: string;
+  /** Optional small leading icon beside the heading. */
+  icon?: ReactNode;
   /** Shown at the right end, e.g. a filter for the section. */
   action?: ReactNode;
 }) {
   return (
     <View className="min-h-8 flex-row items-center justify-between gap-3 px-1">
-      <Text className="flex-1 text-headline font-bold text-ink">
-        {children}
-      </Text>
+      <View className="flex-1 flex-row items-center gap-2">
+        {icon}
+        <Text className="flex-1 text-headline font-bold text-ink">
+          {children}
+        </Text>
+      </View>
       {action}
     </View>
   );
@@ -101,12 +113,62 @@ export function Segmented<T extends string | number>({
   /** Overrides the accent fill (the game picker uses each game's colour). */
   selectedColor?: string;
 }) {
+  const colors = useColors();
+  const denseFill = fill && options.length >= 4;
+  const layouts = useRef<Record<string, { x: number; width: number }>>({});
+  const pillX = useSharedValue(0);
+  const pillW = useSharedValue(0);
+  const ready = useSharedValue(0);
+
+  const syncPill = useCallback(
+    (key: string, animate: boolean) => {
+      const m = layouts.current[key];
+      if (!m) return;
+      if (!animate || ready.get() === 0) {
+        pillX.set(m.x);
+        pillW.set(m.width);
+        ready.set(1);
+      } else {
+        pillX.set(withSpring(m.x, SPRING_SNAPPY));
+        pillW.set(withSpring(m.width, SPRING_SNAPPY));
+      }
+    },
+    [pillW, pillX, ready],
+  );
+
+  useEffect(() => {
+    syncPill(String(value), true);
+  }, [value, syncPill]);
+
+  const pillBg =
+    tone === "accent" ? (selectedColor ?? colors.accent) : colors.surface;
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: ready.get(),
+    width: pillW.get(),
+    transform: [{ translateX: pillX.get() }],
+  }));
+
   const track = (
     <View
       role="tablist"
       className={`flex-row rounded-tile bg-sunken p-[3px] ${fill ? "" : "self-start"}`}
     >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: "absolute",
+            top: 3,
+            bottom: 3,
+            left: 0,
+            borderRadius: 9,
+            backgroundColor: pillBg,
+          },
+          pillStyle,
+        ]}
+      />
       {options.map((o) => {
+        const key = String(o.value);
         const on = o.value === value;
         const filled = on && tone === "accent";
         const labelColor = filled
@@ -118,26 +180,26 @@ export function Segmented<T extends string | number>({
             : "text-ink-muted";
         return (
           <Pressable
-            key={String(o.value)}
+            key={key}
             onPress={() => onChange(o.value)}
+            onLayout={(e) => {
+              const { x, width } = e.nativeEvent.layout;
+              layouts.current[key] = { x, width };
+              if (o.value === value) {
+                syncPill(key, false);
+              }
+            }}
             role="tab"
             aria-selected={on}
             aria-label={o.a11yLabel}
             hitSlop={4}
             className={`flex-row items-center justify-center gap-1 rounded-[9px] ${
-              small ? "h-7 px-2.5" : "h-9 px-3"
-            } ${fill ? "flex-1" : ""} ${
-              on ? (filled ? "bg-accent" : "bg-surface") : "active:opacity-60"
-            }`}
-            style={
-              filled && selectedColor
-                ? { backgroundColor: selectedColor }
-                : undefined
-            }
+              small ? "h-7 px-2.5" : denseFill ? "h-9 px-1" : "h-9 px-3"
+            } ${fill ? "flex-1" : ""} ${on ? "" : "active:opacity-60"}`}
           >
             <Text
               numberOfLines={1}
-              className={`font-semibold ${small ? "text-caption" : "text-callout"} ${labelColor}`}
+              className={`font-semibold ${small || denseFill ? "text-caption" : "text-callout"} ${labelColor}`}
             >
               {o.label}
             </Text>
@@ -232,6 +294,7 @@ export function Pills<T extends string | number>({
   options,
   value,
   onChange,
+  surface = "canvas",
 }: {
   options: {
     value: T;
@@ -242,7 +305,10 @@ export function Pills<T extends string | number>({
   }[];
   value: T | undefined;
   onChange: (value: T) => void;
+  /** Set `"card"` when placed inside a `<Card>` (`bg-surface`) so unselected pills stay visible. */
+  surface?: "canvas" | "card";
 }) {
+  const idleBg = surface === "card" ? "bg-sunken" : "bg-surface";
   return (
     <ScrollView
       horizontal
@@ -261,7 +327,7 @@ export function Pills<T extends string | number>({
             aria-label={o.a11yLabel}
             className={`h-11 flex-row items-center gap-2 rounded-full pr-4 active:opacity-60 ${
               o.left ? "pl-1.5" : "pl-4"
-            } ${on ? "bg-ink" : "bg-surface"}`}
+            } ${on ? "bg-ink" : idleBg}`}
           >
             {o.left}
             <Text

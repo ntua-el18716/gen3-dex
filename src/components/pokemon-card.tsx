@@ -1,11 +1,12 @@
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { memo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import type { PokemonListItem } from "@/db/queries";
 import { useColors } from "@/theme/theme";
 
+import { ScalePressable } from "./motion";
 import { PokeballMark } from "./pokeball-mark";
 import { dexNumber, TrackerMarks, useTypeGradient } from "./pokemon-row";
 import { Sprite } from "./sprite";
@@ -36,10 +37,11 @@ export const PokemonCard = memo(function PokemonCard({
       href={{ pathname: "/pokemon/[id]", params: { id: pokemon.id } }}
       asChild
     >
-      <Pressable
+      <ScalePressable
+        scaleTo={0.97}
+        containerStyle={{ width }}
         android_ripple={{ color: colors.sunken, foreground: true }}
-        className="overflow-hidden rounded-card active:opacity-80"
-        style={{ width }}
+        className="overflow-hidden rounded-card active:opacity-85"
       >
         <LinearGradient
           colors={gradient}
@@ -77,7 +79,7 @@ export const PokemonCard = memo(function PokemonCard({
             {pokemon.type2 && <TypeBadge type={pokemon.type2} small />}
           </View>
         </View>
-      </Pressable>
+      </ScalePressable>
     </Link>
   );
 });

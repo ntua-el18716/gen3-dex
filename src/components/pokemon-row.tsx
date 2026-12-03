@@ -10,6 +10,7 @@ import type { ListLayout } from "@/state/list-layout";
 import { hexToRgb, mix, typeColor, vivid } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
+import { ScalePressable } from "./motion";
 import { PokeballIcon, PokeballMark } from "./pokeball-mark";
 import { Sprite } from "./sprite";
 import { TypeBadge } from "./type-badge";
@@ -171,9 +172,11 @@ export const PokemonRow = memo(function PokemonRow({
         href={{ pathname: "/pokemon/[id]", params: { id: pokemon.id } }}
         asChild
       >
-        <Pressable
+        <ScalePressable
+          scaleTo={0.98}
+          containerStyle={{ flex: 1 }}
           android_ripple={{ color: colors.sunken, foreground: true }}
-          className="flex-1 overflow-hidden rounded-card active:opacity-80"
+          className="flex-1 overflow-hidden rounded-card active:opacity-85"
         >
           <LinearGradient
             colors={gradient}
@@ -227,7 +230,7 @@ export const PokemonRow = memo(function PokemonRow({
               <Sprite id={pokemon.id} size={72} shiny={shiny} />
             </View>
           </View>
-        </Pressable>
+        </ScalePressable>
       </Link>
     </View>
   );
