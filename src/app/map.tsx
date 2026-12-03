@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { GamePicker } from "@/components/game-picker";
@@ -8,11 +8,17 @@ import { Sprite } from "@/components/sprite";
 import { TownMap } from "@/components/town-map";
 import { Pills, SectionTitle } from "@/components/ui";
 import { useDb } from "@/db";
-import { getPokemonDetail, listPlaces } from "@/db/queries";
+import {
+  getPokemonDetail,
+  hasCachedPlaces,
+  listPlaces,
+  type PlaceListItem,
+} from "@/db/queries";
 import { GAME_INFO } from "@/lib/games";
 import { REGION } from "@/lib/league";
 import {
   areaFor,
+  areaRects,
   areasAt,
   REGION_MAPS,
   type TownMapArea,
@@ -31,27 +37,51 @@ export default function MapScreen() {
   const { game } = useCurrentGame();
   const region = REGION[game];
   const maps = REGION_MAPS[region];
-  const places = useMemo(() => listPlaces(db, game), [db, game]);
+  const [ready, setReady] = useState(() => hasCachedPlaces(db, game));
+
+  useEffect(() => {
+    if (ready) return;
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
+
+  const places = useMemo(
+    () => (ready ? listPlaces(db, game) : []),
+    [db, game, ready],
+  );
   const pokemon = useMemo(
     () => (pokemonId ? getPokemonDetail(db, pokemonId, game) : null),
     [db, pokemonId, game],
   );
 
   // Places by area; areas the game gives no spot are listed separately.
-  const byArea = new Map<string, typeof places>();
-  const offMap: typeof places = [];
-  for (const p of places) {
-    const area = areaFor(region, p.mapSection);
-    if (!area) offMap.push(p);
-    else byArea.set(area.key, [...(byArea.get(area.key) ?? []), p]);
-  }
-  const lives = (p: (typeof places)[number]) =>
+  const { byArea, offMap } = useMemo(() => {
+    const grouped = new Map<string, PlaceListItem[]>();
+    const unmapped: PlaceListItem[] = [];
+    for (const p of places) {
+      const area = areaFor(region, p.mapSection);
+      if (!area) {
+        unmapped.push(p);
+      } else {
+        const list = grouped.get(area.key);
+        if (list) list.push(p);
+        else grouped.set(area.key, [p]);
+      }
+    }
+    return { byArea: grouped, offMap: unmapped };
+  }, [places, region]);
+
+  const lives = (p: PlaceListItem) =>
     pokemonId !== null && p.pokemonIds.includes(pokemonId);
-  const markedAreas = pokemonId
-    ? [...byArea]
-        .filter(([, ps]) => ps.some(lives))
-        .map(([key]) => areaFor(region, key.split(":")[1]!)!)
-    : [];
+  const markedAreas = useMemo(
+    () =>
+      pokemonId
+        ? [...byArea]
+            .filter(([, ps]) => ps.some((p) => p.pokemonIds.includes(pokemonId)))
+            .map(([key]) => areaFor(region, key.split(":")[1]!)!)
+        : [],
+    [byArea, pokemonId, region],
+  );
 
   const [chosenMap, setChosenMap] = useState<TownMapId | null>(null);
   // The map shown: the one picked, else the first with a marked area.
@@ -61,7 +91,7 @@ export default function MapScreen() {
       : (markedAreas[0]?.map ?? maps[0]!.id);
   const [tapped, setTapped] = useState<TownMapArea[]>([]);
   const selected = tapped.filter(
-    (a) => a.map === map && a.key.startsWith(region),
+    (a) => a.map === map && a.key.startsWith(region) && byArea.has(a.key),
   );
 
   const onTapTile = (col: number, row: number) =>
@@ -69,14 +99,15 @@ export default function MapScreen() {
     setTapped(areasAt(region, map, col, row).filter((a) => byArea.has(a.key)));
 
   const title = pokemon ? `Where to find ${pokemon.name}` : "Town Map";
-  const listed: { area: TownMapArea; places: typeof places }[] = selected.length
-    ? selected.map((area) => ({ area, places: byArea.get(area.key)! }))
-    : markedAreas
-        .filter((a) => a.map === map)
-        .map((area) => ({
-          area,
-          places: byArea.get(area.key)!.filter(lives),
-        }));
+  const listed: { area: TownMapArea; places: PlaceListItem[] }[] =
+    selected.length
+      ? selected.map((area) => ({ area, places: byArea.get(area.key) ?? [] }))
+      : markedAreas
+          .filter((a) => a.map === map)
+          .map((area) => ({
+            area,
+            places: (byArea.get(area.key) ?? []).filter(lives),
+          }));
 
   // Areas sharing a spot and a name (the seven Tanoby chambers) are one.
   const merged: typeof listed = [];
@@ -110,8 +141,9 @@ export default function MapScreen() {
       )}
       <TownMap
         map={map}
-        marked={markedAreas.filter((a) => a.map === map)}
-        selected={selected}
+        marked={markedAreas.filter((a) => a.map === map).flatMap(areaRects)}
+        selected={selected.flatMap(areaRects)}
+        blinkMarked={pokemonId !== null}
         onTapTile={onTapTile}
       />
 

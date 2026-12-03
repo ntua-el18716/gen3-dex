@@ -1,5 +1,6 @@
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Sprite } from "@/components/sprite";
@@ -11,7 +12,7 @@ import { useColors } from "@/theme/theme";
 const PREVIEW = 4;
 
 /** One place: its name and a strip of the Pokémon found there. */
-export function PlaceRow({
+export const PlaceRow = memo(function PlaceRow({
   place,
   first,
   last,
@@ -24,13 +25,17 @@ export function PlaceRow({
   highlight?: number[];
 }) {
   const colors = useColors();
-  const ids = [
-    ...place.pokemonIds.filter((id) => highlight.includes(id)),
-    ...place.pokemonIds.filter((id) => !highlight.includes(id)),
-  ];
+  const ids =
+    highlight.length > 0
+      ? [
+          ...place.pokemonIds.filter((id) => highlight.includes(id)),
+          ...place.pokemonIds.filter((id) => !highlight.includes(id)),
+        ]
+      : place.pokemonIds;
   return (
     <Link href={{ pathname: "/places/[id]", params: { id: place.id } }} asChild>
       <Pressable
+        android_ripple={{ color: colors.sunken }}
         className={`flex-row items-center gap-3 bg-surface py-2 pl-4 pr-3 active:bg-sunken ${
           first ? "rounded-t-card pt-3" : ""
         } ${last ? "rounded-b-card pb-3" : "border-b border-line"}`}
@@ -68,4 +73,4 @@ export function PlaceRow({
       </Pressable>
     </Link>
   );
-}
+});

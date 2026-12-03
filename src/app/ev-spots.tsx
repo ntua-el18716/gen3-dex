@@ -11,7 +11,7 @@ import {
 } from "@/components/teams/member-picker-modal";
 import { Card, Chevron, Pills, Segmented, TABULAR, Tag } from "@/components/ui";
 import { useDb } from "@/db";
-import { getEvTrainingSpots } from "@/db/ev-queries";
+import { getEvTrainingSpots, hasCachedEvSlots } from "@/db/ev-queries";
 import { STATS, type Stat } from "@/db/schema";
 import { listSpecies } from "@/db/team-queries";
 import {
@@ -127,8 +127,20 @@ export default function EvSpotsScreen() {
   const [memberPickerOpen, setMemberPickerOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didMount = useRef(false);
+  const [ready, setReady] = useState(() => hasCachedEvSlots(db, game));
 
   useEffect(() => {
+    if (ready) return;
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
+
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true;
+      return;
+    }
     writePreference(
       EV_COUNTER_KEY,
       serializeEvCounterState({ evs, targets, bonus }),
@@ -261,8 +273,8 @@ export default function EvSpotsScreen() {
   };
 
   const spots = useMemo(
-    () => getEvTrainingSpots(db, game, stat, { pureOnly, method }),
-    [db, game, stat, pureOnly, method],
+    () => (ready ? getEvTrainingSpots(db, game, stat, { pureOnly, method }) : []),
+    [db, game, stat, pureOnly, method, ready],
   );
 
   const gameName = GAME_INFO[game].name;
@@ -274,6 +286,9 @@ export default function EvSpotsScreen() {
       <FlatList
         data={spots}
         keyExtractor={(s) => `${s.locationId}-${s.method}`}
+        initialNumToRender={8}
+        maxToRenderPerBatch={6}
+        windowSize={5}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
         ListHeaderComponent={
           <View className="gap-3 pb-4 pt-2">
@@ -374,16 +389,18 @@ export default function EvSpotsScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <Card className="gap-1.5 p-5">
-            <Text className="text-body font-semibold text-ink">
-              No matching spots
-            </Text>
-            <Text className="text-callout text-ink-muted">
-              {pureOnly
-                ? `No 100% pure ${STAT_NAME[stat]} spot matches this filter in ${gameName}. Turn off “100% pure only” or try another method.`
-                : `No wild Pokémon yields ${STAT_NAME[stat]} EVs with this method in ${gameName}.`}
-            </Text>
-          </Card>
+          ready ? (
+            <Card className="gap-1.5 p-5">
+              <Text className="text-body font-semibold text-ink">
+                No matching spots
+              </Text>
+              <Text className="text-callout text-ink-muted">
+                {pureOnly
+                  ? `No 100% pure ${STAT_NAME[stat]} spot matches this filter in ${gameName}. Turn off “100% pure only” or try another method.`
+                  : `No wild Pokémon yields ${STAT_NAME[stat]} EVs with this method in ${gameName}.`}
+              </Text>
+            </Card>
+          ) : undefined
         }
       />
 

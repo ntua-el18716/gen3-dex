@@ -82,9 +82,13 @@ export function getTeachableMoves(db: Db, pokemonId: number, game: Game) {
 
 export type MoveOption = ReturnType<typeof getTeachableMoves>[number];
 
+const movesCache = new WeakMap<Db, MoveOption[]>();
+
 /** Every move in the games, for Pokémon traded in with moves from elsewhere. */
 export function listMoves(db: Db): MoveOption[] {
-  return db
+  const cached = movesCache.get(db);
+  if (cached) return cached;
+  const rows = db
     .select({
       id: move.id,
       name: move.name,
@@ -97,11 +101,24 @@ export function listMoves(db: Db): MoveOption[] {
     .orderBy(asc(move.name))
     .all()
     .map((m) => ({ ...m, how: "" }));
+  movesCache.set(db, rows);
+  return rows;
 }
 
+type SpeciesOption = {
+  id: number;
+  name: string;
+  type1: typeof pokemon.$inferSelect.type1;
+  type2: typeof pokemon.$inferSelect.type2;
+  ability1Id: number;
+};
+const speciesCache = new WeakMap<Db, SpeciesOption[]>();
+
 /** Every Pokémon, for choosing a team member (with its first ability, which a new member starts with). */
-export function listSpecies(db: Db) {
-  return db
+export function listSpecies(db: Db): SpeciesOption[] {
+  const cached = speciesCache.get(db);
+  if (cached) return cached;
+  const rows = db
     .select({
       id: pokemon.id,
       name: pokemon.name,
@@ -112,20 +129,39 @@ export function listSpecies(db: Db) {
     .from(pokemon)
     .orderBy(asc(pokemon.id))
     .all();
+  speciesCache.set(db, rows);
+  return rows;
 }
 
+type HoldItemOption = {
+  id: number;
+  name: string;
+  description: string;
+};
+const holdItemsCache = new WeakMap<Db, HoldItemOption[]>();
+
 /** Items worth holding: the Items and Berries pockets, by name. */
-export function listHoldItems(db: Db) {
-  return db
+export function listHoldItems(db: Db): HoldItemOption[] {
+  const cached = holdItemsCache.get(db);
+  if (cached) return cached;
+  const rows = db
     .select({ id: item.id, name: item.name, description: item.description })
     .from(item)
     .where(inArray(item.pocket, ["items", "berries"]))
     .orderBy(asc(item.name))
     .all();
+  holdItemsCache.set(db, rows);
+  return rows;
 }
 
+const naturesCache = new WeakMap<Db, (typeof nature.$inferSelect)[]>();
+
 export function listNatures(db: Db) {
-  return db.select().from(nature).orderBy(asc(nature.name)).all();
+  const cached = naturesCache.get(db);
+  if (cached) return cached;
+  const rows = db.select().from(nature).orderBy(asc(nature.name)).all();
+  naturesCache.set(db, rows);
+  return rows;
 }
 
 /**

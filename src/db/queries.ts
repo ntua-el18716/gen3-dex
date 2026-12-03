@@ -45,9 +45,20 @@ import {
  */
 export type Db = BaseSQLiteDatabase<"sync", any, typeof schema>;
 
+export type PokemonListItem = {
+  id: number;
+  name: string;
+  type1: PokemonType;
+  type2: PokemonType | null;
+};
+
+const pokemonListCache = new WeakMap<Db, PokemonListItem[]>();
+
 /** Every Pokémon in National Dex order, with what the list screen shows. */
-export function listPokemon(db: Db) {
-  return db
+export function listPokemon(db: Db): PokemonListItem[] {
+  const cached = pokemonListCache.get(db);
+  if (cached) return cached;
+  const rows = db
     .select({
       id: pokemon.id,
       name: pokemon.name,
@@ -57,9 +68,9 @@ export function listPokemon(db: Db) {
     .from(pokemon)
     .orderBy(asc(pokemon.id))
     .all();
+  pokemonListCache.set(db, rows);
+  return rows;
 }
-
-export type PokemonListItem = ReturnType<typeof listPokemon>[number];
 
 /**
  * A species' base stats in one game: its own, or those of the form the game
@@ -464,13 +475,38 @@ export function getFoundGames(db: Db, id: number): Game[] {
   return GAMES.filter((g) => games.has(g));
 }
 
+export type PlaceListItem = {
+  id: number;
+  name: string;
+  kind: PlaceKind;
+  /** Its Town Map area (pret MAPSEC_…). */
+  mapSection: string;
+  /** Most prominent first (see `rank`). */
+  pokemonIds: number[];
+};
+
+const placesCache = new WeakMap<Db, Map<Game, PlaceListItem[]>>();
+
+/** Whether `listPlaces(db, game)` is already cached in memory. */
+export function hasCachedPlaces(db: Db, game: Game): boolean {
+  return placesCache.get(db)?.has(game) ?? false;
+}
+
 /**
  * Every place with wild Pokémon or a one-time encounter in a game, sorted
  * by kind (routes, towns, the rest) and then naturally by name, with the
  * species found there (by National Dex number). Maps the game never uses
  * are left out.
  */
-export function listPlaces(db: Db, game: Game) {
+export function listPlaces(db: Db, game: Game): PlaceListItem[] {
+  let byGame = placesCache.get(db);
+  if (!byGame) {
+    byGame = new Map();
+    placesCache.set(db, byGame);
+  }
+  const cached = byGame.get(game);
+  if (cached) return cached;
+
   const wild = db
     .select({
       id: location.id,
@@ -533,7 +569,7 @@ export function listPlaces(db: Db, game: Game) {
     places.set(row.id, place);
   }
   const KIND_ORDER: PlaceKind[] = ["route", "town", "other"];
-  return [...places.values()]
+  const result = [...places.values()]
     .map(({ ranks, ...p }) => ({
       ...p,
       /** Most prominent first (see `rank`). */
@@ -546,9 +582,9 @@ export function listPlaces(db: Db, game: Game) {
         KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
         comparePlaceNames(a.name, b.name),
     );
+  byGame.set(game, result);
+  return result;
 }
-
-export type PlaceListItem = ReturnType<typeof listPlaces>[number];
 
 /**
  * One place in one game: its wild Pokémon per encounter method (a species'

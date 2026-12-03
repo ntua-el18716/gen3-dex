@@ -159,38 +159,78 @@ export function encodePng(picture: Picture, factor = 1): Buffer {
 type Rect = { x: number; y: number; width: number; height: number };
 
 /**
- * Each MAPSEC's bounding rectangle in a region map layout file: rows of
- * `{MAPSEC_…, …}`, `height` rows per layer (FireRed/LeafGreen have a map
- * and a dungeon layer, Emerald one). FireRed/LeafGreen's sections JSON puts
- * every dungeon at 0,0, so the layout is where their spots really are.
+ * Each MAPSEC's connected-component bounding rectangles in a region map layout
+ * file: rows of `{MAPSEC_…, …}`, `height` rows per layer (FireRed/LeafGreen
+ * have a map and a dungeon layer, Emerald one). Splitting disconnected clusters
+ * ensures two-entrance dungeons like Diglett's Cave get two exact 1×1 spots
+ * instead of one giant bounding box covering half the region.
  */
-export function layoutRects(source: string, height: number): Map<string, Rect> {
+export function layoutRectGroups(
+  source: string,
+  height: number,
+): Map<string, Rect[]> {
   const rows = [
     ...source.matchAll(/\{\s*(MAPSEC_\w+(?:\s*,\s*MAPSEC_\w+)*)\s*\}/g),
   ].map((m) => m[1]!.split(/\s*,\s*/));
-  const bounds = new Map<
-    string,
-    { x0: number; y0: number; x1: number; y1: number }
-  >();
+  const tilesBySection = new Map<string, Map<string, [number, number]>>();
   rows.forEach((row, i) => {
     const y = i % height;
     row.forEach((section, x) => {
       if (section === "MAPSEC_NONE") return;
-      const b = bounds.get(section);
-      if (!b) bounds.set(section, { x0: x, y0: y, x1: x, y1: y });
-      else
-        bounds.set(section, {
-          x0: Math.min(b.x0, x),
-          y0: Math.min(b.y0, y),
-          x1: Math.max(b.x1, x),
-          y1: Math.max(b.y1, y),
-        });
+      let tiles = tilesBySection.get(section);
+      if (!tiles) {
+        tiles = new Map();
+        tilesBySection.set(section, tiles);
+      }
+      tiles.set(`${x},${y}`, [x, y]);
     });
   });
+
+  const groups = new Map<string, Rect[]>();
+  for (const [section, tileMap] of tilesBySection) {
+    const visited = new Set<string>();
+    const rects: Rect[] = [];
+    for (const [key, start] of tileMap) {
+      if (visited.has(key)) continue;
+      visited.add(key);
+      const queue: [number, number][] = [start];
+      let x0 = start[0];
+      let y0 = start[1];
+      let x1 = start[0];
+      let y1 = start[1];
+      while (queue.length > 0) {
+        const [cx, cy] = queue.pop()!;
+        x0 = Math.min(x0, cx);
+        y0 = Math.min(y0, cy);
+        x1 = Math.max(x1, cx);
+        y1 = Math.max(y1, cy);
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          const nk = `${cx + dx},${cy + dy}`;
+          if (!visited.has(nk) && tileMap.has(nk)) {
+            visited.add(nk);
+            queue.push([cx + dx, cy + dy]);
+          }
+        }
+      }
+      rects.push({ x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 });
+    }
+    rects.sort((a, b) => a.y - b.y || a.x - b.x);
+    groups.set(section, rects);
+  }
+  return groups;
+}
+
+/** Single-rect helper (first connected component per MAPSEC). */
+export function layoutRects(source: string, height: number): Map<string, Rect> {
   return new Map(
-    [...bounds].map(([section, b]) => [
+    [...layoutRectGroups(source, height)].map(([section, rects]) => [
       section,
-      { x: b.x0, y: b.y0, width: b.x1 - b.x0 + 1, height: b.y1 - b.y0 + 1 },
+      rects[0]!,
     ]),
   );
 }
@@ -303,7 +343,7 @@ function main() {
   const layouts: {
     region: "hoenn" | "kanto";
     map: TownMapId;
-    rects: Map<string, Rect>;
+    rects: Map<string, Rect[]>;
   }[] = (
     [
       ["hoenn", "pokeemerald", "hoenn", "region_map_layout.h"],
@@ -315,7 +355,7 @@ function main() {
   ).map(([region, repo, map, file]) => ({
     region,
     map,
-    rects: layoutRects(
+    rects: layoutRectGroups(
       read(repo, `src/data/region_map/${file}`).toString(),
       15,
     ),
@@ -343,14 +383,18 @@ function main() {
     );
     const json = all.get(at);
     const placed = inLayout
-      ? { map: inLayout.map, ...inLayout.rects.get(at)! }
+      ? { map: inLayout.map, rects: inLayout.rects.get(at)! }
       : region === "hoenn" && json?.x !== undefined
         ? {
             map: "hoenn" as TownMapId,
-            x: json.x,
-            y: json.y!,
-            width: json.width!,
-            height: json.height!,
+            rects: [
+              {
+                x: json.x,
+                y: json.y!,
+                width: json.width!,
+                height: json.height!,
+              },
+            ],
           }
         : null;
     if (!placed || !name) {
@@ -358,8 +402,18 @@ function main() {
       problems.push(`${region}:${section}`);
       continue;
     }
+    const primary = placed.rects[0]!;
+    const extraRects =
+      placed.rects.length > 1
+        ? `, rects: [${placed.rects
+            .map(
+              (r) =>
+                `{ x: ${r.x + MARGIN}, y: ${r.y + MARGIN}, width: ${r.width}, height: ${r.height} }`,
+            )
+            .join(", ")}]`
+        : "";
     areas.push(
-      `  "${region}:${section}": { name: ${JSON.stringify(titleCase(name))}, map: "${placed.map}", x: ${placed.x + MARGIN}, y: ${placed.y + MARGIN}, width: ${placed.width}, height: ${placed.height} },`,
+      `  "${region}:${section}": { name: ${JSON.stringify(titleCase(name))}, map: "${placed.map}", x: ${primary.x + MARGIN}, y: ${primary.y + MARGIN}, width: ${primary.width}, height: ${primary.height}${extraRects} },`,
     );
   }
 
@@ -397,7 +451,7 @@ function main() {
       `/** Each Town Map picture's size in 8-pixel tiles. */\n` +
       `export const TOWN_MAPS: Record<TownMapId, { cols: number; rows: number }> = {\n${sizes.join("\n")}\n};\n\n` +
       `/**\n * Town Map areas by "region:MAPSEC_…" (location.map_section): which map\n * they're on and their rectangle in tiles. Areas with no spot on the map\n * (${problems.length}) are left out.\n */\n` +
-      `export const TOWN_MAP_AREAS: Record<string, { name: string; map: TownMapId; x: number; y: number; width: number; height: number }> = {\n${areas.join("\n")}\n};\n`,
+      `export const TOWN_MAP_AREAS: Record<string, { name: string; map: TownMapId; x: number; y: number; width: number; height: number; rects?: { x: number; y: number; width: number; height: number }[] }> = {\n${areas.join("\n")}\n};\n`,
   );
   console.log(
     `Wrote ${images.length} maps and ${areas.length} areas; no spot on the map: ${problems.join(", ")}`,

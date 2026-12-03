@@ -7,6 +7,13 @@ import type { Region } from "@/lib/league";
 
 export { TOWN_MAPS, type TownMapId };
 
+export type TownMapRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 /** An area on the Town Map, in tiles of its picture. */
 export type TownMapArea = {
   /** "region:MAPSEC_…", as location.map_section within its region. */
@@ -17,7 +24,16 @@ export type TownMapArea = {
   y: number;
   width: number;
   height: number;
+  /** Disconnected sub-rectangles (e.g. Diglett's Cave's two entrances). */
+  rects?: TownMapRect[];
 };
+
+/** All tile rectangles belonging to an area. */
+export function areaRects(area: Pick<TownMapArea, "x" | "y" | "width" | "height" | "rects">): TownMapRect[] {
+  return area.rects ?? [
+    { x: area.x, y: area.y, width: area.width, height: area.height },
+  ];
+}
 
 /** The Town Maps of a region, in the order the game switches between them. */
 export const REGION_MAPS: Record<Region, { id: TownMapId; label: string }[]> = {
@@ -53,6 +69,10 @@ const ISOLATED_ISLAND_KEYS = new Set([
   "kanto:MAPSEC_BIRTH_ISLAND",
 ]);
 
+function areaTileCount(a: Pick<TownMapArea, "x" | "y" | "width" | "height" | "rects">) {
+  return areaRects(a).reduce((sum, r) => sum + r.width * r.height, 0);
+}
+
 /**
  * The areas covering a tile, smallest first: a cave drawn on top of a
  * route (Granite Cave on Route 106) comes before the route.
@@ -67,16 +87,17 @@ export function areasAt(
     .filter(([key, a]) => {
       if (!key.startsWith(`${region}:`) || a.map !== map) return false;
       const pad = ISOLATED_ISLAND_KEYS.has(key) ? 1 : 0;
-      return (
-        col >= a.x - pad &&
-        col < a.x + a.width + pad &&
-        row >= a.y - pad &&
-        row < a.y + a.height + pad
+      return areaRects(a).some(
+        (r) =>
+          col >= r.x - pad &&
+          col < r.x + r.width + pad &&
+          row >= r.y - pad &&
+          row < r.y + r.height + pad,
       );
     })
     .map(([key, a]) => ({ key, ...a }))
     .sort(
       (a, b) =>
-        a.width * a.height - b.width * b.height || a.name.localeCompare(b.name),
+        areaTileCount(a) - areaTileCount(b) || a.name.localeCompare(b.name),
     );
 }

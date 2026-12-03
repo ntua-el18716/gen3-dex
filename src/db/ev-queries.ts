@@ -12,6 +12,11 @@ import { encounter, location, pokemon, type Game, type Stat } from "./schema";
 
 const slotCache = new WeakMap<Db, Map<Game, RawEncounterSlot[]>>();
 
+/** Whether `game`'s encounter slots are already cached in memory for `db`. */
+export function hasCachedEvSlots(db: Db, game: Game): boolean {
+  return slotCache.get(db)?.has(game) ?? false;
+}
+
 function getGameEncounterSlots(db: Db, game: Game): RawEncounterSlot[] {
   let byGame = slotCache.get(db);
   if (!byGame) {

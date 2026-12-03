@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { areaFor, areasAt, REGION_MAPS, TOWN_MAPS } from "./town-map";
+import { areaFor, areaRects, areasAt, REGION_MAPS, TOWN_MAPS } from "./town-map";
 
 describe("Town Map", () => {
   it("places areas where pret puts them (+1 for the picture's margin)", () => {
@@ -45,6 +45,25 @@ describe("Town Map", () => {
     expect(names.length).toBeGreaterThan(1);
   });
 
+  it("splits Diglett's Cave into its two entrances without covering Route 16", () => {
+    const cave = areaFor("kanto", "MAPSEC_DIGLETTS_CAVE")!;
+    expect(areaRects(cave)).toEqual([
+      { x: 5, y: 6, width: 1, height: 1 },
+      { x: 16, y: 10, width: 1, height: 1 },
+    ]);
+    // Tapping Route 16 (x=9, y=7) only matches Route 16, not Diglett's Cave.
+    expect(areasAt("kanto", "kanto", 9, 7).map((a) => a.name)).toEqual([
+      "Route 16",
+    ]);
+    // Both entrances match Diglett's Cave.
+    expect(areasAt("kanto", "kanto", 5, 6).map((a) => a.name)).toContain(
+      "Diglett's Cave",
+    );
+    expect(areasAt("kanto", "kanto", 16, 10).map((a) => a.name)).toContain(
+      "Diglett's Cave",
+    );
+  });
+
   it("keeps every area inside its picture", () => {
     for (const maps of Object.values(REGION_MAPS))
       for (const { id } of maps) {
@@ -57,8 +76,10 @@ describe("Town Map", () => {
               col,
               row,
             )) {
-              expect(a.x + a.width).toBeLessThanOrEqual(cols);
-              expect(a.y + a.height).toBeLessThanOrEqual(rows);
+              for (const r of areaRects(a)) {
+                expect(r.x + r.width).toBeLessThanOrEqual(cols);
+                expect(r.y + r.height).toBeLessThanOrEqual(rows);
+              }
             }
       }
   });

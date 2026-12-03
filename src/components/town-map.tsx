@@ -1,5 +1,5 @@
 import { SymbolView } from "expo-symbols";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Image,
   Platform,
@@ -15,8 +15,11 @@ import {
   useTapGesture,
 } from "react-native-gesture-handler";
 import Animated, {
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -69,6 +72,7 @@ export function TownMap({
   marked = [],
   selected = [],
   pins = [],
+  blinkMarked = false,
   bottomLeftOverlay,
   onTapTile,
 }: {
@@ -76,6 +80,8 @@ export function TownMap({
   marked?: MapRect[];
   selected?: MapRect[];
   pins?: MapSpritePin[];
+  /** Blink marked habitat areas on/off like the Gen 3 Pokédex Area screen. */
+  blinkMarked?: boolean;
   bottomLeftOverlay?: ReactNode;
   onTapTile?: (col: number, row: number) => void;
 }) {
@@ -84,6 +90,33 @@ export function TownMap({
   const [width, setWidth] = useState(0);
   const height = (width * rows) / cols;
   const tile = width / cols;
+
+  // Classic GBA Pokédex Area blink: crisp on → off → on pulse on the UI thread.
+  const blink = useSharedValue(1);
+  const shouldBlink = blinkMarked && marked.length > 0;
+  useEffect(() => {
+    if (!shouldBlink) {
+      cancelAnimation(blink);
+      blink.set(1);
+      return;
+    }
+    blink.set(
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: 420 }),
+          withTiming(0.08, { duration: 130 }),
+          withTiming(0.08, { duration: 240 }),
+          withTiming(1, { duration: 130 }),
+        ),
+        -1,
+      ),
+    );
+    return () => cancelAnimation(blink);
+  }, [blink, shouldBlink]);
+
+  const markedBlinkStyle = useAnimatedStyle(() => ({
+    opacity: blink.get(),
+  }));
 
   // Picture position: screen point = translate + scale × picture point.
   const scale = useSharedValue(1);
@@ -207,26 +240,33 @@ export function TownMap({
                 style={[{ width, height }, PIXELATED]}
                 accessibilityIgnoresInvertColors
               />
-              {marked.map((r, i) => (
-                <View
-                  key={`m${i}`}
+              {marked.length > 0 && (
+                <Animated.View
                   pointerEvents="none"
-                  style={[
-                    rect(r),
-                    {
-                      // The accent can be close to the map's own colours
-                      // (Emerald's green on grass), so a light ring and a
-                      // dark edge keep it visible.
-                      backgroundColor: r.color ?? colors.accent,
-                      opacity: r.opacity ?? 0.85,
-                      borderWidth: 1.5,
-                      borderColor: "#fff",
-                      borderRadius: Math.min(4, tile / 3),
-                      boxShadow: "0 0 0 1px rgba(0,0,0,0.55)",
-                    },
-                  ]}
-                />
-              ))}
+                  style={[{ position: "absolute", inset: 0 }, markedBlinkStyle]}
+                >
+                  {marked.map((r, i) => (
+                    <View
+                      key={`m${i}`}
+                      pointerEvents="none"
+                      style={[
+                        rect(r),
+                        {
+                          // The accent can be close to the map's own colours
+                          // (Emerald's green on grass), so a light ring and a
+                          // dark edge keep it visible.
+                          backgroundColor: r.color ?? colors.accent,
+                          opacity: r.opacity ?? 0.85,
+                          borderWidth: 1.5,
+                          borderColor: "#fff",
+                          borderRadius: Math.min(4, tile / 3),
+                          boxShadow: "0 0 0 1px rgba(0,0,0,0.55)",
+                        },
+                      ]}
+                    />
+                  ))}
+                </Animated.View>
+              )}
               {selected.map((r, i) => (
                 <View
                   key={`s${i}`}
