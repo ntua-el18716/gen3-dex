@@ -37,6 +37,7 @@ import { useDexTracker } from "@/state/dex-tracker";
 import { useFrontierSymbols } from "@/state/frontier-symbols";
 import { useListLayout, type ListLayout } from "@/state/list-layout";
 import { useNuzlocke } from "@/state/nuzlocke";
+import { useOakChallenge } from "@/state/oak-challenge";
 import { useTeams } from "@/state/teams";
 import {
   useColors,
@@ -65,6 +66,8 @@ export default function SettingsScreen() {
     setShowNuzlockeTab,
     showBreedingTab,
     setShowBreedingTab,
+    showOakTab,
+    setShowOakTab,
   } = useAppSettings();
 
   const { teams, replaceTeams } = useTeams();
@@ -85,6 +88,7 @@ export default function SettingsScreen() {
     breeders: savedBreeders,
     replaceBreeders: replaceSavedBreeders,
   } = useBreedingGoals();
+  const { state: oakState, replaceState: replaceOakState } = useOakChallenge();
 
   const [exportOpen, setExportOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -107,6 +111,7 @@ export default function SettingsScreen() {
       frontierSymbols: symbols,
       breedingGoals,
       savedBreeders,
+      oakChallenge: oakState,
     });
   }, [
     exportOpen,
@@ -116,6 +121,7 @@ export default function SettingsScreen() {
     symbols,
     breedingGoals,
     savedBreeders,
+    oakState,
   ]);
 
   const handleCopyBackup = async () => {
@@ -144,6 +150,7 @@ export default function SettingsScreen() {
     replaceSymbols(data.frontierSymbols);
     if (data.breedingGoals) replaceBreedingGoals(data.breedingGoals);
     if (data.savedBreeders) replaceSavedBreeders(data.savedBreeders);
+    if (data.oakChallenge) replaceOakState(data.oakChallenge);
     setRestoreOpen(false);
     setStatusMessage("Backup restored successfully.");
   };
@@ -250,6 +257,37 @@ export default function SettingsScreen() {
             <Switch
               value={showBreedingTab}
               onValueChange={setShowBreedingTab}
+              trackColor={{ false: colors.sunken, true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          <Divider className="my-3.5" />
+          <View className="flex-row items-center justify-between gap-4">
+            <View className="flex-1 flex-row items-center gap-3">
+              <View className="h-9 w-9 items-center justify-center rounded-tile bg-sunken">
+                <SymbolView
+                  name={{
+                    ios: "leaf.fill",
+                    android: "park",
+                    web: "park",
+                  }}
+                  tintColor={colors.accent}
+                  size={18}
+                />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-body font-semibold text-ink">
+                  Oak Challenge tab
+                </Text>
+                <Text className="text-caption text-ink-subtle">
+                  Badge-by-badge Professor Oak Challenge checklists, routes,
+                  evolutions &amp; missables. Progress stays safe if hidden.
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={showOakTab}
+              onValueChange={setShowOakTab}
               trackColor={{ false: colors.sunken, true: colors.accent }}
               thumbColor="#FFFFFF"
             />

@@ -11,6 +11,7 @@ import { CurrentGameProvider } from "@/state/current-game";
 import { DexTrackerProvider } from "@/state/dex-tracker";
 import { FrontierSymbolsProvider } from "@/state/frontier-symbols";
 import { NuzlockeProvider } from "@/state/nuzlocke";
+import { OakChallengeProvider } from "@/state/oak-challenge";
 import { TeamsProvider } from "@/state/teams";
 import { AppThemeProvider, useColors } from "@/theme/theme";
 
@@ -28,9 +29,11 @@ export default function RootLayout() {
                   <FrontierSymbolsProvider>
                     <NuzlockeProvider>
                       <BreedingGoalsProvider>
-                        <TeamsProvider>
-                          <ThemedStack />
-                        </TeamsProvider>
+                        <OakChallengeProvider>
+                          <TeamsProvider>
+                            <ThemedStack />
+                          </TeamsProvider>
+                        </OakChallengeProvider>
                       </BreedingGoalsProvider>
                     </NuzlockeProvider>
                   </FrontierSymbolsProvider>

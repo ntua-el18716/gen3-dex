@@ -21,6 +21,11 @@ import {
   serializeNuzlockeState,
   type NuzlockeState,
 } from "./nuzlocke";
+import {
+  parseOakState,
+  serializeOakState,
+  type OakChallengeState,
+} from "./oak-state";
 import { parseTeams, serializeTeams, type Team } from "./teams";
 
 export type AppBackupData = {
@@ -30,6 +35,7 @@ export type AppBackupData = {
   frontierSymbols: FrontierSymbolsState;
   breedingGoals?: BreedingGoal[];
   savedBreeders?: SavedBreeder[];
+  oakChallenge?: OakChallengeState;
 };
 
 type BackupEnvelope = {
@@ -42,9 +48,10 @@ type BackupEnvelope = {
   frontierSymbols: unknown;
   breedingGoals?: unknown;
   savedBreeders?: unknown;
+  oakChallenge?: unknown;
 };
 
-/** Serializes all user progress (teams, caught/shiny dex, Nuzlocke runs, Frontier symbols, breeding goals & box) as one JSON backup. */
+/** Serializes all user progress (teams, caught/shiny dex, Nuzlocke runs, Frontier symbols, breeding goals & box, Oak Challenge) as one JSON backup. */
 export function serializeAppBackup(
   data: AppBackupData,
   now = new Date(),
@@ -59,6 +66,9 @@ export function serializeAppBackup(
     frontierSymbols: JSON.parse(serializeFrontierSymbols(data.frontierSymbols)),
     breedingGoals: JSON.parse(serializeBreedingGoals(data.breedingGoals ?? [])),
     savedBreeders: JSON.parse(serializeSavedBreeders(data.savedBreeders ?? [])),
+    ...(data.oakChallenge
+      ? { oakChallenge: JSON.parse(serializeOakState(data.oakChallenge)) }
+      : {}),
   };
   return JSON.stringify(envelope, null, 2);
 }
@@ -102,6 +112,10 @@ export function parseAppBackup(raw: string): AppBackupData | null {
       savedBreeders:
         parsed.savedBreeders !== undefined
           ? parseSavedBreeders(JSON.stringify(parsed.savedBreeders))
+          : undefined,
+      oakChallenge:
+        parsed.oakChallenge !== undefined
+          ? parseOakState(JSON.stringify(parsed.oakChallenge))
           : undefined,
     };
   } catch {

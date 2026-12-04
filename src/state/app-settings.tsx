@@ -11,6 +11,7 @@ import { readPreference, writePreference } from "@/lib/preferences";
 
 const SHOW_NUZLOCKE_KEY = "settings.show-nuzlocke-tab";
 const SHOW_BREEDING_KEY = "settings.show-breeding-tab";
+const SHOW_OAK_KEY = "settings.show-oak-tab";
 const LIST_LAYOUT_KEY = "listLayout";
 
 /** Where the sprite sits on the Pokédex list cards (both designs were liked). */
@@ -22,6 +23,8 @@ type AppSettingsStore = {
   setShowNuzlockeTab: (show: boolean) => void;
   showBreedingTab: boolean;
   setShowBreedingTab: (show: boolean) => void;
+  showOakTab: boolean;
+  setShowOakTab: (show: boolean) => void;
   listLayout: ListLayout;
   setListLayout: (next: ListLayout) => void;
 };
@@ -45,6 +48,9 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [showBreedingTab, setShowBreedingState] = useState<boolean>(() =>
     readBoolPref(SHOW_BREEDING_KEY, true),
   );
+  const [showOakTab, setShowOakState] = useState<boolean>(() =>
+    readBoolPref(SHOW_OAK_KEY, false),
+  );
   const [listLayout, setListLayoutState] = useState<ListLayout>(readListLayout);
 
   const setShowNuzlockeTab = useCallback((show: boolean) => {
@@ -55,6 +61,11 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const setShowBreedingTab = useCallback((show: boolean) => {
     setShowBreedingState(show);
     writePreference(SHOW_BREEDING_KEY, show ? "true" : "false");
+  }, []);
+
+  const setShowOakTab = useCallback((show: boolean) => {
+    setShowOakState(show);
+    writePreference(SHOW_OAK_KEY, show ? "true" : "false");
   }, []);
 
   const setListLayout = useCallback((next: ListLayout) => {
@@ -68,6 +79,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setShowNuzlockeTab,
       showBreedingTab,
       setShowBreedingTab,
+      showOakTab,
+      setShowOakTab,
       listLayout,
       setListLayout,
     }),
@@ -76,6 +89,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setShowNuzlockeTab,
       showBreedingTab,
       setShowBreedingTab,
+      showOakTab,
+      setShowOakTab,
       listLayout,
       setListLayout,
     ],
