@@ -11,6 +11,7 @@ import {
   TABULAR,
 } from "@/components/ui";
 import {
+  FRESH_SIDE,
   MAX_STAGE,
   MIN_STAGE,
   STAGE_STATS,
@@ -55,6 +56,13 @@ export function SideConditionsPanel({
   const [open, setOpen] = useState(false);
   const change = (patch: Partial<SideConditions>) =>
     onChange({ ...side, ...patch });
+  const hasActiveConditions =
+    side.hpPercent < 100 ||
+    side.status !== "none" ||
+    side.reflect ||
+    side.lightScreen ||
+    (doubles && side.helpingHand) ||
+    STAGE_STATS.some((s) => (side.stages[s] ?? 0) !== 0);
 
   return (
     <View>
@@ -66,7 +74,7 @@ export function SideConditionsPanel({
         <View className="flex-1 gap-0.5">
           <Text className="text-body font-semibold text-ink">{title}</Text>
           <Text className="text-caption text-ink-muted">
-            {describeSide(side)}
+            {describeSide(side, doubles)}
           </Text>
         </View>
         <SymbolView
@@ -176,6 +184,17 @@ export function SideConditionsPanel({
                 fill
               />
             </Field>
+          )}
+          {hasActiveConditions && (
+            <Pressable
+              onPress={() => onChange(FRESH_SIDE)}
+              role="button"
+              className="h-9 items-center justify-center rounded-tile bg-sunken active:opacity-70"
+            >
+              <Text className="text-caption font-semibold text-accent">
+                Reset conditions
+              </Text>
+            </Pressable>
           )}
         </View>
       )}

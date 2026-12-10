@@ -27,7 +27,9 @@ export function TextExport({
   const colors = useColors();
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const canShare = Platform.OS !== "web" || "share" in navigator;
+  const canShare =
+    Platform.OS !== "web" ||
+    (typeof navigator !== "undefined" && "share" in navigator);
 
   useEffect(
     () => () => {
@@ -47,6 +49,14 @@ export function TextExport({
     }
   };
 
+  const handleShare = async () => {
+    try {
+      await Share.share({ message: text });
+    } catch {
+      // Dismissing the native share sheet or web AbortError can reject.
+    }
+  };
+
   return (
     <ScrollView contentContainerClassName="gap-4 px-4 pb-12 pt-2">
       <Stack.Screen options={{ title }} />
@@ -55,7 +65,8 @@ export function TextExport({
         <Pressable
           onPress={() => void handleCopy()}
           role="button"
-          className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-accent active:opacity-60"
+          style={{ flex: 1, flexBasis: 0 }}
+          className="h-12 flex-row items-center justify-center gap-2 rounded-tile bg-accent active:opacity-60"
         >
           <SymbolView
             name={{
@@ -72,9 +83,10 @@ export function TextExport({
         </Pressable>
         {canShare && (
           <Pressable
-            onPress={() => void Share.share({ message: text })}
+            onPress={() => void handleShare()}
             role="button"
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-60"
+            style={{ flex: 1, flexBasis: 0 }}
+            className="h-12 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-60"
           >
             <SymbolView
               name={{

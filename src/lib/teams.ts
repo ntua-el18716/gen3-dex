@@ -20,18 +20,20 @@ import { LEVEL_50 } from "./frontier";
 import { uniformSpread, type StatSpread } from "./stats";
 
 /**
- * What a team is for: a playthrough, or one Frontier facility. The Factory
- * isn't here: you battle with rental Pokémon there, not your own.
+ * What a team is for: a playthrough, the Battle Frontier in general, or one
+ * Frontier facility. The Factory isn't here: you battle with rental Pokémon
+ * there, not your own.
  */
 export const TEAM_PURPOSES = [
   "walkthrough",
+  "frontier",
   "tower",
   "dome",
   "palace",
   "arena",
   "pike",
   "pyramid",
-] as const satisfies readonly ("walkthrough" | FrontierFacility)[];
+] as const satisfies readonly ("walkthrough" | "frontier" | FrontierFacility)[];
 export type TeamPurpose = (typeof TEAM_PURPOSES)[number];
 
 export const MAX_TEAM_SIZE = 6;

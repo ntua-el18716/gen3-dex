@@ -85,32 +85,28 @@ export function TrainerCard({
               }}
             />
             <TrainerPic game={game} trainerKey={trainer.key} size={80} />
-            <View className="absolute bottom-0 right-0">
-              {entry.type ? (
-                <TypeDot type={entry.type} size={24} />
-              ) : (
-                <View
-                  className="h-6 w-6 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor:
-                      kind === "champion" ? CHAMPION_GOLD : colors.accent,
-                  }}
-                >
-                  <SymbolView
-                    name={{
-                      ios: kind === "champion" ? "crown.fill" : "person.fill",
-                      android:
-                        kind === "champion" ? "workspace_premium" : "person",
-                      web: kind === "champion" ? "workspace_premium" : "person",
-                    }}
-                    tintColor={
-                      kind === "champion" ? "#181C26" : colors["on-accent"]
-                    }
-                    size={14}
-                  />
-                </View>
-              )}
-            </View>
+            {(entry.type || kind === "champion") && (
+              <View className="absolute bottom-0 right-0">
+                {entry.type ? (
+                  <TypeDot type={entry.type} size={24} />
+                ) : (
+                  <View
+                    className="h-6 w-6 items-center justify-center rounded-full"
+                    style={{ backgroundColor: CHAMPION_GOLD }}
+                  >
+                    <SymbolView
+                      name={{
+                        ios: "crown.fill",
+                        android: "workspace_premium",
+                        web: "workspace_premium",
+                      }}
+                      tintColor="#181C26"
+                      size={14}
+                    />
+                  </View>
+                )}
+              </View>
+            )}
           </View>
           <View className="flex-1">
             <Text
@@ -145,6 +141,7 @@ export function TrainerCard({
             }))}
             value={variant}
             onChange={setVariant}
+            fill
             small
           />
         )}
@@ -258,11 +255,6 @@ function TeamMember({ mon }: { mon: TrainerTeam["team"][number] }) {
           </View>
         ))}
       </View>
-      {mon.movesComputed && (
-        <Text className="text-micro text-ink-subtle">
-          The game&apos;s default moves for this level
-        </Text>
-      )}
     </View>
   );
 }

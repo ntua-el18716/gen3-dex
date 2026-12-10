@@ -30,9 +30,10 @@ const team = (over: Partial<Team> = {}): Team => ({
 });
 
 describe("teams", () => {
-  it("offers every facility except the Factory (rentals only)", () => {
+  it("offers walkthrough, general frontier, and every facility except the Factory", () => {
     expect(TEAM_PURPOSES).toEqual([
       "walkthrough",
+      "frontier",
       "tower",
       "dome",
       "palace",
@@ -43,9 +44,11 @@ describe("teams", () => {
   });
 
   it("makes Frontier teams Emerald teams", () => {
+    expect(newTeam("a", 0, "firered", "frontier").game).toBe("emerald");
     expect(newTeam("a", 0, "firered", "dome").game).toBe("emerald");
     expect(newTeam("a", 0, "firered").game).toBe("firered");
     const walkthrough = newTeam("a", 0, "leafgreen");
+    expect(withPurpose(walkthrough, "frontier").game).toBe("emerald");
     expect(withPurpose(walkthrough, "pike").game).toBe("emerald");
     expect(withPurpose(walkthrough, "walkthrough").game).toBe("leafgreen");
   });

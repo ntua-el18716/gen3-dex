@@ -439,21 +439,27 @@ function GenderBadge({
   if (isDitto) {
     return (
       <View className="rounded-md bg-purple-500/15 px-1.5 py-0.5">
-        <Text className="text-micro font-bold text-purple-500">Ditto</Text>
+        <Text className="text-micro font-bold text-purple-700 dark:text-purple-300">
+          Ditto
+        </Text>
       </View>
     );
   }
   if (gender === "male") {
     return (
       <View className="rounded-md bg-blue-500/15 px-1.5 py-0.5">
-        <Text className="text-micro font-bold text-blue-500">♂</Text>
+        <Text className="text-micro font-bold text-blue-700 dark:text-blue-300">
+          ♂
+        </Text>
       </View>
     );
   }
   if (gender === "female") {
     return (
       <View className="rounded-md bg-pink-500/15 px-1.5 py-0.5">
-        <Text className="text-micro font-bold text-pink-500">♀</Text>
+        <Text className="text-micro font-bold text-pink-700 dark:text-pink-300">
+          ♀
+        </Text>
       </View>
     );
   }

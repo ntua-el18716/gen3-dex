@@ -74,7 +74,7 @@ export default function MatchupScreen() {
     slot?: string;
   }>();
   const db = useDb();
-  const { teams, createTeam } = useTeams();
+  const { teams, startDraft } = useTeams();
   const level = Number(params.level) || 50;
   const setId = Number(params.set);
   const facility = FRONTIER_FACILITIES.find((f) => f === params.brain);
@@ -128,6 +128,9 @@ export default function MatchupScreen() {
     ),
   };
   const options: DamageOptions = { weather, critical, doubles, frontier: true };
+  const hasIntimidate =
+    foe.abilities.some((a) => a.key === "ABILITY_INTIMIDATE") ||
+    mine.some((m) => m?.battler.ability === "ABILITY_INTIMIDATE");
 
   return (
     <ScrollView contentContainerClassName="gap-6 px-4 pb-12 pt-2">
@@ -180,7 +183,18 @@ export default function MatchupScreen() {
               { value: 1, label: "Doubles" },
             ]}
             value={doubles ? 1 : 0}
-            onChange={(v) => setDoubles(v === 1)}
+            onChange={(v) => {
+              const next = v === 1;
+              setDoubles(next);
+              if (!next) {
+                setTheirSide((s) =>
+                  s.helpingHand ? { ...s, helpingHand: false } : s,
+                );
+                setYourSide((s) =>
+                  s.helpingHand ? { ...s, helpingHand: false } : s,
+                );
+              }
+            }}
             fill
           />
         </Field>
@@ -195,20 +209,22 @@ export default function MatchupScreen() {
             fill
           />
         </Field>
-        <Field
-          label="Intimidate"
-          note="Lowers the other side's Attack by one stage on entry."
-        >
-          <Segmented
-            options={[
-              { value: 1, label: "Apply" },
-              { value: 0, label: "Ignore" },
-            ]}
-            value={intimidate ? 1 : 0}
-            onChange={(v) => setIntimidate(v === 1)}
-            fill
-          />
-        </Field>
+        {hasIntimidate && (
+          <Field
+            label="Intimidate"
+            note="Lowers the other side's Attack by one stage on entry."
+          >
+            <Segmented
+              options={[
+                { value: 1, label: "Apply" },
+                { value: 0, label: "Ignore" },
+              ]}
+              value={intimidate ? 1 : 0}
+              onChange={(v) => setIntimidate(v === 1)}
+              fill
+            />
+          </Field>
+        )}
       </Card>
 
       <Card>
@@ -233,12 +249,16 @@ export default function MatchupScreen() {
             Save a team to see how each of your Pokémon fares against this set.
           </Text>
           <Pressable
-            onPress={() =>
+            onPress={() => {
+              startDraft(
+                "emerald",
+                facility && facility !== "factory" ? facility : "frontier",
+              );
               router.push({
                 pathname: "/teams/[id]",
-                params: { id: createTeam("emerald", "tower") },
-              })
-            }
+                params: { id: "new" },
+              });
+            }}
             role="button"
             className="h-11 justify-center rounded-full bg-accent px-5 active:opacity-60"
           >
@@ -281,10 +301,10 @@ export default function MatchupScreen() {
               ) : null,
             )}
           <Text className="px-1 text-caption text-ink-subtle">
-            Shares are of the HP left. The game rolls 85–100% of the damage each
-            hit, hence the ranges. KO counts factor in Leftovers, Sandstorm,
-            Hail, Burn, and Poison end-of-turn HP changes; Quick Claw and other
-            random procs aren’t counted.
+            Percentages are of remaining HP. The game rolls 85–100% of the
+            damage each hit, hence the ranges. KO counts factor in Leftovers,
+            Sandstorm, Hail, Burn, and Poison end-of-turn HP changes; Quick Claw
+            and other random procs aren’t counted.
           </Text>
         </View>
       )}

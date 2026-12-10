@@ -293,7 +293,7 @@ export function NuzlockeRouteMap({
                   <View className="flex-1 gap-0.5">
                     <Text
                       className="text-body font-semibold text-ink"
-                      numberOfLines={1}
+                      numberOfLines={2}
                     >
                       {loc.name}
                     </Text>
@@ -308,7 +308,7 @@ export function NuzlockeRouteMap({
                             : "Encounter missed"
                           : enc.nickname
                             ? `${enc.nickname} (${sp?.name ?? ""})`
-                            : (sp?.name ?? "Logged")}
+                            : (sp?.name ?? "Recorded")}
                       </Text>
                     ) : (
                       <Text className="text-caption text-ink-subtle">
@@ -340,7 +340,7 @@ export function NuzlockeRouteMap({
                       className="rounded-full bg-accent px-3.5 py-1.5 active:opacity-80"
                     >
                       <Text className="text-caption font-bold text-on-accent">
-                        Log
+                        Add
                       </Text>
                     </Pressable>
                   )}
@@ -352,7 +352,7 @@ export function NuzlockeRouteMap({
       ) : (
         <Card className="gap-2.5 p-3.5">
           <Text className="text-caption text-ink-muted">
-            Tap any route, town, or cave on the map to log or inspect its
+            Tap any route, town, or cave on the map to record or inspect its
             encounter.
           </Text>
           {starterUnpicked && starterLoc && (

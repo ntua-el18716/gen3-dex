@@ -1,6 +1,6 @@
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import {
@@ -44,6 +44,7 @@ import type { PokemonType } from "@/db/schema";
 import {
   battlePosition,
   brainBattle,
+  factoryBrainIv,
   factoryOpponentIv,
   MIN_OPEN_LEVEL,
   narrowBySeen,
@@ -159,6 +160,15 @@ function Facility({ info }: { info: FacilityInfo }) {
   const brain = useMemo(() => getFrontierBrain(db, info.key), [db, info.key]);
   const ivTable = useMemo(() => getFactoryIvTable(db), [db]);
 
+  // Is this battle against the Frontier Brain?
+  const brainNow =
+    brain &&
+    (info.kind === "trainers" ||
+      info.kind === "factory" ||
+      info.kind === "dome")
+      ? brainBattle(brain, info.kind === "dome" ? streak + 1 : battle, symbols)
+      : null;
+
   // Opponents' possible sets (with IVs), or wild Pokémon, for the inputs.
   const result = useMemo(() => {
     switch (info.kind) {
@@ -173,15 +183,23 @@ function Facility({ info }: { info: FacilityInfo }) {
       }
       case "dome": {
         const t = getDomeTrainers(db, streak);
+        const trainers = [
+          ...new Map(
+            [...t.regular, ...t.harder].map((tr) => [tr.id, tr]),
+          ).values(),
+        ];
         return {
           kind: "sets" as const,
           sets: getDomeSets(db, { streak, levelMode }),
-          trainers: [...t.regular, ...t.harder],
-          summary: trainerSummary([...t.regular, ...t.harder]),
+          trainers,
+          summary: trainerSummary(trainers),
         };
       }
       case "factory": {
-        const iv = factoryOpponentIv(ivTable, towerWins, battle);
+        const iv = brainNow
+          ? factoryBrainIv(ivTable, battle)
+          : factoryOpponentIv(ivTable, towerWins, battle);
+        const who = brainNow ? (brain?.name ?? "Noland") : "Any trainer";
         return {
           kind: "sets" as const,
           // Factory Pokémon don't depend on the trainer.
@@ -192,9 +210,7 @@ function Facility({ info }: { info: FacilityInfo }) {
             trainerIds: [],
           })),
           summary:
-            iv === null
-              ? "Any trainer · random IVs"
-              : `Any trainer · every IV ${iv}`,
+            iv === null ? `${who} · random IVs` : `${who} · every IV ${iv}`,
         };
       }
       case "pike": {
@@ -255,16 +271,9 @@ function Facility({ info }: { info: FacilityInfo }) {
     floor,
     ivTable,
     encounter,
+    brainNow,
+    brain?.name,
   ]);
-
-  // Is this battle against the Frontier Brain?
-  const brainNow =
-    brain &&
-    (info.kind === "trainers" ||
-      info.kind === "factory" ||
-      info.kind === "dome")
-      ? brainBattle(brain, info.kind === "dome" ? streak + 1 : battle, symbols)
-      : null;
 
   return (
     <ScrollView
@@ -415,7 +424,7 @@ function Facility({ info }: { info: FacilityInfo }) {
         />
       )}
 
-      {brainNow ? null : result.kind === "sets" ? (
+      {brainNow && info.kind !== "factory" ? null : result.kind === "sets" ? (
         <SetsExplorer
           key={`${battle}-${streak}-${levelMode}-${cleared}-${floor}-${encounter}`}
           sets={result.sets}
@@ -492,42 +501,60 @@ function SetsExplorer({
 }) {
   const colors = useColors();
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [picked, setPicked] = useState<number | null>(null);
   const [seen, setSeen] = useState<number[]>([]);
 
-  const narrowed = trainers
-    ? narrowBySeen(
-        sets,
-        seen,
-        (id) => trainers.find((t) => t.id === id)?.fixedIv,
-      )
-    : { trainerIds: [], sets };
-  const fitting = trainers?.filter((t) => narrowed.trainerIds.includes(t.id));
+  const trainerIvMap = useMemo(
+    () =>
+      trainers ? new Map(trainers.map((t) => [t.id, t.fixedIv])) : undefined,
+    [trainers],
+  );
+
+  const narrowed = useMemo(
+    () =>
+      trainers && trainerIvMap
+        ? narrowBySeen(sets, seen, (id) => trainerIvMap.get(id))
+        : { trainerIds: [], sets },
+    [trainers, trainerIvMap, sets, seen],
+  );
+  const fitting = useMemo(
+    () => trainers?.filter((t) => narrowed.trainerIds.includes(t.id)),
+    [trainers, narrowed.trainerIds],
+  );
   const nameOf = (id: number) =>
     sets.find((s) => s.pokemonId === id)?.species ?? "This Pokémon";
 
   // What's left to see: the fitting trainers' Pokémon, minus those seen (a
   // team never has the same species twice).
-  const byId = new Map<number, { id: number; name: string; count: number }>();
-  for (const s of narrowed.sets) {
-    if (seen.includes(s.pokemonId)) continue;
-    const e = byId.get(s.pokemonId) ?? {
-      id: s.pokemonId,
-      name: s.species,
-      count: 0,
-    };
-    e.count++;
-    byId.set(s.pokemonId, e);
-  }
-  const species = [...byId.values()].sort((a, b) =>
-    a.name.localeCompare(b.name),
+  const species = useMemo(() => {
+    const byId = new Map<number, { id: number; name: string; count: number }>();
+    for (const s of narrowed.sets) {
+      if (seen.includes(s.pokemonId)) continue;
+      const e = byId.get(s.pokemonId) ?? {
+        id: s.pokemonId,
+        name: s.species,
+        count: 0,
+      };
+      e.count++;
+      byId.set(s.pokemonId, e);
+    }
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [narrowed.sets, seen]);
+
+  const q = deferredQuery.trim().toLowerCase();
+  const shown = useMemo(
+    () =>
+      q ? species.filter((s) => s.name.toLowerCase().includes(q)) : species,
+    [species, q],
   );
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? species.filter((s) => s.name.toLowerCase().includes(q))
-    : species;
-  const pickedSets =
-    picked === null ? [] : narrowed.sets.filter((s) => s.pokemonId === picked);
+  const pickedSets = useMemo(
+    () =>
+      picked === null
+        ? []
+        : narrowed.sets.filter((s) => s.pokemonId === picked),
+    [picked, narrowed.sets],
+  );
   const pickedSeen = picked !== null && seen.includes(picked);
 
   return (
@@ -611,6 +638,7 @@ function SetsExplorer({
           value={query}
           onChange={setQuery}
           placeholder="Which Pokémon did they send out?"
+          clearable
         />
       )}
       {picked !== null && (
@@ -755,8 +783,9 @@ function BrainCard({
             {brain.trainerClass} {brain.name}
           </Text>
           <Text className="text-callout text-ink-muted">
-            Silver Symbol at {unit} {first(brain.silverAt)}, Gold at{" "}
-            {first(brain.goldAt)}, then every {brain.repeatEvery}. Singles only.
+            {info.kind === "pyramid"
+              ? `Silver Symbol at Round 3 summit (${brain.silverAt} floors), Gold at Round 10 (${brain.goldAt} floors), then every ${brain.repeatEvery} floors. Singles only.`
+              : `Silver Symbol at ${unit} ${first(brain.silverAt)}, Gold at ${first(brain.goldAt)}, then every ${brain.repeatEvery}. Singles only.`}
           </Text>
         </View>
         <SymbolView
@@ -843,14 +872,17 @@ function WildList({
                 asChild
               >
                 <Pressable className="flex-1 active:opacity-60">
-                  <Text className="text-body font-bold text-ink">
+                  <Text
+                    className="text-body font-bold text-ink"
+                    numberOfLines={1}
+                  >
                     {m.species}
                   </Text>
                 </Pressable>
               </Link>
               <Tag>{`Lv ${m.levels}`}</Tag>
               <Text
-                className="w-10 text-right text-body font-bold text-ink"
+                className="min-w-10 shrink-0 text-right text-body font-bold text-ink"
                 style={TABULAR}
               >
                 {m.rate}%

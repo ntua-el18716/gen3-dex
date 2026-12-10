@@ -175,7 +175,9 @@ export default function FrontierScreen() {
                   <SymbolMedal facility={f.key} tier={tier} size={30} />
                   <Text
                     numberOfLines={1}
-                    className={`text-[10px] font-semibold ${
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                    className={`px-0.5 text-[10px] font-semibold ${
                       tier === "gold"
                         ? "text-ink"
                         : tier === "silver"

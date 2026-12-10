@@ -17,18 +17,17 @@ type TeamFilter = "all" | "walkthrough" | "frontier";
 
 /** The user's saved teams, grouped by purpose with quick filtering. */
 export default function TeamsScreen() {
-  const { teams, createTeam } = useTeams();
+  const { teams, startDraft, swapTeams } = useTeams();
   const { game } = useCurrentGame();
   const colors = useColors();
   const [filter, setFilter] = useState<TeamFilter>("all");
+  const [movingTeamId, setMovingTeamId] = useState<string | null>(null);
 
-  const create = () =>
-    router.push({
-      pathname: "/teams/[id]",
-      params: {
-        id: createTeam(game, filter === "frontier" ? "tower" : "walkthrough"),
-      },
-    });
+  const create = () => {
+    setMovingTeamId(null);
+    startDraft(game, filter === "frontier" ? "frontier" : "walkthrough");
+    router.push({ pathname: "/teams/[id]", params: { id: "new" } });
+  };
 
   const walkthroughCount = teams.filter((t) => !isFrontier(t.purpose)).length;
   const frontierCount = teams.length - walkthroughCount;
@@ -39,6 +38,19 @@ export default function TeamsScreen() {
     if (filter === "frontier") return isFrontier(t.purpose);
     return true;
   });
+
+  const movingTeam = movingTeamId
+    ? (visibleTeams.find((t) => t.id === movingTeamId) ?? null)
+    : null;
+  const movingGroup = movingTeam
+    ? visibleTeams.filter((t) => t.purpose === movingTeam.purpose)
+    : [];
+  const movingIndex = movingTeam
+    ? movingGroup.findIndex((t) => t.id === movingTeam.id)
+    : -1;
+  const hasReorderableGroup = TEAM_PURPOSES.some(
+    (purpose) => visibleTeams.filter((t) => t.purpose === purpose).length > 1,
+  );
 
   return (
     <ScrollView contentContainerClassName="pb-12">
@@ -124,10 +136,85 @@ export default function TeamsScreen() {
                 },
               ]}
               value={filter}
-              onChange={setFilter}
+              onChange={(next) => {
+                setFilter(next);
+                setMovingTeamId(null);
+              }}
               fill
               small
             />
+          )}
+
+          {movingTeam && (
+            <View className="flex-row items-center justify-between gap-2 rounded-tile border border-accent/40 bg-surface px-3 py-2">
+              <View className="flex-1 gap-0.5">
+                <Text
+                  className="text-caption font-semibold text-ink"
+                  numberOfLines={1}
+                >
+                  Reordering {movingTeam.name || "Untitled team"}
+                </Text>
+                <Text className="text-micro text-ink-muted">
+                  Tap another team in this group to swap
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <Pressable
+                  disabled={movingIndex <= 0}
+                  onPress={() => {
+                    const prev = movingGroup[movingIndex - 1];
+                    if (prev) swapTeams(movingTeam.id, prev.id);
+                  }}
+                  aria-label="Move team up"
+                  className={`h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-60 ${
+                    movingIndex <= 0 ? "opacity-35" : ""
+                  }`}
+                >
+                  <SymbolView
+                    name={{
+                      ios: "chevron.up",
+                      android: "keyboard_arrow_up",
+                      web: "keyboard_arrow_up",
+                    }}
+                    tintColor={colors.ink}
+                    size={16}
+                  />
+                </Pressable>
+                <Pressable
+                  disabled={
+                    movingIndex < 0 || movingIndex >= movingGroup.length - 1
+                  }
+                  onPress={() => {
+                    const next = movingGroup[movingIndex + 1];
+                    if (next) swapTeams(movingTeam.id, next.id);
+                  }}
+                  aria-label="Move team down"
+                  className={`h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-60 ${
+                    movingIndex < 0 || movingIndex >= movingGroup.length - 1
+                      ? "opacity-35"
+                      : ""
+                  }`}
+                >
+                  <SymbolView
+                    name={{
+                      ios: "chevron.down",
+                      android: "keyboard_arrow_down",
+                      web: "keyboard_arrow_down",
+                    }}
+                    tintColor={colors.ink}
+                    size={16}
+                  />
+                </Pressable>
+                <Pressable
+                  onPress={() => setMovingTeamId(null)}
+                  className="h-8 items-center justify-center rounded-full bg-accent px-3 active:opacity-70"
+                >
+                  <Text className="text-caption font-semibold text-on-accent">
+                    Done
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
           )}
 
           {TEAM_PURPOSES.map((purpose) => {
@@ -137,13 +224,47 @@ export default function TeamsScreen() {
               <View key={purpose} className="gap-2.5">
                 <SectionTitle>{purposeName(purpose)}</SectionTitle>
                 <View className="gap-3">
-                  {group.map((t) => (
-                    <TeamCard key={t.id} team={t} />
-                  ))}
+                  {group.map((t) => {
+                    const isSelected = movingTeam?.id === t.id;
+                    const canSwapHere =
+                      movingTeam !== null &&
+                      movingTeam.purpose === t.purpose &&
+                      !isSelected;
+                    return (
+                      <TeamCard
+                        key={t.id}
+                        team={t}
+                        selected={isSelected}
+                        onLongPress={
+                          group.length > 1
+                            ? () => setMovingTeamId(t.id)
+                            : undefined
+                        }
+                        onPressOverride={
+                          movingTeam
+                            ? () => {
+                                if (canSwapHere) {
+                                  swapTeams(movingTeam.id, t.id);
+                                  setMovingTeamId(null);
+                                } else {
+                                  setMovingTeamId(null);
+                                }
+                              }
+                            : undefined
+                        }
+                      />
+                    );
+                  })}
                 </View>
               </View>
             );
           })}
+
+          {hasReorderableGroup && !movingTeam && (
+            <Text className="px-1 text-center text-micro text-ink-subtle">
+              Hold a team card to reorder within its category.
+            </Text>
+          )}
 
           <View className="flex-row gap-2.5 pt-1">
             <Pressable

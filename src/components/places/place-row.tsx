@@ -9,7 +9,7 @@ import type { PlaceListItem } from "@/db/queries";
 import { useColors } from "@/theme/theme";
 
 /** Sprites shown per row before "+N". */
-const PREVIEW = 4;
+const PREVIEW = 3;
 
 /** One place: its name and a strip of the Pokémon found there. */
 export const PlaceRow = memo(function PlaceRow({
@@ -36,12 +36,15 @@ export const PlaceRow = memo(function PlaceRow({
     <Link href={{ pathname: "/places/[id]", params: { id: place.id } }} asChild>
       <Pressable
         android_ripple={{ color: colors.sunken }}
-        className={`flex-row items-center gap-3 bg-surface py-2 pl-4 pr-3 active:bg-sunken ${
+        className={`flex-row items-center gap-2.5 bg-surface py-2 pl-4 pr-3 active:bg-sunken ${
           first ? "rounded-t-card pt-3" : ""
         } ${last ? "rounded-b-card pb-3" : "border-b border-line"}`}
       >
         <View className="flex-1 gap-0.5">
-          <Text className="text-body font-semibold text-ink" numberOfLines={1}>
+          <Text
+            className="text-body font-semibold leading-tight text-ink"
+            numberOfLines={2}
+          >
             {place.name}
           </Text>
           <Text className="text-caption text-ink-muted" style={TABULAR}>
@@ -50,7 +53,7 @@ export const PlaceRow = memo(function PlaceRow({
         </View>
         <View className="flex-row items-center">
           {ids.slice(0, PREVIEW).map((id) => (
-            <Sprite key={id} id={id} size={36} />
+            <Sprite key={id} id={id} size={34} />
           ))}
           {ids.length > PREVIEW && (
             <Text

@@ -33,11 +33,19 @@ import { useCurrentGame } from "@/state/current-game";
  * breeding chains. Opened with ?pokemon=<id>&move=<id>.
  */
 export default function BreedScreen() {
-  const params = useLocalSearchParams<{ pokemon?: string; move?: string }>();
+  const params = useLocalSearchParams<{
+    pokemon?: string;
+    move?: string;
+    game?: string;
+  }>();
   const pokemonId = Number(params.pokemon);
   const moveId = Number(params.move);
   const db = useDb();
-  const { game } = useCurrentGame();
+  const { game: currentGame } = useCurrentGame();
+  const game =
+    params.game && params.game in GAME_INFO
+      ? (params.game as keyof typeof GAME_INFO)
+      : currentGame;
 
   const detail = useMemo(
     () =>

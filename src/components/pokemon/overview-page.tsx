@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -20,7 +20,7 @@ import {
   Segmented,
   TABULAR,
 } from "@/components/ui";
-import { PokedexIcon, PokemonEggIcon } from "@/components/icons";
+import { GenderIcon, PokedexIcon, PokemonEggIcon } from "@/components/icons";
 import { ItemIcon } from "@/components/item-icon";
 import { PokeballIcon } from "@/components/pokeball-mark";
 import { ItemLink } from "@/components/reference/item-link";
@@ -62,15 +62,25 @@ const EV_FIELDS: Record<Stat, keyof PokemonDetail> = {
 /** One egg cycle is 256 steps in Gen 3. */
 const STEPS_PER_EGG_CYCLE = 256;
 
+export type DeoxysForm = "normal" | "attack" | "defense" | "speed";
+
 /** The Overview tab: abilities, base stats, tracking, Pokédex text, and formulas. */
 export function OverviewPage({
   pokemon,
   entries,
   game,
+  castformForm = "normal",
+  onSelectCastformForm,
+  deoxysForm = "normal",
+  onSelectDeoxysForm,
 }: {
   pokemon: PokemonDetail;
   entries: PokedexEntry[];
   game: Game;
+  castformForm?: CastformForm;
+  onSelectCastformForm?: (form: CastformForm) => void;
+  deoxysForm?: DeoxysForm;
+  onSelectDeoxysForm?: (form: DeoxysForm) => void;
 }) {
   const colors = useColors();
   const palette = usePalette();
@@ -129,6 +139,17 @@ export function OverviewPage({
         </View>
       </View>
 
+      {pokemon.id === 351 && (
+        <CastformForms
+          selected={castformForm}
+          onSelect={onSelectCastformForm}
+        />
+      )}
+
+      {pokemon.id === 386 && (
+        <DeoxysForms selected={deoxysForm} onSelect={onSelectDeoxysForm} />
+      )}
+
       <BaseStats pokemon={pokemon} />
 
       <Card className="flex-row items-center gap-2 p-3">
@@ -183,8 +204,6 @@ export function OverviewPage({
         </ScalePressable>
       </Card>
 
-      {pokemon.id === 351 && <CastformForms />}
-
       <View className="gap-2">
         <SectionTitle
           icon={<PokedexIcon size={18} color={colors.accent} />}
@@ -224,16 +243,16 @@ export function OverviewPage({
           icon={
             <SymbolView
               name={{
-                ios: "dumbbell.fill",
-                android: "fitness_center",
-                web: "fitness_center",
+                ios: "list.bullet.clipboard",
+                android: "assignment",
+                web: "assignment",
               }}
               tintColor={colors.accent}
               size={18}
             />
           }
         >
-          Training
+          Details
         </SectionTitle>
         <View className="flex-row gap-2">
           <Figure
@@ -244,13 +263,7 @@ export function OverviewPage({
           />
           <Figure
             label="Gender"
-            icon={
-              <SymbolView
-                name={{ ios: "person.2", android: "wc", web: "wc" }}
-                tintColor={colors["ink-subtle"]}
-                size={14}
-              />
-            }
+            icon={<GenderIcon size={15} color={colors["ink-subtle"]} />}
             note={genderLabel(pokemon.genderRatio)}
           >
             {female === null ? (
@@ -304,17 +317,86 @@ export function OverviewPage({
           More
         </SectionTitle>
         <Card>
-          <InfoRow label="Height" value={formatHeight(pokemon.heightDm)} />
+          <InfoRow
+            icon={
+              <SymbolView
+                name={{
+                  ios: "ruler",
+                  android: "straighten",
+                  web: "straighten",
+                }}
+                tintColor={colors["ink-subtle"]}
+                size={16}
+              />
+            }
+            label="Height"
+            value={formatHeight(pokemon.heightDm)}
+          />
           <Divider className="ml-4" />
-          <InfoRow label="Weight" value={formatWeight(pokemon.weightHg)} />
+          <InfoRow
+            icon={
+              <SymbolView
+                name={{
+                  ios: "scalemass",
+                  android: "scale",
+                  web: "scale",
+                }}
+                tintColor={colors["ink-subtle"]}
+                size={16}
+              />
+            }
+            label="Weight"
+            value={formatWeight(pokemon.weightHg)}
+          />
           <Divider className="ml-4" />
-          <InfoRow label="Base experience" value={pokemon.baseExperience} />
+          <InfoRow
+            icon={
+              <SymbolView
+                name={{
+                  ios: "star.circle",
+                  android: "stars",
+                  web: "stars",
+                }}
+                tintColor={colors["ink-subtle"]}
+                size={16}
+              />
+            }
+            label="Base experience"
+            value={pokemon.baseExperience}
+          />
           <Divider className="ml-4" />
-          <InfoRow label="Growth rate" value={titleCase(pokemon.growthRate)} />
+          <InfoRow
+            icon={
+              <SymbolView
+                name={{
+                  ios: "chart.line.uptrend.xyaxis",
+                  android: "show_chart",
+                  web: "show_chart",
+                }}
+                tintColor={colors["ink-subtle"]}
+                size={16}
+              />
+            }
+            label="Growth rate"
+            value={titleCase(pokemon.growthRate)}
+          />
           <Divider className="ml-4" />
           {pokemon.heldItems.length ? (
             <View className="flex-row items-center justify-between gap-4 px-4 py-3">
-              <Text className="text-body text-ink-muted">Held in the wild</Text>
+              <View className="flex-row items-center gap-2">
+                <SymbolView
+                  name={{
+                    ios: "bag",
+                    android: "backpack",
+                    web: "backpack",
+                  }}
+                  tintColor={colors["ink-subtle"]}
+                  size={16}
+                />
+                <Text className="text-body text-ink-muted">
+                  Held in the wild
+                </Text>
+              </View>
               <View className="flex-1 flex-row flex-wrap items-center justify-end gap-x-2.5 gap-y-1">
                 {pokemon.heldItems.map((h) => (
                   <View
@@ -331,7 +413,21 @@ export function OverviewPage({
               </View>
             </View>
           ) : (
-            <InfoRow label="Held in the wild" value="Nothing" />
+            <InfoRow
+              icon={
+                <SymbolView
+                  name={{
+                    ios: "bag",
+                    android: "backpack",
+                    web: "backpack",
+                  }}
+                  tintColor={colors["ink-subtle"]}
+                  size={16}
+                />
+              }
+              label="Held in the wild"
+              value="Nothing"
+            />
           )}
         </Card>
       </View>
@@ -495,10 +591,21 @@ function barColorHex(base: number): string {
   return "#10b981";
 }
 
-function InfoRow({ label, value }: { label: string; value: ReactNode }) {
+function InfoRow({
+  icon,
+  label,
+  value,
+}: {
+  icon?: ReactNode;
+  label: string;
+  value: ReactNode;
+}) {
   return (
-    <View className="flex-row items-baseline gap-4 px-4 py-3">
-      <Text className="text-body text-ink-muted">{label}</Text>
+    <View className="flex-row items-center gap-4 px-4 py-3">
+      <View className="flex-row items-center gap-2">
+        {icon}
+        <Text className="text-body text-ink-muted">{label}</Text>
+      </View>
       <Text className="flex-1 text-right text-body font-semibold text-ink">
         {value}
       </Text>
@@ -518,23 +625,116 @@ const CASTFORM_FORMS: {
   { form: "snowy", label: "Snowy", weather: "Hail", type: "ice" },
 ];
 
-function CastformForms() {
+function CastformForms({
+  selected,
+  onSelect,
+}: {
+  selected: CastformForm;
+  onSelect?: (form: CastformForm) => void;
+}) {
+  const colors = useColors();
   return (
     <View className="gap-2">
       <SectionTitle>Forecast forms</SectionTitle>
-      <Card className="flex-row justify-between px-2 py-3">
-        {CASTFORM_FORMS.map((f) => (
-          <View key={f.form} className="flex-1 items-center gap-1">
-            <Sprite id={351} size={64} castformForm={f.form} />
-            <View className="flex-row items-center gap-1">
-              <TypeDot type={f.type} size={14} />
-              <Text className="text-caption font-semibold text-ink">
+      <Card className="flex-row gap-1.5 p-2">
+        {CASTFORM_FORMS.map((f) => {
+          const active = f.form === selected;
+          return (
+            <Pressable
+              key={f.form}
+              onPress={() => onSelect?.(f.form)}
+              role="radio"
+              aria-checked={active}
+              className={`items-center gap-1 rounded-tile py-2 active:opacity-75 ${
+                active ? "bg-accent/15" : ""
+              }`}
+              style={{
+                flex: 1,
+                flexBasis: 0,
+                borderWidth: active ? 1.5 : 0,
+                borderColor: active ? colors.accent : "transparent",
+              }}
+            >
+              <Sprite id={351} size={56} castformForm={f.form} />
+              <View className="flex-row items-center gap-1">
+                <TypeDot type={f.type} size={13} />
+                <Text
+                  className={`text-caption font-semibold ${
+                    active ? "text-accent" : "text-ink"
+                  }`}
+                  numberOfLines={1}
+                >
+                  {f.label}
+                </Text>
+              </View>
+              <Text className="text-micro text-ink-subtle" numberOfLines={1}>
+                {f.weather}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </Card>
+    </View>
+  );
+}
+
+const DEOXYS_FORMS: {
+  form: DeoxysForm;
+  label: string;
+  games: string;
+  spriteGame: Game;
+}[] = [
+  { form: "normal", label: "Normal", games: "R / S", spriteGame: "ruby" },
+  { form: "attack", label: "Attack", games: "FR", spriteGame: "firered" },
+  { form: "defense", label: "Defense", games: "LG", spriteGame: "leafgreen" },
+  { form: "speed", label: "Speed", games: "E", spriteGame: "emerald" },
+];
+
+function DeoxysForms({
+  selected,
+  onSelect,
+}: {
+  selected: DeoxysForm;
+  onSelect?: (form: DeoxysForm) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View className="gap-2">
+      <SectionTitle>Formes</SectionTitle>
+      <Card className="flex-row gap-1.5 p-2">
+        {DEOXYS_FORMS.map((f) => {
+          const active = f.form === selected;
+          return (
+            <Pressable
+              key={f.form}
+              onPress={() => onSelect?.(f.form)}
+              role="radio"
+              aria-checked={active}
+              className={`items-center gap-1 rounded-tile py-2 active:opacity-75 ${
+                active ? "bg-accent/15" : ""
+              }`}
+              style={{
+                flex: 1,
+                flexBasis: 0,
+                borderWidth: active ? 1.5 : 0,
+                borderColor: active ? colors.accent : "transparent",
+              }}
+            >
+              <Sprite id={386} size={56} game={f.spriteGame} />
+              <Text
+                className={`text-caption font-semibold ${
+                  active ? "text-accent" : "text-ink"
+                }`}
+                numberOfLines={1}
+              >
                 {f.label}
               </Text>
-            </View>
-            <Text className="text-micro text-ink-subtle">{f.weather}</Text>
-          </View>
-        ))}
+              <Text className="text-micro text-ink-subtle" numberOfLines={1}>
+                {f.games}
+              </Text>
+            </Pressable>
+          );
+        })}
       </Card>
     </View>
   );

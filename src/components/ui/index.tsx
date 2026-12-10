@@ -193,9 +193,16 @@ export function Segmented<T extends string | number>({
             aria-selected={on}
             aria-label={o.a11yLabel}
             hitSlop={4}
+            style={fill ? { flex: 1, flexBasis: 0 } : undefined}
             className={`flex-row items-center justify-center gap-1 rounded-[9px] ${
-              small ? "h-7 px-2.5" : denseFill ? "h-9 px-1" : "h-9 px-3"
-            } ${fill ? "flex-1" : ""} ${on ? "" : "active:opacity-60"}`}
+              small
+                ? denseFill
+                  ? "h-7 px-1"
+                  : "h-7 px-2"
+                : denseFill
+                  ? "h-9 px-1"
+                  : "h-9 px-3"
+            } ${on ? "" : "active:opacity-60"}`}
           >
             <Text
               numberOfLines={1}
@@ -223,7 +230,7 @@ export function Segmented<T extends string | number>({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0 }}
+      style={{ flexGrow: 0, flexShrink: 1 }}
     >
       {track}
     </ScrollView>
@@ -370,6 +377,11 @@ export function SearchField({
       />
       <TextInput
         className="h-11 flex-1 text-body text-ink outline-none"
+        style={{
+          paddingVertical: 0,
+          includeFontPadding: false,
+          textAlignVertical: "center",
+        }}
         placeholder={placeholder}
         placeholderTextColor={colors["ink-subtle"]}
         value={value}

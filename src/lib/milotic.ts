@@ -83,7 +83,7 @@ export const DRY_BERRIES: readonly DryBerryInfo[] = [
     itemKey: "ITEM_PAMTRE_BERRY",
     name: "Pamtre Berry",
     tier: "best",
-    dry: 30,
+    dry: 40,
     smoothness: 70,
     lilycoveBaseDry: 28,
     lilycoveFeel: 32,
@@ -106,12 +106,12 @@ export const DRY_BERRIES: readonly DryBerryInfo[] = [
     itemKey: "ITEM_WIKI_BERRY",
     name: "Wiki Berry",
     tier: "pre-e4",
-    dry: 15,
+    dry: 10,
     smoothness: 25,
     lilycoveBaseDry: 16,
     lilycoveFeel: 21,
     whereToGet:
-      "Route 121 (planted soil), Sootopolis City (Kiri), or Berry Master.",
+      "Route 120 (gifted by the Berry Beauty when your Trainer ID ends in 1 or 6).",
     tip: "Pure Dry with no Sweet penalty — one of the safest pre-Elite Four berries.",
   },
   {

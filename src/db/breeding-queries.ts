@@ -399,6 +399,11 @@ const SHEDINJA_ID = 292;
 const VOLBEAT_ID = 313;
 const ILLUMISE_ID = 314;
 
+const breedingGoalMetaCache = new WeakMap<
+  Db,
+  Map<string, BreedingGoalMeta | null>
+>();
+
 /**
  * Resolves everything a Breeding Goal card needs for one target Pokémon in
  * `game`: egg species, hatch cycles, Egg Groups, Incense, egg moves, and
@@ -409,10 +414,21 @@ export function getBreedingGoalMeta(
   pokemonId: number,
   game: Game,
 ): BreedingGoalMeta | null {
+  let byKey = breedingGoalMetaCache.get(db);
+  if (!byKey) {
+    byKey = new Map();
+    breedingGoalMetaCache.set(db, byKey);
+  }
+  const cacheKey = `${pokemonId}:${game}`;
+  if (byKey.has(cacheKey)) return byKey.get(cacheKey)!;
+
   const catalog = listEggGroupCatalog(db);
   const allById = getBreedingSpeciesMap(db);
   const species = allById.get(pokemonId);
-  if (!species) return null;
+  if (!species) {
+    byKey.set(cacheKey, null);
+    return null;
+  }
 
   const { evolutions } = getStaticData(db);
   const parentOf = new Map<number, number>();
@@ -534,7 +550,7 @@ export function getBreedingGoalMeta(
     }
   }
 
-  return {
+  const result: BreedingGoalMeta = {
     species,
     eggSpecies,
     lineIds: [...lineSet],
@@ -548,6 +564,8 @@ export function getBreedingGoalMeta(
       a.id === 132 ? -1 : b.id === 132 ? 1 : a.id - b.id,
     ),
   };
+  byKey.set(cacheKey, result);
+  return result;
 }
 
 const breedableIdsCache = new WeakMap<Db, Set<number>>();

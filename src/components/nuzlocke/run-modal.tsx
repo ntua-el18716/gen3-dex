@@ -2,7 +2,9 @@ import { SymbolView } from "expo-symbols";
 import { useColorScheme } from "nativewind";
 import { useState } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -99,7 +101,7 @@ function RunModalContent({
   const confirmDelete = (run: NuzlockeRun) => {
     confirmAction({
       title: "Delete Nuzlocke run?",
-      message: `Remove "${run.name}" and all its logged encounters?`,
+      message: `Remove "${run.name}" and all its recorded encounters?`,
       confirmLabel: "Delete",
       onConfirm: () => onDeleteRun(run.id),
     });
@@ -108,7 +110,8 @@ function RunModalContent({
   const showNewForm = tab === "new" || runs.length === 0;
 
   return (
-    <View
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="flex-1 items-center justify-center px-4 py-8"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
@@ -164,8 +167,10 @@ function RunModalContent({
                     <Pressable
                       key={g}
                       onPress={() => setGame(g)}
-                      className="flex-1 items-center justify-center rounded-tile py-2.5 active:opacity-75"
+                      className="items-center justify-center rounded-tile py-2.5 active:opacity-75"
                       style={{
+                        flex: 1,
+                        flexBasis: 0,
                         backgroundColor: active ? c : colors.sunken,
                       }}
                     >
@@ -194,6 +199,11 @@ function RunModalContent({
                 placeholder={`${GAME_INFO[game].name} Nuzlocke`}
                 placeholderTextColor={colors["ink-subtle"]}
                 className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
+                style={{
+                  paddingVertical: 0,
+                  includeFontPadding: false,
+                  textAlignVertical: "center",
+                }}
               />
             </View>
 
@@ -340,7 +350,7 @@ function RunModalContent({
         )}
         </View>
       </ModalCardMotion>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

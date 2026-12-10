@@ -82,7 +82,7 @@ export const FACILITIES: FacilityInfo[] = [
     symbol: "Luck Symbol",
     rule: "Pick one of three doors, room after room.",
     kind: "pike",
-    color: "#EAB308",
+    color: "#CA8A04",
     icon: { android: "alt_route", ios: "arrow.triangle.branch" },
   },
   {

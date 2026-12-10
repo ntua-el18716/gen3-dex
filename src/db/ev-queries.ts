@@ -11,6 +11,7 @@ import type { Db } from "./queries";
 import { encounter, location, pokemon, type Game, type Stat } from "./schema";
 
 const slotCache = new WeakMap<Db, Map<Game, RawEncounterSlot[]>>();
+const rankedCache = new WeakMap<Db, Map<string, EvSpot[]>>();
 
 /** Whether `game`'s encounter slots are already cached in memory for `db`. */
 export function hasCachedEvSlots(db: Db, game: Game): boolean {
@@ -86,5 +87,15 @@ export function getEvTrainingSpots(
   stat: Stat,
   options: { pureOnly?: boolean; method?: EvMethodFilter } = {},
 ): EvSpot[] {
-  return rankEvSpots(getGameEncounterSlots(db, game), stat, options);
+  let byKey = rankedCache.get(db);
+  if (!byKey) {
+    byKey = new Map();
+    rankedCache.set(db, byKey);
+  }
+  const key = `${game}:${stat}:${options.pureOnly ? 1 : 0}:${options.method ?? "all"}`;
+  const cached = byKey.get(key);
+  if (cached) return cached;
+  const spots = rankEvSpots(getGameEncounterSlots(db, game), stat, options);
+  byKey.set(key, spots);
+  return spots;
 }

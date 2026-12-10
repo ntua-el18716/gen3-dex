@@ -1,5 +1,6 @@
 import { Link, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useColorScheme } from "nativewind";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
@@ -31,7 +32,7 @@ import {
 import { useColors } from "@/theme/theme";
 
 const PREF_OPTIONS: { value: DryPreference; label: string }[] = [
-  { value: "likes", label: "Likes Dry (+10%)" },
+  { value: "likes", label: "Likes (+10%)" },
   { value: "neutral", label: "Neutral" },
   { value: "dislikes", label: "Dislikes (−10%)" },
 ];
@@ -66,7 +67,7 @@ const STEPS: readonly { title: string; detail: string }[] = [
   {
     title: "Dead internal battery warning",
     detail:
-      "If your R/S/E cartridge has a dry clock battery, planted berries won’t grow and daily Berry Master gifts stop. Use existing overworld Kelpsy/Hondew/Wiki berries (or clone in Emerald’s Battle Tower).",
+      "If your R/S/E cartridge has a dry clock battery, planted berries won’t grow and daily Berry Master gifts stop. Use existing overworld Kelpsy/Hondew berries (or clone in Emerald’s Battle Tower).",
   },
 ];
 
@@ -76,6 +77,7 @@ const STEPS: readonly { title: string; detail: string }[] = [
 export default function MiloticGuideScreen() {
   const db = useDb();
   const colors = useColors();
+  const isDark = useColorScheme().colorScheme === "dark";
   const [preference, setPreference] = useState<DryPreference>("neutral");
   const [berryKey, setBerryKey] = useState<string>("ITEM_KELPSY_BERRY");
   const [presetId, setPresetId] = useState<BlenderPresetId>("lilycove-85");
@@ -231,7 +233,7 @@ export default function MiloticGuideScreen() {
               plan.evolves ? "bg-emerald-500/15" : "bg-amber-500/15"
             }`}
           >
-            <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-row flex-wrap items-center justify-between gap-2">
               <View className="flex-1 flex-row items-center gap-2">
                 <SymbolView
                   name={{
@@ -241,11 +243,19 @@ export default function MiloticGuideScreen() {
                     android: plan.evolves ? "check_circle" : "warning",
                     web: plan.evolves ? "check_circle" : "warning",
                   }}
-                  tintColor={plan.evolves ? "#059669" : "#D97706"}
+                  tintColor={
+                    plan.evolves
+                      ? isDark
+                        ? "#34D399"
+                        : "#059669"
+                      : isDark
+                        ? "#FBBF24"
+                        : "#D97706"
+                  }
                   size={18}
                 />
                 <Text
-                  className={`text-body font-bold ${
+                  className={`flex-1 text-body font-bold ${
                     plan.evolves
                       ? "text-emerald-700 dark:text-emerald-400"
                       : "text-amber-700 dark:text-amber-400"

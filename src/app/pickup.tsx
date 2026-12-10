@@ -132,7 +132,6 @@ export default function PickupScreen() {
                 {...p}
                 first={i === 0}
                 last={i === pickupMons.length - 1}
-                sub={p.other ? `Or ${p.other}` : "Its only ability"}
               />
             ))}
           </View>

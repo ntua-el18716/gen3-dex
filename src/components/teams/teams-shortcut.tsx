@@ -20,15 +20,17 @@ export function TeamsShortcut({
   /** The game new and listed walkthrough teams belong to. */
   game: Game;
 }) {
-  const { teams, createTeam } = useTeams();
+  const { teams, startDraft } = useTeams();
   const mine = teams.filter(
-    (t) => t.purpose === purpose && (isFrontier(purpose) || t.game === game),
+    (t) =>
+      (t.purpose === purpose ||
+        (isFrontier(purpose) && t.purpose === "frontier")) &&
+      (isFrontier(purpose) || t.game === game),
   );
-  const create = () =>
-    router.push({
-      pathname: "/teams/[id]",
-      params: { id: createTeam(game, purpose) },
-    });
+  const create = () => {
+    startDraft(game, purpose);
+    router.push({ pathname: "/teams/[id]", params: { id: "new" } });
+  };
   return (
     <View className="gap-2.5">
       <SectionTitle

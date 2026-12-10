@@ -62,6 +62,7 @@ type UndoToast = {
   runId: string;
   locationId: number;
   previousPlacement: EncounterPlacement;
+  previousCauseOfDeath?: string;
   message: string;
 };
 
@@ -179,16 +180,21 @@ export default function NuzlockeScreen() {
     ],
   );
 
+  const dupesClause = activeRun?.rules.dupesClause ?? false;
+  const showFreshFilter = dupesClause && runCaughtFamilies.size > 0;
+  const effectiveRouteFilter: RouteFilter =
+    routeFilter === "fresh" && !showFreshFilter ? "all" : routeFilter;
+
   const filteredLocations = useMemo(() => {
     const q = deferredRouteQuery.trim().toLowerCase();
     return locations.filter((loc) => {
       const hasEnc = encounterByLoc.has(loc.id);
-      if (routeFilter === "open" && hasEnc) return false;
-      if (routeFilter === "logged" && !hasEnc) return false;
-      if (routeFilter === "fresh") {
+      if (effectiveRouteFilter === "open" && hasEnc) return false;
+      if (effectiveRouteFilter === "logged" && !hasEnc) return false;
+      if (effectiveRouteFilter === "fresh") {
         if (hasEnc) return false;
         if (
-          activeRun?.rules.dupesClause &&
+          dupesClause &&
           routeDupeBreakdown(loc.pokemonIds, runCaughtFamilies, familyOf)
             .allDupes
         ) {
@@ -201,9 +207,9 @@ export default function NuzlockeScreen() {
   }, [
     locations,
     encounterByLoc,
-    routeFilter,
+    effectiveRouteFilter,
     deferredRouteQuery,
-    activeRun?.rules.dupesClause,
+    dupesClause,
     runCaughtFamilies,
     familyOf,
   ]);
@@ -304,6 +310,7 @@ export default function NuzlockeScreen() {
     displayName: string,
   ) => {
     const prev = enc.placement;
+    const prevCause = enc.causeOfDeath;
     moveEncounter(activeRun.id, enc.locationId, nextPlacement);
     const dest =
       nextPlacement === "party"
@@ -317,6 +324,7 @@ export default function NuzlockeScreen() {
       runId: activeRun.id,
       locationId: enc.locationId,
       previousPlacement: prev,
+      previousCauseOfDeath: prevCause,
       message: `${displayName} → ${dest}`,
     });
   };
@@ -385,42 +393,42 @@ export default function NuzlockeScreen() {
         />
 
         <View className="gap-4 px-4 pt-1">
-          {/* Level cap & summary card */}
+          {/* Badge progress & level cap summary card */}
           <Card className="gap-3.5 p-4">
-            {activeRun.rules.hardcore && (
-              <View className="gap-2.5">
-                <View className="flex-row items-center justify-between gap-2">
-                  <Pressable
-                    onPress={
-                      nextCap
-                        ? () => openInLeague(nextCap.bossKey)
-                        : openHallOfFame
-                    }
-                    aria-label={
-                      nextCap
-                        ? `Open ${nextCap.leaderName} in League tab`
-                        : "Open Hall of Fame"
-                    }
-                    className="flex-1 gap-0.5 active:opacity-70"
-                  >
-                    <Text className="text-caption font-semibold uppercase tracking-wide text-ink-subtle">
-                      {nextCap
+            <View className="gap-2.5">
+              <View className="flex-row items-center justify-between gap-2">
+                <Pressable
+                  onPress={
+                    nextCap ? () => openInLeague(nextCap.bossKey) : openHallOfFame
+                  }
+                  aria-label={
+                    nextCap
+                      ? `Open ${nextCap.leaderName} in League tab`
+                      : "Open Hall of Fame"
+                  }
+                  className="flex-1 gap-0.5 active:opacity-70"
+                >
+                  <Text className="text-caption font-semibold uppercase tracking-wide text-ink-subtle">
+                    {nextCap
+                      ? activeRun.rules.hardcore
                         ? `Next Level Cap · ${nextCap.label}`
-                        : "Run Complete"}
-                    </Text>
-                    {nextCap ? (
-                      <View className="flex-row items-center gap-2">
-                        <Text
-                          className="text-title font-bold text-ink"
-                          style={TABULAR}
-                        >
-                          Lv. {nextCap.levelCap}
-                        </Text>
+                        : `Next Gym · ${nextCap.label}`
+                      : "Run Complete"}
+                  </Text>
+                  {nextCap ? (
+                    <View className="flex-row flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <Text
+                        className="text-title font-bold text-ink"
+                        style={TABULAR}
+                      >
+                        Lv. {nextCap.levelCap}
+                      </Text>
+                      <View className="flex-row items-center gap-1.5">
                         {nextCap.type && (
-                          <TypeDot type={nextCap.type} size={20} />
+                          <TypeDot type={nextCap.type} size={18} />
                         )}
                         <Text
-                          className="shrink text-callout font-semibold text-accent"
+                          className="text-callout font-semibold text-accent"
                           numberOfLines={1}
                         >
                           {nextCap.leaderName}
@@ -435,7 +443,8 @@ export default function NuzlockeScreen() {
                           size={13}
                         />
                       </View>
-                    ) : (
+                    </View>
+                  ) : (
                       <View className="flex-row items-center gap-1.5">
                         <SymbolView
                           name={{
@@ -576,8 +585,8 @@ export default function NuzlockeScreen() {
                           <Text
                             className={
                               resistCount > 0
-                                ? "font-semibold text-emerald-600"
-                                : "font-semibold text-amber-600"
+                                ? "font-semibold text-emerald-700 dark:text-emerald-400"
+                                : "font-semibold text-amber-800 dark:text-amber-300"
                             }
                           >
                             {resistCount} resist
@@ -586,7 +595,7 @@ export default function NuzlockeScreen() {
                           <Text
                             className={
                               weakNames.length > 0
-                                ? "font-semibold text-red-500"
+                                ? "font-semibold text-red-600 dark:text-red-400"
                                 : "text-ink-muted"
                             }
                           >
@@ -660,7 +669,7 @@ export default function NuzlockeScreen() {
                               }`}
                               style={{ opacity: cleared ? 0.5 : 1 }}
                             >
-                              <View className="flex-1 flex-row items-center gap-2">
+                              <View className="flex-1 flex-row items-center gap-2 pr-2">
                                 {cap.type && (
                                   <TypeDot type={cap.type} size={18} />
                                 )}
@@ -761,7 +770,6 @@ export default function NuzlockeScreen() {
 
                 <Divider />
               </View>
-            )}
 
             {/* Quick run counters (tap to jump to section) */}
             <View className="flex-row gap-2">
@@ -899,14 +907,14 @@ export default function NuzlockeScreen() {
                       No Pokémon in your party yet
                     </Text>
                     <Text className="text-center text-caption text-ink-muted">
-                      Switch to Routes to log your Starter and first catches.
+                      Switch to Routes to pick your Starter and first catches.
                     </Text>
                     <Pressable
                       onPress={() => setTab("routes")}
                       className="mt-1 rounded-full bg-accent px-4 py-2 active:opacity-80"
                     >
                       <Text className="text-caption font-bold text-on-accent">
-                        Log Starter &amp; Routes
+                        Pick Starter &amp; Routes
                       </Text>
                     </Pressable>
                   </Card>
@@ -1009,7 +1017,8 @@ export default function NuzlockeScreen() {
                                     }}
                                     hitSlop={4}
                                     aria-label={`Move ${displayName} to PC Box`}
-                                    className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-surface/85 py-1.5 active:opacity-60"
+                                    style={{ flex: 1, flexBasis: 0 }}
+                                    className="flex-row items-center justify-center gap-1 rounded-lg bg-sunken/80 py-1.5 active:opacity-60"
                                   >
                                     <SymbolView
                                       name={{
@@ -1031,7 +1040,8 @@ export default function NuzlockeScreen() {
                                     }}
                                     hitSlop={4}
                                     aria-label={`Mark ${displayName} fallen`}
-                                    className="flex-1 flex-row items-center justify-center gap-1 rounded-lg bg-red-500/10 py-1.5 active:opacity-60"
+                                    style={{ flex: 1, flexBasis: 0 }}
+                                    className="flex-row items-center justify-center gap-1 rounded-lg bg-red-500/10 py-1.5 active:opacity-60"
                                   >
                                     <SymbolView
                                       name={{
@@ -1042,7 +1052,7 @@ export default function NuzlockeScreen() {
                                       tintColor="#EF4444"
                                       size={12}
                                     />
-                                    <Text className="text-[11px] font-semibold text-red-500">
+                                    <Text className="text-[11px] font-semibold text-red-600 dark:text-red-400">
                                       RIP
                                     </Text>
                                   </Pressable>
@@ -1286,8 +1296,7 @@ export default function NuzlockeScreen() {
                         value: "open" as RouteFilter,
                         label: `Open (${openRouteCount})`,
                       },
-                      ...(activeRun.rules.dupesClause &&
-                      runCaughtFamilies.size > 0
+                      ...(showFreshFilter
                         ? [
                             {
                               value: "fresh" as RouteFilter,
@@ -1297,10 +1306,10 @@ export default function NuzlockeScreen() {
                         : []),
                       {
                         value: "logged" as RouteFilter,
-                        label: `Logged (${encounterByLoc.size})`,
+                        label: `Done (${encounterByLoc.size})`,
                       },
                     ]}
-                    value={routeFilter}
+                    value={effectiveRouteFilter}
                     onChange={setRouteFilter}
                     fill
                     small
@@ -1382,7 +1391,7 @@ export default function NuzlockeScreen() {
                             <View className="flex-1 gap-0.5">
                               <Text
                                 className="text-body font-semibold text-ink"
-                                numberOfLines={1}
+                                numberOfLines={2}
                               >
                                 {loc.name}
                               </Text>
@@ -1397,13 +1406,13 @@ export default function NuzlockeScreen() {
                                       : "Encounter missed"
                                     : enc.nickname
                                       ? `${enc.nickname} (${sp?.name ?? ""})`
-                                      : (sp?.name ?? "Logged")}
+                                      : (sp?.name ?? "Recorded")}
                                 </Text>
                               ) : dupes ? (
                                 <Text
                                   className={`text-caption ${
                                     dupes.allDupes
-                                      ? "font-medium text-amber-600"
+                                      ? "font-medium text-amber-800 dark:text-amber-300"
                                       : "text-ink-subtle"
                                   }`}
                                 >
@@ -1436,7 +1445,7 @@ export default function NuzlockeScreen() {
                                     isUnpickedStarter
                                       ? "text-on-accent"
                                       : dupes?.allDupes
-                                        ? "text-amber-600"
+                                        ? "text-amber-800 dark:text-amber-300"
                                         : "text-ink-muted"
                                   }`}
                                 >
@@ -1444,7 +1453,7 @@ export default function NuzlockeScreen() {
                                     ? "Pick"
                                     : dupes?.allDupes
                                       ? "Dupes"
-                                      : "Log"}
+                                      : "Add"}
                                 </Text>
                               </View>
                             )}
@@ -1635,6 +1644,7 @@ export default function NuzlockeScreen() {
                 undoToast.runId,
                 undoToast.locationId,
                 undoToast.previousPlacement,
+                undoToast.previousCauseOfDeath,
               );
               setUndoToast(null);
             }}
@@ -1680,7 +1690,9 @@ function RouteStatusPill({ encounter }: { encounter: NuzlockeEncounter }) {
   if (encounter.placement === "dead") {
     return (
       <View className="rounded-full bg-red-500/15 px-2.5 py-0.5">
-        <Text className="text-caption font-semibold text-red-500">RIP</Text>
+        <Text className="text-caption font-semibold text-red-600 dark:text-red-400">
+          RIP
+        </Text>
       </View>
     );
   }
@@ -1707,13 +1719,18 @@ function StatPill({
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-1 items-center rounded-tile py-2 active:opacity-70 ${
+      style={{ flex: 1, flexBasis: 0 }}
+      className={`items-center rounded-tile py-2 active:opacity-70 ${
         active ? "bg-accent/15" : "bg-sunken"
       }`}
     >
       <Text
         className={`text-callout font-bold ${
-          danger ? "text-red-500" : active ? "text-accent" : "text-ink"
+          danger
+            ? "text-red-600 dark:text-red-400"
+            : active
+              ? "text-accent"
+              : "text-ink"
         }`}
         style={TABULAR}
       >

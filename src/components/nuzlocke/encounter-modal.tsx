@@ -1,7 +1,9 @@
 import { SymbolView } from "expo-symbols";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -16,6 +18,7 @@ import { Divider, Label, SearchField, Segmented } from "@/components/ui";
 import type { NuzlockeLocation } from "@/db/nuzlocke-queries";
 import type { PokemonListItem } from "@/db/queries";
 import type { Game } from "@/db/schema";
+import { confirmAction } from "@/lib/confirm";
 import {
   isDupeSpecies,
   MAX_PARTY_SIZE,
@@ -129,6 +132,7 @@ function EncounterModalContent({
   const [pokemonId, setPokemonId] = useState<number | null>(
     existing ? existing.pokemonId : (location.pokemonIds[0] ?? null),
   );
+  const [userPickedSpecies, setUserPickedSpecies] = useState(Boolean(existing));
   const [nickname, setNickname] = useState(existing?.nickname ?? "");
   const [shiny, setShiny] = useState(existing?.shiny ?? false);
   const [placement, setPlacement] = useState<EncounterPlacement>(
@@ -145,6 +149,7 @@ function EncounterModalContent({
     ),
   );
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
 
   const byId = useMemo(
     () => new Map(allPokemon.map((p) => [p.id, p])),
@@ -165,14 +170,31 @@ function EncounterModalContent({
 
   const displayedSpecies = useMemo(() => {
     if (!showAllSpecies) return routeSpecies;
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const list = q
       ? allPokemon.filter(
           (p) => p.name.toLowerCase().includes(q) || String(p.id) === q,
         )
       : allPokemon;
     return list.slice(0, 60);
-  }, [showAllSpecies, routeSpecies, search, allPokemon]);
+  }, [showAllSpecies, routeSpecies, deferredSearch, allPokemon]);
+
+  const speciesRows = useMemo(() => {
+    const rows: PokemonListItem[][] = [];
+    for (let i = 0; i < displayedSpecies.length; i += 3) {
+      rows.push(displayedSpecies.slice(i, i + 3));
+    }
+    return rows;
+  }, [displayedSpecies]);
+
+  const handleStatusChange = (next: EncounterStatus) => {
+    setStatus(next);
+    if (next === "missed" && !userPickedSpecies) {
+      setPokemonId(null);
+    } else if (next !== "missed" && pokemonId === null && !userPickedSpecies) {
+      setPokemonId(location.pokemonIds[0] ?? null);
+    }
+  };
 
   const selectedIsDupe =
     rules.dupesClause &&
@@ -197,7 +219,8 @@ function EncounterModalContent({
   };
 
   return (
-    <View
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="flex-1 items-center justify-center px-4 py-6"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
@@ -215,7 +238,7 @@ function EncounterModalContent({
           <View className="flex-1 pr-2">
             <Text
               className="text-headline font-bold text-ink"
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {location.name}
             </Text>
@@ -229,13 +252,21 @@ function EncounterModalContent({
             {existing && (
               <Pressable
                 onPress={() => {
-                  onClear(location.id);
-                  onClose();
+                  confirmAction({
+                    title: `Clear ${location.name}?`,
+                    message:
+                      "Remove this recorded encounter from your Nuzlocke run?",
+                    confirmLabel: "Clear",
+                    onConfirm: () => {
+                      onClear(location.id);
+                      onClose();
+                    },
+                  });
                 }}
                 hitSlop={6}
                 className="rounded-full bg-sunken px-3 py-1.5 active:opacity-70"
               >
-                <Text className="text-caption font-semibold text-ink-muted">
+                <Text className="text-caption font-semibold text-red-600 dark:text-red-400">
                   Clear
                 </Text>
               </Pressable>
@@ -263,7 +294,7 @@ function EncounterModalContent({
             <Segmented
               options={STATUS_OPTIONS}
               value={status}
-              onChange={setStatus}
+              onChange={handleStatusChange}
               fill
               small
             />
@@ -298,54 +329,80 @@ function EncounterModalContent({
               />
             )}
 
-            <View className="flex-row flex-wrap gap-1.5">
-              {displayedSpecies.map((p) => {
-                const selected = pokemonId === p.id;
-                const dupe =
-                  rules.dupesClause &&
-                  isDupeSpecies(p.id, caughtFamilies, familyOf);
-                return (
-                  <Pressable
-                    key={p.id}
-                    onPress={() =>
-                      setPokemonId(
-                        selected && status === "missed" ? null : p.id,
-                      )
-                    }
-                    className={`items-center rounded-tile px-2 py-1.5 active:opacity-75 ${
-                      selected ? "bg-accent" : "bg-sunken"
-                    } ${dupe && !selected ? "opacity-55" : ""}`}
-                    style={{ width: "31.5%" }}
-                  >
-                    <Sprite
-                      id={p.id}
-                      size={44}
-                      game={game}
-                      shiny={selected && shiny}
-                    />
-                    <Text
-                      numberOfLines={1}
-                      className={`text-caption font-semibold ${
-                        selected ? "text-on-accent" : "text-ink"
-                      }`}
-                    >
-                      {p.name}
-                    </Text>
-                    {dupe && (
-                      <View className="mt-0.5 rounded bg-black/20 px-1.5 py-0.5">
+            <View className="gap-1.5">
+              {speciesRows.map((row, rowIdx) => (
+                <View key={rowIdx} className="flex-row gap-1.5">
+                  {row.map((p) => {
+                    const selected = pokemonId === p.id;
+                    const dupe =
+                      rules.dupesClause &&
+                      isDupeSpecies(p.id, caughtFamilies, familyOf);
+                    return (
+                      <Pressable
+                        key={p.id}
+                        onPress={() => {
+                          setUserPickedSpecies(true);
+                          setPokemonId(
+                            selected && status === "missed" ? null : p.id,
+                          );
+                        }}
+                        className={`items-center rounded-tile px-1.5 py-1.5 active:opacity-75 ${
+                          selected ? "bg-accent" : "bg-sunken"
+                        } ${dupe && !selected ? "opacity-65" : ""}`}
+                        style={{ flex: 1, flexBasis: 0 }}
+                      >
+                        <Sprite
+                          id={p.id}
+                          size={44}
+                          game={game}
+                          shiny={selected && shiny}
+                        />
                         <Text
-                          className={`text-[9px] font-bold uppercase ${
-                            selected ? "text-on-accent" : "text-ink-muted"
+                          numberOfLines={1}
+                          className={`text-caption font-semibold ${
+                            selected ? "text-on-accent" : "text-ink"
                           }`}
                         >
-                          Dupe
+                          {p.name}
                         </Text>
-                      </View>
-                    )}
-                  </Pressable>
-                );
-              })}
+                        {dupe && (
+                          <View
+                            className={`mt-0.5 rounded px-1.5 py-0.5 ${
+                              selected ? "bg-surface/25" : "bg-amber-500/20"
+                            }`}
+                          >
+                            <Text
+                              className={`text-[9px] font-bold uppercase ${
+                                selected
+                                  ? "text-on-accent"
+                                  : "text-amber-800 dark:text-amber-300"
+                              }`}
+                            >
+                              Dupe
+                            </Text>
+                          </View>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                  {row.length < 3 &&
+                    Array.from({ length: 3 - row.length }, (_, k) => (
+                      <View
+                        key={`pad-${k}`}
+                        style={{ flex: 1, flexBasis: 0 }}
+                      />
+                    ))}
+                </View>
+              ))}
             </View>
+
+            {showAllSpecies &&
+              !deferredSearch.trim() &&
+              allPokemon.length > 60 && (
+                <Text className="text-center text-micro text-ink-subtle">
+                  Showing first 60 Pokémon — search above to find others.
+                </Text>
+              )}
 
             {selectedIsDupe && status !== "missed" && (
               <View className="flex-row items-center gap-2 rounded-tile bg-sunken px-3 py-2">
@@ -386,6 +443,11 @@ function EncounterModalContent({
                   }
                   placeholderTextColor={colors["ink-subtle"]}
                   className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
+                  style={{
+                    paddingVertical: 0,
+                    includeFontPadding: false,
+                    textAlignVertical: "center",
+                  }}
                 />
               </View>
 
@@ -417,6 +479,11 @@ function EncounterModalContent({
                     placeholder="e.g. Wattson's Magneton SonicBoom"
                     placeholderTextColor={colors["ink-subtle"]}
                     className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
+                    style={{
+                      paddingVertical: 0,
+                      includeFontPadding: false,
+                      textAlignVertical: "center",
+                    }}
                   />
                 </View>
               )}
@@ -462,12 +529,12 @@ function EncounterModalContent({
                 canSave ? "text-on-accent" : "text-ink-subtle"
               }`}
             >
-              {existing ? "Update Encounter" : "Log Encounter"}
+              {existing ? "Save Changes" : "Save Encounter"}
             </Text>
           </Pressable>
         </View>
         </View>
       </ModalCardMotion>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

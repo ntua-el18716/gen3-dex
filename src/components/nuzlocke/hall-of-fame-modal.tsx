@@ -365,7 +365,10 @@ export function HallOfFameModal({
 
 function SummaryPill({ label, value }: { label: string; value: string }) {
   return (
-    <View className="flex-1 items-center rounded-tile bg-sunken/70 py-2">
+    <View
+      style={{ flex: 1, flexBasis: 0 }}
+      className="items-center rounded-tile bg-sunken/70 py-2"
+    >
       <Text className="text-callout font-bold text-ink" style={TABULAR}>
         {value}
       </Text>

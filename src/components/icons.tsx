@@ -82,3 +82,55 @@ export function PokemonEggIcon({
     </Svg>
   );
 }
+
+/** Crisp 24×24 vector ♂ / ♀ gender symbols icon (non-human, for Pokémon). */
+export function GenderIcon({
+  size = 15,
+  color,
+}: {
+  size?: number;
+  color: string;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {/* Male ♂ (top-right) */}
+      <Circle cx={15} cy={10} r={3.6} stroke={color} strokeWidth={2} />
+      <Line
+        x1={17.6}
+        y1={7.4}
+        x2={21}
+        y2={4}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M17.5 4H21V7.5"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Female ♀ (bottom-left) */}
+      <Circle cx={8} cy={12} r={3.6} stroke={color} strokeWidth={2} />
+      <Line
+        x1={8}
+        y1={15.6}
+        x2={8}
+        y2={21}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <Line
+        x1={5.5}
+        y1={18.5}
+        x2={10.5}
+        y2={18.5}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}

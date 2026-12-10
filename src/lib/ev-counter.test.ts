@@ -137,6 +137,20 @@ describe("Live EV counter logic", () => {
     expect(evTotal(clamped.evs)).toBeLessThanOrEqual(MAX_EV_TOTAL);
     expect(clamped.evs.hp).toBeLessThanOrEqual(MAX_EV);
     expect(clamped.bonus).toBe(1);
+
+    // Optional Exp. Share state round-trips cleanly
+    const withShare = {
+      ...state,
+      expShare: {
+        enabled: true,
+        evs: { ...uniformSpread(0), attack: 40, speed: 60 },
+        targets: { ...uniformSpread(0), attack: 252, speed: 252 },
+        pokerus: true,
+      },
+    };
+    expect(parseEvCounterState(serializeEvCounterState(withShare))).toEqual(
+      withShare,
+    );
   });
 
   it("matches pret/pokeemerald EV constants when source tree is present", () => {

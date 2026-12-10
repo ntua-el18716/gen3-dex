@@ -1,6 +1,14 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useColorScheme } from "nativewind";
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { GamePicker } from "@/components/game-picker";
@@ -42,6 +50,9 @@ type FilterMode = "all" | "missing" | "caught";
 export default function OakChallengeScreen() {
   const db = useDb();
   const colors = useColors();
+  const isDark = useColorScheme().colorScheme === "dark";
+  const emeraldTint = isDark ? "#34D399" : "#059669";
+  const amberTint = isDark ? "#FCD34D" : "#D97706";
   const { game } = useCurrentGame();
   const deferredGame = useDeferredValue(game);
 
@@ -56,10 +67,13 @@ export default function OakChallengeScreen() {
   const { caughtSetFor, toggleCaught: toggleDexCaught } = useDexTracker();
 
   const [filter, setFilter] = useState<FilterMode>("all");
+  const deferredFilter = useDeferredValue(filter);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [guideOpen, setGuideOpen] = useState(true);
   const [setupOpen, setSetupOpen] = useState(false);
+  const sectionScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pillLayouts = useRef<Record<string, { x: number; width: number }>>({});
 
   const progress = oakState[deferredGame];
   const plan = useMemo(
@@ -93,6 +107,17 @@ export default function OakChallengeScreen() {
     );
     return firstOpen ?? plan.sections[0]!;
   }, [plan.sections, progress.activeSectionId, caughtSet]);
+
+  const activeSectionId = activeSection.def.id;
+  useEffect(() => {
+    const rect = pillLayouts.current[activeSectionId];
+    if (rect) {
+      sectionScrollRef.current?.scrollTo({
+        x: Math.max(0, rect.x - 16),
+        animated: true,
+      });
+    }
+  }, [activeSectionId]);
 
   const sectionStats = useMemo(
     () =>
@@ -130,8 +155,8 @@ export default function OakChallengeScreen() {
     for (const fam of activeSection.families) {
       const entries = fam.entries.filter((entry) => {
         const isCaught = caughtSet.has(entry.id);
-        if (filter === "missing" && isCaught) return false;
-        if (filter === "caught" && !isCaught) return false;
+        if (deferredFilter === "missing" && isCaught) return false;
+        if (deferredFilter === "caught" && !isCaught) return false;
         if (!q) return true;
         if (entry.name.toLowerCase().includes(q)) return true;
         if (padded && dexNumber(entry.id) === padded) return true;
@@ -140,7 +165,7 @@ export default function OakChallengeScreen() {
       if (entries.length > 0) out.push({ rootId: fam.rootId, entries });
     }
     return out;
-  }, [activeSection.families, caughtSet, filter, deferredQuery]);
+  }, [activeSection.families, caughtSet, deferredFilter, deferredQuery]);
 
   const nextSection = plan.sections[activeSection.index + 1] ?? null;
   const hasFeebas = activeSection.newIds.includes(349);
@@ -181,6 +206,7 @@ export default function OakChallengeScreen() {
         <View className="gap-4 px-4 pt-1">
           {/* Horizontal milestone section stepper */}
           <ScrollView
+            ref={sectionScrollRef}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8 }}
@@ -191,6 +217,12 @@ export default function OakChallengeScreen() {
               return (
                 <Pressable
                   key={sec.def.id}
+                  onLayout={(e) => {
+                    pillLayouts.current[sec.def.id] = {
+                      x: e.nativeEvent.layout.x,
+                      width: e.nativeEvent.layout.width,
+                    };
+                  }}
                   onPress={() => setActiveSection(deferredGame, sec.def.id)}
                   role="tab"
                   aria-selected={selected}
@@ -209,7 +241,7 @@ export default function OakChallengeScreen() {
                         android: "check_circle",
                         web: "check_circle",
                       }}
-                      tintColor={selected ? colors["on-accent"] : "#059669"}
+                      tintColor={selected ? colors["on-accent"] : emeraldTint}
                       size={14}
                     />
                   )}
@@ -278,7 +310,7 @@ export default function OakChallengeScreen() {
                       }
                       role="radio"
                       aria-checked={active}
-                      className={`flex-row items-center justify-center gap-1.5 rounded-tile px-2 py-1.5 active:opacity-75 ${
+                      className={`items-center justify-center gap-1 rounded-tile px-1.5 py-2 active:opacity-75 ${
                         active ? "bg-accent/15" : "bg-sunken/70"
                       }`}
                       style={{
@@ -288,7 +320,7 @@ export default function OakChallengeScreen() {
                         borderColor: active ? colors.accent : "transparent",
                       }}
                     >
-                      <Sprite id={opt.id} size={30} game={deferredGame} />
+                      <Sprite id={opt.id} size={34} game={deferredGame} />
                       <Text
                         className={`text-caption font-bold ${
                           active ? "text-accent" : "text-ink"
@@ -416,14 +448,14 @@ export default function OakChallengeScreen() {
                 <ExpandReveal style={{ gap: 10 }}>
                   {activeSection.missables.length > 0 && (
                     <View className="gap-1.5 rounded-tile bg-amber-500/15 p-3">
-                      <View className="flex-row items-center gap-1.5">
+                      <View className="flex-row flex-wrap items-center gap-x-1.5 gap-y-0.5">
                         <SymbolView
                           name={{
                             ios: "exclamationmark.triangle.fill",
                             android: "warning",
                             web: "warning",
                           }}
-                          tintColor="#D97706"
+                          tintColor={amberTint}
                           size={14}
                         />
                         <Text className="text-caption font-bold text-amber-800 dark:text-amber-300">
@@ -523,11 +555,64 @@ export default function OakChallengeScreen() {
               value={query}
               onChange={setQuery}
               placeholder="Filter Pokémon, route, or method…"
+              clearable
             />
           </View>
 
+          {/* Compact completion banner on All/Caught when section is done */}
+          {activeStats.done &&
+            deferredFilter !== "missing" &&
+            !deferredQuery.trim() && (
+              <Card className="flex-row items-center justify-between gap-2.5 px-3.5 py-3">
+                <View className="flex-1 flex-row items-center gap-2.5">
+                  <View className="h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15">
+                    <SymbolView
+                      name={{
+                        ios: "checkmark.seal.fill",
+                        android: "verified",
+                        web: "verified",
+                      }}
+                      tintColor={emeraldTint}
+                      size={20}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-callout font-bold text-ink">
+                      Section complete!
+                    </Text>
+                    <Text className="text-caption text-ink-muted">
+                      All {activeStats.total} Pokémon checked off.
+                    </Text>
+                  </View>
+                </View>
+                {nextSection && (
+                  <Pressable
+                    onPress={() =>
+                      setActiveSection(deferredGame, nextSection.def.id)
+                    }
+                    className="flex-row items-center gap-1 rounded-full bg-accent px-3 py-1.5 active:opacity-80"
+                  >
+                    <Text className="text-caption font-bold text-on-accent">
+                      Next: {nextSection.def.shortLabel}
+                    </Text>
+                    <SymbolView
+                      name={{
+                        ios: "arrow.right",
+                        android: "arrow_forward",
+                        web: "arrow_forward",
+                      }}
+                      tintColor={colors["on-accent"]}
+                      size={12}
+                    />
+                  </Pressable>
+                )}
+              </Card>
+            )}
+
           {/* Section complete celebration banner */}
-          {activeStats.done && filter === "missing" && !deferredQuery.trim() ? (
+          {activeStats.done &&
+          deferredFilter === "missing" &&
+          !deferredQuery.trim() ? (
             <Card className="items-center gap-2.5 p-6">
               <View className="h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
                 <SymbolView
@@ -536,7 +621,7 @@ export default function OakChallengeScreen() {
                     android: "verified",
                     web: "verified",
                   }}
-                  tintColor="#059669"
+                  tintColor={emeraldTint}
                   size={26}
                 />
               </View>
@@ -674,7 +759,7 @@ function OakPokemonRow({
           <Sprite id={entry.id} size={44} game={game} />
         </View>
         <View className="flex-1 gap-0.5">
-          <View className="flex-row items-center gap-1.5">
+          <View className="flex-row flex-wrap items-center gap-x-1.5 gap-y-0.5">
             {isEvo && (
               <Text className="text-caption font-bold text-ink-subtle">↳</Text>
             )}

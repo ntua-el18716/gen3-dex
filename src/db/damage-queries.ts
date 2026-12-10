@@ -20,17 +20,23 @@ import {
   type Game,
 } from "./schema";
 
+const typeChartCache = new WeakMap<Db, TypeMatchup[]>();
+
 /**
  * The type chart in the game's own order (the importer writes the rows as
  * pret lists them). The order matters: effectiveness is applied row by row,
  * rounding down each time.
  */
 export function getTypeChart(db: Db): TypeMatchup[] {
-  return db
+  const cached = typeChartCache.get(db);
+  if (cached) return cached;
+  const rows = db
     .select()
     .from(typeChart)
     .orderBy(sql`rowid`)
     .all();
+  typeChartCache.set(db, rows);
+  return rows;
 }
 
 /** A Pokémon ready for the damage calculator, with what a screen shows. */
@@ -299,8 +305,10 @@ export function getTeamCombatants(
   db: Db,
   team: Pick<Team, "game" | "members">,
 ): (Combatant | null)[] {
-  return team.members.map((m) =>
-    build(db, {
+  if (team.members.length === 0) return [];
+  return buildMany(
+    db,
+    team.members.map((m) => ({
       pokemonId: m.pokemonId,
       game: team.game,
       level: m.level,
@@ -310,6 +318,6 @@ export function getTeamCombatants(
       itemId: m.itemId,
       moveIds: m.moveIds,
       abilityId: m.abilityId,
-    }),
+    })),
   );
 }

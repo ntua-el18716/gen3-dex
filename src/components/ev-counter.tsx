@@ -1,6 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
+import { ItemIcon } from "@/components/item-icon";
 import { Sprite } from "@/components/sprite";
 import { Card, Divider, Label, TABULAR, Tag } from "@/components/ui";
 import type { Stat } from "@/db/schema";
@@ -19,6 +20,10 @@ import type { StatSpread } from "@/lib/stats";
 import { evTotal, MAX_EV, MAX_EV_TOTAL } from "@/lib/teams";
 import { useColors } from "@/theme/theme";
 
+export const ITEM_EXP_SHARE = 182;
+
+export type EvSlot = "lead" | "share";
+
 export type LinkedEvMember = {
   teamId: string;
   teamName: string;
@@ -28,6 +33,28 @@ export type LinkedEvMember = {
   savedEvs: StatSpread;
 };
 
+export type ExpShareConfig = {
+  enabled: boolean;
+  activeSlot: EvSlot;
+  leadTotal: number;
+  shareTotal: number;
+  leadStatValue: number;
+  leadStatTarget: number;
+  shareStatValue: number;
+  shareStatTarget: number;
+  leadCanAdd: boolean;
+  shareCanAdd: boolean;
+  leadName?: string;
+  shareName?: string;
+  leadPokemonId?: number;
+  sharePokemonId?: number;
+  leadBonus: EvBonus;
+  pokerus: boolean;
+  onToggleEnabled: (enabled: boolean) => void;
+  onSelectSlot: (slot: EvSlot) => void;
+  onTogglePokerus: (pokerus: boolean) => void;
+};
+
 function spreadsEqual(a: StatSpread, b: StatSpread): boolean {
   return DISPLAY_STATS.every((s) => a[s] === b[s]);
 }
@@ -35,8 +62,9 @@ function spreadsEqual(a: StatSpread, b: StatSpread): boolean {
 /**
  * Collapsible live EV training counter for Gen 3. Tracks all 6 stats up to
  * 255 each / 510 total, supports +1/+2/+3 base KO buttons (scaled by Macho
- * Brace / Pokérus), Gen 3 vitamins (+10 up to 100), Emerald EV berries (−10),
- * undo, and 1-tap sync with a saved team member.
+ * Brace / Pokérus), an optional second Exp. Share slot, Gen 3 vitamins (+10
+ * up to 100), Emerald EV berries (−10), undo, and 1-tap sync with a saved
+ * team member.
  */
 export function EvCounterCard({
   stat,
@@ -50,6 +78,7 @@ export function EvCounterCard({
   hasTeamMembers,
   expanded,
   savedNotice,
+  expShare,
   onToggleExpanded,
   onAddBaseYield,
   onVitamin,
@@ -73,6 +102,7 @@ export function EvCounterCard({
   hasTeamMembers: boolean;
   expanded: boolean;
   savedNotice: boolean;
+  expShare: ExpShareConfig;
   onToggleExpanded: () => void;
   onAddBaseYield: (baseYield: 1 | 2 | 3) => void;
   onVitamin: () => void;
@@ -86,12 +116,18 @@ export function EvCounterCard({
   onSaveToMember: () => void;
 }) {
   const colors = useColors();
+  const viewingShare = expShare.enabled && expShare.activeSlot === "share";
+  const shareBonus: EvBonus = expShare.pokerus ? 2 : 1;
+  const displayBonus: EvBonus = viewingShare ? shareBonus : bonus;
+
   const total = evTotal(evs);
   const current = evs[stat];
   const target = targets[stat];
   const remaining = remainingToTarget(evs, targets, stat);
   const totalLeft = MAX_EV_TOTAL - total;
-  const canAddMore = current < MAX_EV && total < MAX_EV_TOTAL;
+  const canAddMore = expShare.enabled
+    ? expShare.leadCanAdd || expShare.shareCanAdd
+    : current < MAX_EV && total < MAX_EV_TOTAL;
   const vitaminReady = canUseVitamin(evs, stat);
   const berryReady = canUseEvBerry(evs, stat);
   const denom = target > 0 ? target : 252;
@@ -99,6 +135,7 @@ export function EvCounterCard({
   const isDirty = linkedMember
     ? !spreadsEqual(evs, linkedMember.savedEvs)
     : false;
+  const slotLabel = viewingShare ? "Exp. Share" : "Lead";
 
   return (
     <Card>
@@ -109,21 +146,46 @@ export function EvCounterCard({
         className="flex-row items-center justify-between gap-2 px-4 py-3 active:bg-sunken"
       >
         <View className="flex-1 flex-row items-center gap-2">
-          {linkedMember ? (
-            <Sprite id={linkedMember.pokemonId} size={28} />
+          {expShare.leadPokemonId ? (
+            <Sprite id={expShare.leadPokemonId} size={28} />
           ) : null}
           <View className="flex-1 gap-0.5">
             <View className="flex-row items-center gap-2">
               <Text className="text-body font-bold text-ink">
                 Live EV counter
               </Text>
-              <Tag>{`${total} / ${MAX_EV_TOTAL}`}</Tag>
+              <Tag>{`${expShare.leadTotal} / ${MAX_EV_TOTAL}`}</Tag>
             </View>
-            <Text className="text-caption text-ink-muted" numberOfLines={1}>
-              {linkedMember
-                ? `${linkedMember.pokemonName} · ${linkedMember.teamName}`
-                : `${STAT_NAME[stat]}: ${current}${target > 0 ? ` / ${target}` : ""}`}
-            </Text>
+            {expShare.enabled ? (
+              <View className="flex-row items-center gap-1.5">
+                <Text
+                  className="text-caption text-ink-muted"
+                  style={TABULAR}
+                  numberOfLines={1}
+                >
+                  {`${STAT_SHORT[stat]}: ${expShare.leadStatValue}${expShare.leadStatTarget > 0 ? `/${expShare.leadStatTarget}` : ""}`}
+                </Text>
+                <Text className="text-caption text-ink-subtle">·</Text>
+                {expShare.sharePokemonId ? (
+                  <Sprite id={expShare.sharePokemonId} size={18} />
+                ) : (
+                  <ItemIcon id={ITEM_EXP_SHARE} size={14} />
+                )}
+                <Text
+                  className="text-caption text-ink-muted"
+                  style={TABULAR}
+                  numberOfLines={1}
+                >
+                  {`${expShare.shareStatValue}${expShare.shareStatTarget > 0 ? `/${expShare.shareStatTarget}` : ""}`}
+                </Text>
+              </View>
+            ) : (
+              <Text className="text-caption text-ink-muted" numberOfLines={1}>
+                {linkedMember
+                  ? `${linkedMember.pokemonName} · ${linkedMember.teamName}`
+                  : `${STAT_NAME[stat]}: ${current}${target > 0 ? ` / ${target}` : ""}`}
+              </Text>
+            )}
           </View>
         </View>
         <SymbolView
@@ -140,6 +202,130 @@ export function EvCounterCard({
       {expanded && (
         <View className="gap-3 px-4 pb-4">
           <Divider />
+
+          {/* Lead / Exp. Share slot switcher when 2nd slot is active */}
+          {expShare.enabled && (
+            <View className="flex-row items-center gap-1.5">
+              <Pressable
+                onPress={() => expShare.onSelectSlot("lead")}
+                style={{ flex: 1, flexBasis: 0 }}
+                className={`flex-row items-center justify-center gap-1.5 rounded-tile px-2.5 py-2 active:opacity-70 ${
+                  !viewingShare ? "bg-ink" : "bg-sunken"
+                }`}
+              >
+                {expShare.leadPokemonId ? (
+                  <Sprite id={expShare.leadPokemonId} size={20} />
+                ) : null}
+                <View className="min-w-0 shrink">
+                  <Text
+                    className={`text-caption font-semibold ${
+                      !viewingShare ? "text-canvas" : "text-ink"
+                    }`}
+                    numberOfLines={1}
+                  >
+                    {expShare.leadName ?? "Lead"}
+                  </Text>
+                  <Text
+                    className={`text-micro ${
+                      !viewingShare ? "text-canvas/75" : "text-ink-subtle"
+                    }`}
+                    style={TABULAR}
+                  >
+                    {expShare.leadTotal}/{MAX_EV_TOTAL} · {expShare.leadBonus}×
+                  </Text>
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={() => expShare.onSelectSlot("share")}
+                style={{ flex: 1, flexBasis: 0 }}
+                className={`flex-row items-center justify-center gap-1.5 rounded-tile px-2.5 py-2 active:opacity-70 ${
+                  viewingShare ? "bg-ink" : "bg-sunken"
+                }`}
+              >
+                {expShare.sharePokemonId ? (
+                  <Sprite id={expShare.sharePokemonId} size={20} />
+                ) : (
+                  <ItemIcon id={ITEM_EXP_SHARE} size={18} />
+                )}
+                <View className="min-w-0 shrink">
+                  <Text
+                    className={`text-caption font-semibold ${
+                      viewingShare ? "text-canvas" : "text-ink"
+                    }`}
+                    numberOfLines={1}
+                  >
+                    {expShare.shareName ?? "Exp. Share"}
+                  </Text>
+                  <Text
+                    className={`text-micro ${
+                      viewingShare ? "text-canvas/75" : "text-ink-subtle"
+                    }`}
+                    style={TABULAR}
+                  >
+                    {expShare.shareTotal}/{MAX_EV_TOTAL} · {shareBonus}×
+                  </Text>
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={() => expShare.onToggleEnabled(false)}
+                accessibilityLabel="Turn off Exp. Share slot"
+                hitSlop={6}
+                className="h-11 w-9 items-center justify-center rounded-tile bg-sunken active:opacity-60"
+              >
+                <SymbolView
+                  name={{ ios: "xmark", android: "close", web: "close" }}
+                  tintColor={colors["ink-subtle"]}
+                  size={15}
+                />
+              </Pressable>
+            </View>
+          )}
+
+          {/* Exp. Share multiplier toggle (no Macho Brace in Gen 3) */}
+          {viewingShare && (
+            <View className="flex-row items-center justify-between gap-2 rounded-tile bg-sunken px-3 py-2">
+              <View className="flex-1">
+                <Text className="text-caption font-semibold text-ink">
+                  Exp. Share multiplier
+                </Text>
+                <Text className="text-micro text-ink-subtle">
+                  Holds Exp. Share · no Macho Brace
+                </Text>
+              </View>
+              <View className="flex-row gap-1">
+                <Pressable
+                  onPress={() => expShare.onTogglePokerus(false)}
+                  className={`rounded-full px-2.5 py-1 active:opacity-70 ${
+                    !expShare.pokerus ? "bg-ink" : "bg-surface"
+                  }`}
+                >
+                  <Text
+                    className={`text-micro font-semibold ${
+                      !expShare.pokerus ? "text-canvas" : "text-ink-muted"
+                    }`}
+                  >
+                    1× Base
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => expShare.onTogglePokerus(true)}
+                  className={`rounded-full px-2.5 py-1 active:opacity-70 ${
+                    expShare.pokerus ? "bg-accent" : "bg-surface"
+                  }`}
+                >
+                  <Text
+                    className={`text-micro font-semibold ${
+                      expShare.pokerus ? "text-on-accent" : "text-ink-muted"
+                    }`}
+                  >
+                    2× Pokérus
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
 
           {/* Team sync row */}
           {linkedMember ? (
@@ -191,13 +377,33 @@ export function EvCounterCard({
               className="flex-row items-center justify-between rounded-tile bg-sunken px-3 py-2 active:opacity-70"
             >
               <Text className="text-caption font-medium text-ink-muted">
-                Load EVs from a saved team Pokémon
+                {expShare.enabled
+                  ? `Link team Pokémon to ${slotLabel}`
+                  : "Load EVs from a saved team Pokémon"}
               </Text>
               <Text className="text-caption font-semibold text-accent">
                 Link
               </Text>
             </Pressable>
           ) : null}
+
+          {/* Subtle opt-in for Exp. Share 2nd slot when off */}
+          {!expShare.enabled && (
+            <Pressable
+              onPress={() => expShare.onToggleEnabled(true)}
+              className="flex-row items-center justify-between rounded-tile bg-sunken px-3 py-2 active:opacity-70"
+            >
+              <View className="flex-row items-center gap-2">
+                <ItemIcon id={ITEM_EXP_SHARE} size={18} />
+                <Text className="text-caption font-medium text-ink-muted">
+                  Track 2nd Pokémon with Exp. Share
+                </Text>
+              </View>
+              <Text className="text-caption font-semibold text-accent">
+                + Add
+              </Text>
+            </Pressable>
+          )}
 
           {/* Active stat readout + target presets */}
           <View className="gap-2">
@@ -255,12 +461,12 @@ export function EvCounterCard({
                 {target > 0 && remaining === 0
                   ? `${STAT_SHORT[stat]} target reached`
                   : target > 0
-                    ? `${remaining} left (${kosRemaining(remaining, 1, bonus)} KOs at +${bonus})`
+                    ? `${remaining} left (${kosRemaining(remaining, 1, displayBonus)} KOs at +${displayBonus})`
                     : `${totalLeft} total EVs left`}
               </Text>
               {lastAction ? (
                 <Text
-                  className="text-micro font-medium text-accent"
+                  className="shrink text-micro font-medium text-accent"
                   numberOfLines={1}
                 >
                   {lastAction}
@@ -271,10 +477,14 @@ export function EvCounterCard({
 
           {/* Quick KO yield buttons (+1 / +2 / +3 base, scaled by bonus) */}
           <View className="gap-1.5">
-            <Label>Tap KO ({bonus}× active · or tap any Pokémon below)</Label>
+            <Label>
+              {expShare.enabled
+                ? `Add KO (Lead ${expShare.leadBonus}× · Exp. Share ${shareBonus}×)`
+                : `Add KO (${displayBonus}× · or tap a Pokémon below)`}
+            </Label>
             <View className="flex-row gap-2">
               {([1, 2, 3] as const).map((base) => {
-                const gain = base * bonus;
+                const gain = base * displayBonus;
                 return (
                   <Pressable
                     key={base}
@@ -296,6 +506,7 @@ export function EvCounterCard({
                       className={`text-micro font-medium ${
                         canAddMore ? "text-on-accent/80" : "text-ink-subtle"
                       }`}
+                      numberOfLines={1}
                     >
                       {base} EV yield
                     </Text>

@@ -306,7 +306,9 @@ function formatEvoLabel(edge: EvoEdge): string {
     case "level-shedinja":
       return `Lv. ${edge.level} (empty slot + Poké Ball)`;
     case "item":
-      return edge.itemName ?? "Stone";
+      return edge.itemName === "ThunderStone"
+        ? "Thunder Stone"
+        : (edge.itemName ?? "Stone");
     case "friendship":
       return "Friendship";
     case "beauty":

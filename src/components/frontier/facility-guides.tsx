@@ -168,12 +168,16 @@ export function PikeHintsCard({ accent }: { accent: string }) {
                 key={o.status}
                 className="flex-row items-center justify-between gap-2"
               >
-                <Text className="text-caption text-ink">{o.status}</Text>
-                <Text className="flex-1 text-right text-micro text-ink-subtle">
-                  Immune: {o.immune}
-                </Text>
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-caption font-medium text-ink">
+                    {o.status}
+                  </Text>
+                  <Text className="text-micro text-ink-subtle">
+                    Immune: {o.immune}
+                  </Text>
+                </View>
                 <Text
-                  className="w-9 text-right text-caption font-semibold text-ink"
+                  className="min-w-10 shrink-0 text-right text-caption font-semibold text-ink"
                   style={TABULAR}
                 >
                   {o.rate}%
@@ -292,6 +296,7 @@ export function PalaceNatureGuideCard({ accent }: { accent: string }) {
             value={query}
             onChange={setQuery}
             placeholder="Filter nature…"
+            clearable
           />
 
           <View className="flex-row flex-wrap items-center gap-4 px-0.5">

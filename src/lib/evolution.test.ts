@@ -6,7 +6,7 @@ describe("evolutionLabel", () => {
   it("describes each kind of method", () => {
     expect(evolutionLabel("level", 16, null)).toBe("Lv 16");
     expect(evolutionLabel("item", null, "ThunderStone")).toBe(
-      "Use ThunderStone",
+      "Use Thunder Stone",
     );
     expect(evolutionLabel("trade-item", null, "King's Rock")).toBe(
       "Trade holding King's Rock",

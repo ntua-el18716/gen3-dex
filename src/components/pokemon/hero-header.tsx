@@ -23,6 +23,8 @@ import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
 import { IconButton, TABULAR } from "@/components/ui";
 import type { PokemonDetail } from "@/db/queries";
+import type { Game } from "@/db/schema";
+import type { CastformForm } from "@/generated/sprites";
 import { hexToRgb, mix, typeColor } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
 
@@ -61,6 +63,8 @@ function progress(value: number, from: number, to: number) {
  */
 export function HeroHeader({
   pokemon,
+  spriteGame,
+  castformForm,
   tabs,
   top,
   scrollY,
@@ -70,6 +74,10 @@ export function HeroHeader({
   width,
 }: PagerHeaderProps & {
   pokemon: PokemonDetail;
+  /** Override game for form-specific sprites (e.g. Deoxys formes). */
+  spriteGame?: Game;
+  /** Active Castform weather form. */
+  castformForm?: CastformForm;
   tabs: string[];
   /** Status bar height. */
   top: number;
@@ -198,7 +206,14 @@ export function HeroHeader({
           opacity={0.045}
           style={{ position: "absolute" }}
         />
-        <Sprite id={pokemon.id} size={SPRITE} shiny={shiny} preloadShiny />
+        <Sprite
+          id={pokemon.id}
+          size={SPRITE}
+          shiny={shiny}
+          preloadShiny
+          game={spriteGame}
+          castformForm={castformForm}
+        />
         <ShinySparkles frame={sparkleFrame} />
       </Animated.View>
 
@@ -286,7 +301,13 @@ export function HeroHeader({
             role="switch"
             aria-checked={shiny}
           >
-            <Sprite id={pokemon.id} size={48} shiny={shiny} />
+            <Sprite
+              id={pokemon.id}
+              size={48}
+              shiny={shiny}
+              game={spriteGame}
+              castformForm={castformForm}
+            />
           </Pressable>
         </Animated.View>
       </Animated.View>

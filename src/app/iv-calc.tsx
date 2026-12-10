@@ -419,10 +419,10 @@ export default function IvCalcScreen() {
             <Divider />
 
             <View className="flex-row items-center gap-2">
-              <Label className="w-16">Stat</Label>
+              <Label className="w-10">Stat</Label>
               <Label className="flex-1 text-center">Observed</Label>
-              {showEvs && <Label className="w-14 text-center">EVs</Label>}
-              <Label className="w-24 text-right">IV range</Label>
+              {showEvs && <Label className="w-[56px] text-center">EVs</Label>}
+              <Label className="w-[74px] text-right">IV range</Label>
             </View>
 
             {DISPLAY_STATS.map((stat) => {
@@ -445,13 +445,21 @@ export default function IvCalcScreen() {
               return (
                 <View key={stat} className="flex-row items-center gap-2">
                   <Text
-                    className={`w-16 text-callout font-medium ${TONE_TEXT[tone ?? "none"]}`}
+                    className={`w-10 text-callout font-medium ${TONE_TEXT[tone ?? "none"]}`}
                   >
                     {STAT_SHORT[stat]}
                   </Text>
                   <TextInput
-                    className="h-10 flex-1 rounded-[9px] bg-sunken px-2 text-center text-body font-semibold text-ink outline-none"
-                    style={TABULAR}
+                    className="h-10 min-w-[76px] flex-1 rounded-[9px] bg-sunken text-center text-callout font-semibold text-ink outline-none"
+                    style={[
+                      TABULAR,
+                      {
+                        paddingVertical: 0,
+                        paddingHorizontal: 6,
+                        includeFontPadding: false,
+                        textAlignVertical: "center",
+                      },
+                    ]}
                     keyboardType="number-pad"
                     maxLength={3}
                     placeholder={`${bounds.min}–${bounds.max}`}
@@ -468,8 +476,16 @@ export default function IvCalcScreen() {
                   />
                   {showEvs && (
                     <TextInput
-                      className="h-10 w-14 rounded-[9px] bg-sunken px-1 text-center text-callout font-semibold text-ink outline-none"
-                      style={TABULAR}
+                      className="h-10 w-[56px] rounded-[9px] bg-sunken text-center text-callout font-semibold text-ink outline-none"
+                      style={[
+                        TABULAR,
+                        {
+                          paddingVertical: 0,
+                          paddingHorizontal: 4,
+                          includeFontPadding: false,
+                          textAlignVertical: "center",
+                        },
+                      ]}
                       keyboardType="number-pad"
                       maxLength={3}
                       placeholder="0"
@@ -489,7 +505,7 @@ export default function IvCalcScreen() {
                     />
                   )}
                   <Text
-                    className={`w-24 text-right text-callout font-bold ${
+                    className={`w-[74px] text-right text-callout font-bold ${
                       isInvalid
                         ? "text-red-500"
                         : isExact
@@ -499,6 +515,8 @@ export default function IvCalcScreen() {
                             : "text-ink-subtle"
                     }`}
                     style={TABULAR}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
                   >
                     {ivText}
                   </Text>

@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Link } from "expo-router";
+import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
@@ -42,7 +42,17 @@ function getSpeciesNames(db: ReturnType<typeof useDb>): Map<number, string> {
  * A team summary card: tinted header with purpose badge, title, slot count,
  * and a sleek 3-column roster grid of softly tinted Pokémon tiles.
  */
-export function TeamCard({ team }: { team: Team }) {
+export function TeamCard({
+  team,
+  selected = false,
+  onLongPress,
+  onPressOverride,
+}: {
+  team: Team;
+  selected?: boolean;
+  onLongPress?: () => void;
+  onPressOverride?: () => void;
+}) {
   const db = useDb();
   const colors = useColors();
   const { surface } = usePalette();
@@ -60,9 +70,10 @@ export function TeamCard({ team }: { team: Team }) {
         ]
       : [[0, 1, 2]];
 
-  const facility = isFrontier(team.purpose)
-    ? facilityInfo(team.purpose)
-    : undefined;
+  const facility =
+    isFrontier(team.purpose) && team.purpose !== "frontier"
+      ? facilityInfo(team.purpose)
+      : undefined;
   const accentRgb = facility
     ? hexToRgb(facility.color)
     : GAME_ACCENTS.light[team.game];
@@ -73,10 +84,10 @@ export function TeamCard({ team }: { team: Team }) {
 
   const trimmedNote = team.note.trim();
 
-  return (
-    <Link href={{ pathname: "/teams/[id]", params: { id: team.id } }} asChild>
-      <Pressable className="active:opacity-80">
-        <Card className="overflow-hidden">
+  const cardBody = (
+    <Card
+      className={`overflow-hidden ${selected ? "border-2 border-accent" : ""}`}
+    >
           {/* Header */}
           <View className="overflow-hidden px-3.5 py-3">
             <LinearGradient
@@ -234,7 +245,20 @@ export function TeamCard({ team }: { team: Team }) {
             </>
           )}
         </Card>
-      </Pressable>
-    </Link>
+  );
+
+  return (
+    <Pressable
+      onPress={
+        onPressOverride ??
+        (() =>
+          router.push({ pathname: "/teams/[id]", params: { id: team.id } }))
+      }
+      onLongPress={onLongPress}
+      delayLongPress={450}
+      className="active:opacity-80"
+    >
+      {cardBody}
+    </Pressable>
   );
 }

@@ -6,7 +6,7 @@ import { GamePicker } from "@/components/game-picker";
 import { PlaceRow } from "@/components/places/place-row";
 import { Sprite } from "@/components/sprite";
 import { TownMap } from "@/components/town-map";
-import { Pills, SectionTitle } from "@/components/ui";
+import { Card, Pills, SectionTitle } from "@/components/ui";
 import { useDb } from "@/db";
 import {
   getPokemonDetail,
@@ -91,12 +91,11 @@ export default function MapScreen() {
       : (markedAreas[0]?.map ?? maps[0]!.id);
   const [tapped, setTapped] = useState<TownMapArea[]>([]);
   const selected = tapped.filter(
-    (a) => a.map === map && a.key.startsWith(region) && byArea.has(a.key),
+    (a) => a.map === map && a.key.startsWith(region),
   );
 
   const onTapTile = (col: number, row: number) =>
-    // Only areas that have places with Pokémon.
-    setTapped(areasAt(region, map, col, row).filter((a) => byArea.has(a.key)));
+    setTapped(areasAt(region, map, col, row));
 
   const title = pokemon ? `Where to find ${pokemon.name}` : "Town Map";
   const listed: { area: TownMapArea; places: PlaceListItem[] }[] =
@@ -167,17 +166,25 @@ export default function MapScreen() {
       {merged.map(({ area, places: ps }) => (
         <View key={area.key} className="gap-2">
           <SectionTitle>{area.name}</SectionTitle>
-          <View>
-            {ps.map((p, i) => (
-              <PlaceRow
-                key={p.id}
-                place={p}
-                first={i === 0}
-                last={i === ps.length - 1}
-                highlight={pokemonId ? [pokemonId] : []}
-              />
-            ))}
-          </View>
+          {ps.length > 0 ? (
+            <View>
+              {ps.map((p, i) => (
+                <PlaceRow
+                  key={p.id}
+                  place={p}
+                  first={i === 0}
+                  last={i === ps.length - 1}
+                  highlight={pokemonId ? [pokemonId] : []}
+                />
+              ))}
+            </View>
+          ) : (
+            <Card className="p-4">
+              <Text className="text-callout text-ink-muted">
+                No wild or gift Pokémon here in {GAME_INFO[game].name}.
+              </Text>
+            </Card>
+          )}
         </View>
       ))}
 

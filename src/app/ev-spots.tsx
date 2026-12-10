@@ -1,9 +1,29 @@
 import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { SymbolView } from "expo-symbols";
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
-import { EvCounterCard, type LinkedEvMember } from "@/components/ev-counter";
+import {
+  EvCounterCard,
+  ITEM_EXP_SHARE,
+  type EvSlot,
+  type LinkedEvMember,
+} from "@/components/ev-counter";
 import { GamePicker } from "@/components/game-picker";
+import { ItemIcon } from "@/components/item-icon";
 import { Sprite } from "@/components/sprite";
 import {
   TeamMemberPickerModal,
@@ -18,6 +38,7 @@ import {
   applyEvBerry,
   applyEvGain,
   applyVitamin,
+  defaultExpShareCounter,
   EV_BERRY_NAME,
   EV_VITAMIN_NAME,
   formatEvGainSummary,
@@ -38,9 +59,10 @@ import { METHOD_LABELS } from "@/lib/places";
 import { readPreference, writePreference } from "@/lib/preferences";
 import { DISPLAY_STATS, STAT_NAME, STAT_SHORT } from "@/lib/stat-labels";
 import { uniformSpread, type StatSpread } from "@/lib/stats";
-import { evTotal } from "@/lib/teams";
+import { evTotal, MAX_EV, MAX_EV_TOTAL } from "@/lib/teams";
 import { useCurrentGame } from "@/state/current-game";
 import { useTeams } from "@/state/teams";
+import { useColors } from "@/theme/theme";
 
 const EV_COUNTER_KEY = "ev-counter";
 const MAX_HISTORY = 30;
@@ -81,6 +103,7 @@ export default function EvSpotsScreen() {
     slot?: string;
   }>();
   const db = useDb();
+  const colors = useColors();
   const { game } = useCurrentGame();
   const { teams, updateTeam } = useTeams();
 
@@ -107,14 +130,32 @@ export default function EvSpotsScreen() {
   const [pureOnly, setPureOnly] = useState(false);
   const [bonus, setBonus] = useState<EvBonus>(initialPersisted.bonus);
 
+  const initialShare = initialPersisted.expShare ?? defaultExpShareCounter();
+
   const [evs, setEvs] = useState<StatSpread>(() =>
     initialLinked ? { ...initialLinked.evs } : initialPersisted.evs,
   );
   const [targets, setTargets] = useState<StatSpread>(initialPersisted.targets);
-  const [history, setHistory] = useState<StatSpread[]>([]);
+  const [expShareEnabled, setExpShareEnabled] = useState<boolean>(
+    initialShare.enabled,
+  );
+  const [expShareEvs, setExpShareEvs] = useState<StatSpread>(initialShare.evs);
+  const [expShareTargets, setExpShareTargets] = useState<StatSpread>(
+    initialShare.targets,
+  );
+  const [expSharePokerus, setExpSharePokerus] = useState<boolean>(
+    initialShare.pokerus,
+  );
+  const [activeSlot, setActiveSlot] = useState<EvSlot>("lead");
+  const [history, setHistory] = useState<
+    { lead: StatSpread; share: StatSpread }[]
+  >([]);
   const [lastAction, setLastAction] = useState<string | null>(null);
   const [counterExpanded, setCounterExpanded] = useState<boolean>(
-    () => Boolean(initialLinked) || evTotal(initialPersisted.evs) > 0,
+    () =>
+      Boolean(initialLinked) ||
+      evTotal(initialPersisted.evs) > 0 ||
+      initialShare.enabled,
   );
   const [linkedRef, setLinkedRef] = useState<{
     teamId: string;
@@ -124,8 +165,13 @@ export default function EvSpotsScreen() {
       ? { teamId: initialLinked.teamId, slot: initialLinked.slot }
       : null,
   );
+  const [shareLinkedRef, setShareLinkedRef] = useState<{
+    teamId: string;
+    slot: number;
+  } | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<EvSlot>("lead");
   const [memberPickerOpen, setMemberPickerOpen] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [savedNoticeSlot, setSavedNoticeSlot] = useState<EvSlot | null>(null);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didMount = useRef(false);
   const [ready, setReady] = useState(() => hasCachedEvSlots(db, game));
@@ -143,9 +189,27 @@ export default function EvSpotsScreen() {
     }
     writePreference(
       EV_COUNTER_KEY,
-      serializeEvCounterState({ evs, targets, bonus }),
+      serializeEvCounterState({
+        evs,
+        targets,
+        bonus,
+        expShare: {
+          enabled: expShareEnabled,
+          evs: expShareEvs,
+          targets: expShareTargets,
+          pokerus: expSharePokerus,
+        },
+      }),
     );
-  }, [evs, targets, bonus]);
+  }, [
+    evs,
+    targets,
+    bonus,
+    expShareEnabled,
+    expShareEvs,
+    expShareTargets,
+    expSharePokerus,
+  ]);
 
   useEffect(
     () => () => {
@@ -177,147 +241,467 @@ export default function EvSpotsScreen() {
     return out;
   }, [teams, speciesNames]);
 
-  const linkedMember: LinkedEvMember | null = useMemo(() => {
-    if (!linkedRef) return null;
-    const t = teams.find((x) => x.id === linkedRef.teamId);
-    const m = t?.members[linkedRef.slot];
+  const resolveLinkedMember = (
+    ref: { teamId: string; slot: number } | null,
+  ): LinkedEvMember | null => {
+    if (!ref) return null;
+    const t = teams.find((x) => x.id === ref.teamId);
+    const m = t?.members[ref.slot];
     if (!t || !m) return null;
     return {
       teamId: t.id,
       teamName: t.name,
-      slot: linkedRef.slot,
+      slot: ref.slot,
       pokemonId: m.pokemonId,
       pokemonName: speciesNames.get(m.pokemonId) ?? `#${m.pokemonId}`,
       savedEvs: m.evs,
     };
-  }, [linkedRef, teams, speciesNames]);
+  };
 
-  const commitEvs = (next: StatSpread, action: string) => {
-    setHistory((h) => [...h.slice(-(MAX_HISTORY - 1)), evs]);
-    setEvs(next);
+  const leadLinkedMember = useMemo(
+    () => resolveLinkedMember(linkedRef),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [linkedRef, teams, speciesNames],
+  );
+
+  const shareLinkedMember = useMemo(
+    () => resolveLinkedMember(shareLinkedRef),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shareLinkedRef, teams, speciesNames],
+  );
+
+  const viewingShare = expShareEnabled && activeSlot === "share";
+  const activeEvs = viewingShare ? expShareEvs : evs;
+  const activeTargets = viewingShare ? expShareTargets : targets;
+  const activeLinkedMember = viewingShare
+    ? shareLinkedMember
+    : leadLinkedMember;
+  const shareBonus: EvBonus = expSharePokerus ? 2 : 1;
+
+  const commitSpreads = (
+    nextLead: StatSpread,
+    nextShare: StatSpread,
+    action: string,
+  ) => {
+    setHistory((h) => [
+      ...h.slice(-(MAX_HISTORY - 1)),
+      { lead: evs, share: expShareEvs },
+    ]);
+    setEvs(nextLead);
+    setExpShareEvs(nextShare);
     setLastAction(action);
-    setSavedNotice(false);
+    setSavedNoticeSlot(null);
   };
 
   const handleAddBaseYield = (baseYield: 1 | 2 | 3) => {
-    const { next, added, totalAdded } = applyEvGain(
-      evs,
-      { [stat]: baseYield },
-      bonus,
-    );
-    if (totalAdded === 0) return;
-    commitEvs(next, formatEvGainSummary(added, STAT_SHORT));
+    const leadRes = applyEvGain(evs, { [stat]: baseYield }, bonus);
+    const shareRes = expShareEnabled
+      ? applyEvGain(expShareEvs, { [stat]: baseYield }, shareBonus)
+      : { next: expShareEvs, added: {}, totalAdded: 0 };
+    if (leadRes.totalAdded === 0 && shareRes.totalAdded === 0) return;
+    const leadSummary = formatEvGainSummary(leadRes.added, STAT_SHORT);
+    const shareSummary = formatEvGainSummary(shareRes.added, STAT_SHORT);
+    let action: string;
+    if (!expShareEnabled) {
+      action = leadSummary;
+    } else if (leadRes.totalAdded > 0 && shareRes.totalAdded > 0) {
+      action =
+        leadSummary === shareSummary
+          ? `${leadSummary} each`
+          : `${leadSummary} · Share ${shareSummary}`;
+    } else if (leadRes.totalAdded > 0) {
+      action = `Lead ${leadSummary}`;
+    } else {
+      action = `Share ${shareSummary}`;
+    }
+    commitSpreads(leadRes.next, shareRes.next, action);
   };
 
   const handleLogWildKo = (mon: EvSpotMon) => {
-    const { next, added, totalAdded } = applyEvGain(evs, mon.evs, bonus);
-    if (totalAdded === 0) return;
-    const summary = formatEvGainSummary(added, STAT_SHORT);
-    commitEvs(next, `${mon.name} (${summary})`);
+    const leadRes = applyEvGain(evs, mon.evs, bonus);
+    const shareRes = expShareEnabled
+      ? applyEvGain(expShareEvs, mon.evs, shareBonus)
+      : { next: expShareEvs, added: {}, totalAdded: 0 };
+    if (leadRes.totalAdded === 0 && shareRes.totalAdded === 0) return;
+    const leadSummary = formatEvGainSummary(leadRes.added, STAT_SHORT);
+    const shareSummary = formatEvGainSummary(shareRes.added, STAT_SHORT);
+    let detail: string;
+    if (!expShareEnabled) {
+      detail = leadSummary;
+    } else if (leadRes.totalAdded > 0 && shareRes.totalAdded > 0) {
+      detail =
+        leadSummary === shareSummary
+          ? `${leadSummary} each`
+          : `${leadSummary} · Share ${shareSummary}`;
+    } else if (leadRes.totalAdded > 0) {
+      detail = `Lead ${leadSummary}`;
+    } else {
+      detail = `Share ${shareSummary}`;
+    }
+    commitSpreads(leadRes.next, shareRes.next, `${mon.name} (${detail})`);
   };
 
   const handleVitamin = () => {
-    const { next, added } = applyVitamin(evs, stat);
+    const { next, added } = applyVitamin(activeEvs, stat);
     if (added === 0) return;
-    commitEvs(next, `${EV_VITAMIN_NAME[stat]} (+${added})`);
+    const prefix = viewingShare ? "Share: " : "";
+    commitSpreads(
+      viewingShare ? evs : next,
+      viewingShare ? next : expShareEvs,
+      `${prefix}${EV_VITAMIN_NAME[stat]} (+${added})`,
+    );
   };
 
   const handleBerry = () => {
-    const { next, removed } = applyEvBerry(evs, stat);
+    const { next, removed } = applyEvBerry(activeEvs, stat);
     if (removed === 0) return;
-    commitEvs(next, `${EV_BERRY_NAME[stat]} (−${removed})`);
+    const prefix = viewingShare ? "Share: " : "";
+    commitSpreads(
+      viewingShare ? evs : next,
+      viewingShare ? next : expShareEvs,
+      `${prefix}${EV_BERRY_NAME[stat]} (−${removed})`,
+    );
   };
 
   const handleUndo = () => {
     if (history.length === 0) return;
     const prev = history[history.length - 1]!;
     setHistory((h) => h.slice(0, -1));
-    setEvs(prev);
+    setEvs(prev.lead);
+    setExpShareEvs(prev.share);
     setLastAction("Undid last change");
-    setSavedNotice(false);
+    setSavedNoticeSlot(null);
   };
 
   const handleResetStat = () => {
-    if (evs[stat] === 0) return;
-    commitEvs({ ...evs, [stat]: 0 }, `Reset ${STAT_SHORT[stat]}`);
+    if (activeEvs[stat] === 0) return;
+    const next = { ...activeEvs, [stat]: 0 };
+    const prefix = viewingShare ? "Share: " : "";
+    commitSpreads(
+      viewingShare ? evs : next,
+      viewingShare ? next : expShareEvs,
+      `${prefix}Reset ${STAT_SHORT[stat]}`,
+    );
   };
 
   const handleResetAll = () => {
-    if (evTotal(evs) === 0) return;
-    commitEvs(uniformSpread(0), "Reset all EVs");
+    if (evTotal(activeEvs) === 0) return;
+    const next = uniformSpread(0);
+    const prefix = viewingShare ? "Share: " : "";
+    commitSpreads(
+      viewingShare ? evs : next,
+      viewingShare ? next : expShareEvs,
+      `${prefix}Reset all EVs`,
+    );
+  };
+
+  const handleToggleExpShare = (enabled: boolean) => {
+    setExpShareEnabled(enabled);
+    if (enabled) {
+      setActiveSlot("share");
+    } else {
+      setActiveSlot("lead");
+    }
   };
 
   const handleSelectTeamMember = (choice: TeamMemberChoice) => {
-    setLinkedRef({ teamId: choice.teamId, slot: choice.slot });
+    if (pickerTarget === "share") {
+      setShareLinkedRef({ teamId: choice.teamId, slot: choice.slot });
+      setExpShareEvs({ ...choice.member.evs });
+      setActiveSlot("share");
+      setLastAction(`Share: Loaded ${choice.pokemonName}`);
+    } else {
+      setLinkedRef({ teamId: choice.teamId, slot: choice.slot });
+      setEvs({ ...choice.member.evs });
+      setActiveSlot("lead");
+      setLastAction(`Loaded ${choice.pokemonName}`);
+    }
     setHistory([]);
-    setEvs({ ...choice.member.evs });
-    setLastAction(`Loaded ${choice.pokemonName}`);
-    setSavedNotice(false);
+    setSavedNoticeSlot(null);
     setCounterExpanded(true);
     setMemberPickerOpen(false);
   };
 
   const handleSaveToMember = () => {
-    if (!linkedMember) return;
-    const { teamId, slot } = linkedMember;
+    if (!activeLinkedMember) return;
+    const { teamId, slot } = activeLinkedMember;
+    const spreadToSave = { ...activeEvs };
     updateTeam(teamId, (t) => ({
       ...t,
       members: t.members.map((m, i) =>
-        i === slot ? { ...m, evs: { ...evs } } : m,
+        i === slot ? { ...m, evs: spreadToSave } : m,
       ),
     }));
-    setLastAction(`Saved to ${linkedMember.pokemonName}`);
-    setSavedNotice(true);
+    const slotKey: EvSlot = viewingShare ? "share" : "lead";
+    setLastAction(`Saved to ${activeLinkedMember.pokemonName}`);
+    setSavedNoticeSlot(slotKey);
     if (savedTimer.current) clearTimeout(savedTimer.current);
-    savedTimer.current = setTimeout(() => setSavedNotice(false), 1800);
+    savedTimer.current = setTimeout(() => setSavedNoticeSlot(null), 1800);
   };
 
+  const deferredStat = useDeferredValue(stat);
+  const deferredMethod = useDeferredValue(method);
+  const deferredPureOnly = useDeferredValue(pureOnly);
+
   const spots = useMemo(
-    () => (ready ? getEvTrainingSpots(db, game, stat, { pureOnly, method }) : []),
-    [db, game, stat, pureOnly, method, ready],
+    () =>
+      ready
+        ? getEvTrainingSpots(db, game, deferredStat, {
+            pureOnly: deferredPureOnly,
+            method: deferredMethod,
+          })
+        : [],
+    [db, game, deferredStat, deferredPureOnly, deferredMethod, ready],
   );
 
+  const listRef = useRef<FlatList<EvSpot>>(null);
+  const counterBottomY = useRef(180);
+  const [showPinnedCounter, setShowPinnedCounter] = useState(false);
+  const pinnedProgress = useSharedValue(0);
+
+  useEffect(() => {
+    pinnedProgress.value = withTiming(showPinnedCounter ? 1 : 0, {
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [showPinnedCounter, pinnedProgress]);
+
+  const pinnedBarStyle = useAnimatedStyle(() => ({
+    opacity: pinnedProgress.value,
+    transform: [{ translateY: (1 - pinnedProgress.value) * -14 }],
+  }));
+
   const gameName = GAME_INFO[game].name;
-  const remaining = remainingToTarget(evs, targets, stat);
+  const remaining = remainingToTarget(evs, targets, deferredStat);
+  const leadTotalEvs = evTotal(evs);
+  const shareTotalEvs = evTotal(expShareEvs);
+  const leadStatEvs = evs[stat];
+  const leadStatTarget = targets[stat];
+  const shareStatEvs = expShareEvs[stat];
+  const shareStatTarget = expShareTargets[stat];
+  const pinnedFill = Math.min(
+    1,
+    activeEvs[stat] / (activeTargets[stat] > 0 ? activeTargets[stat] : 252),
+  );
+
+  const pickerSelectedRef =
+    pickerTarget === "share" ? shareLinkedRef : linkedRef;
 
   return (
     <View className="flex-1">
       <Stack.Screen options={{ title: "EV training" }} />
+
+      {/* Compact live EV bar floating smoothly when scrolled past the counter card */}
+      <Animated.View
+        pointerEvents={showPinnedCounter ? "auto" : "none"}
+        style={[
+          pinnedBarStyle,
+          {
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 20,
+            elevation: 3,
+            shadowColor: "#000",
+            shadowOpacity: 0.08,
+            shadowRadius: 6,
+            shadowOffset: { width: 0, height: 2 },
+          },
+        ]}
+      >
+        <View className="border-b border-line bg-surface">
+          <View className="flex-row items-center gap-2.5 px-4 py-2.5">
+            <Pressable
+              onPress={() => {
+                setCounterExpanded(true);
+                listRef.current?.scrollToOffset({ offset: 0, animated: true });
+              }}
+              className="flex-1 flex-row items-center gap-2 active:opacity-70"
+              accessibilityLabel="Scroll to Live EV counter"
+            >
+              {leadLinkedMember && (
+                <Sprite id={leadLinkedMember.pokemonId} size={26} />
+              )}
+              <View className="flex-1 gap-0.5">
+                <View className="flex-row items-center gap-2">
+                  <Text
+                    className="text-callout font-bold text-ink"
+                    style={TABULAR}
+                  >
+                    {STAT_SHORT[stat]} {leadStatEvs}
+                    {leadStatTarget > 0 ? ` / ${leadStatTarget}` : ""}
+                  </Text>
+                  {expShareEnabled ? (
+                    <View className="flex-row items-center gap-1 rounded-full bg-sunken px-2 py-0.5">
+                      {shareLinkedMember ? (
+                        <Sprite id={shareLinkedMember.pokemonId} size={16} />
+                      ) : (
+                        <ItemIcon id={ITEM_EXP_SHARE} size={13} />
+                      )}
+                      <Text
+                        className="text-micro font-semibold text-ink"
+                        style={TABULAR}
+                      >
+                        {shareStatEvs}
+                        {shareStatTarget > 0 ? `/${shareStatTarget}` : ""}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Tag>{`${leadTotalEvs} / ${MAX_EV_TOTAL}`}</Tag>
+                  )}
+                </View>
+                <Text
+                  className="text-micro text-ink-muted"
+                  numberOfLines={1}
+                >
+                  {lastAction ??
+                    (expShareEnabled
+                      ? `Lead ${leadTotalEvs}/${MAX_EV_TOTAL} · Share ${shareTotalEvs}/${MAX_EV_TOTAL}`
+                      : leadLinkedMember
+                        ? leadLinkedMember.pokemonName
+                        : "Tap to expand Live EV counter")}
+                </Text>
+              </View>
+            </Pressable>
+            {history.length > 0 && (
+              <Pressable
+                onPress={handleUndo}
+                hitSlop={6}
+                className="h-8 flex-row items-center gap-1 rounded-full bg-sunken px-2.5 active:opacity-70"
+              >
+                <SymbolView
+                  name={{
+                    ios: "arrow.uturn.backward",
+                    android: "undo",
+                    web: "undo",
+                  }}
+                  tintColor={colors.ink}
+                  size={13}
+                />
+                <Text className="text-caption font-semibold text-ink">
+                  Undo
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              onPress={() => {
+                setCounterExpanded(true);
+                listRef.current?.scrollToOffset({ offset: 0, animated: true });
+              }}
+              hitSlop={8}
+              aria-label="Expand Live EV counter"
+              className="active:opacity-70"
+            >
+              <SymbolView
+                name={{
+                  ios: "chevron.down",
+                  android: "expand_more",
+                  web: "expand_more",
+                }}
+                tintColor={colors["ink-subtle"]}
+                size={18}
+              />
+            </Pressable>
+          </View>
+          <View className="h-0.5 bg-sunken">
+            <View
+              className="h-full bg-accent"
+              style={{ width: `${Math.round(pinnedFill * 100)}%` }}
+            />
+          </View>
+        </View>
+      </Animated.View>
+
       <FlatList
+        ref={listRef}
         data={spots}
         keyExtractor={(s) => `${s.locationId}-${s.method}`}
-        initialNumToRender={8}
-        maxToRenderPerBatch={6}
-        windowSize={5}
+        initialNumToRender={5}
+        maxToRenderPerBatch={4}
+        windowSize={4}
+        removeClippedSubviews
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const past = e.nativeEvent.contentOffset.y > counterBottomY.current;
+          setShowPinnedCounter((prev) => (prev === past ? prev : past));
+        }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}
         ListHeaderComponent={
           <View className="gap-3 pb-4 pt-2">
             <GamePicker />
 
-            <EvCounterCard
-              stat={stat}
-              onSelectStat={setStat}
-              bonus={bonus}
-              evs={evs}
-              targets={targets}
-              canUndo={history.length > 0}
-              lastAction={lastAction}
-              linkedMember={linkedMember}
-              hasTeamMembers={teamChoices.length > 0}
-              expanded={counterExpanded}
-              savedNotice={savedNotice}
-              onToggleExpanded={() => setCounterExpanded((v) => !v)}
-              onAddBaseYield={handleAddBaseYield}
-              onVitamin={handleVitamin}
-              onBerry={handleBerry}
-              onSetTarget={(s, v) => setTargets((t) => setEvTarget(t, s, v))}
-              onUndo={handleUndo}
-              onResetStat={handleResetStat}
-              onResetAll={handleResetAll}
-              onPickTeamMember={() => setMemberPickerOpen(true)}
-              onUnlinkMember={() => setLinkedRef(null)}
-              onSaveToMember={handleSaveToMember}
-            />
+            <View
+              onLayout={(e) => {
+                counterBottomY.current =
+                  e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+              }}
+            >
+              <EvCounterCard
+                stat={stat}
+                onSelectStat={setStat}
+                bonus={bonus}
+                evs={activeEvs}
+                targets={activeTargets}
+                canUndo={history.length > 0}
+                lastAction={lastAction}
+                linkedMember={activeLinkedMember}
+                hasTeamMembers={teamChoices.length > 0}
+                expanded={counterExpanded}
+                savedNotice={
+                  savedNoticeSlot === (viewingShare ? "share" : "lead")
+                }
+                expShare={{
+                  enabled: expShareEnabled,
+                  activeSlot,
+                  leadTotal: leadTotalEvs,
+                  shareTotal: shareTotalEvs,
+                  leadStatValue: leadStatEvs,
+                  leadStatTarget,
+                  shareStatValue: shareStatEvs,
+                  shareStatTarget,
+                  leadCanAdd:
+                    leadStatEvs < MAX_EV && leadTotalEvs < MAX_EV_TOTAL,
+                  shareCanAdd:
+                    shareStatEvs < MAX_EV && shareTotalEvs < MAX_EV_TOTAL,
+                  leadName: leadLinkedMember?.pokemonName,
+                  shareName: shareLinkedMember?.pokemonName,
+                  leadPokemonId: leadLinkedMember?.pokemonId,
+                  sharePokemonId: shareLinkedMember?.pokemonId,
+                  leadBonus: bonus,
+                  pokerus: expSharePokerus,
+                  onToggleEnabled: handleToggleExpShare,
+                  onSelectSlot: setActiveSlot,
+                  onTogglePokerus: setExpSharePokerus,
+                }}
+                onToggleExpanded={() => setCounterExpanded((v) => !v)}
+                onAddBaseYield={handleAddBaseYield}
+                onVitamin={handleVitamin}
+                onBerry={handleBerry}
+                onSetTarget={(s, v) => {
+                  if (viewingShare) {
+                    setExpShareTargets((t) => setEvTarget(t, s, v));
+                  } else {
+                    setTargets((t) => setEvTarget(t, s, v));
+                  }
+                }}
+                onUndo={handleUndo}
+                onResetStat={handleResetStat}
+                onResetAll={handleResetAll}
+                onPickTeamMember={() => {
+                  setPickerTarget(viewingShare ? "share" : "lead");
+                  setMemberPickerOpen(true);
+                }}
+                onUnlinkMember={() => {
+                  if (viewingShare) {
+                    setShareLinkedRef(null);
+                  } else {
+                    setLinkedRef(null);
+                  }
+                }}
+                onSaveToMember={handleSaveToMember}
+              />
+            </View>
 
             <Segmented
               options={DISPLAY_STATS.map((s) => ({
@@ -371,8 +755,8 @@ export default function EvSpotsScreen() {
 
             <Text className="px-1 text-caption text-ink-muted">
               Best {STAT_NAME[stat]} EV spots in {gameName} (Safari Zone
-              excluded). Tap a Pokémon chip to log a KO, or tap a spot name for
-              its full table.
+              excluded). Tap a Pokémon chip to count a KO, or tap a spot name
+              for its full table.
             </Text>
           </View>
         }
@@ -380,7 +764,7 @@ export default function EvSpotsScreen() {
           <View className="mb-3">
             <EvSpotCard
               spot={item}
-              stat={stat}
+              stat={deferredStat}
               bonus={bonus}
               remainingGoal={remaining > 0 ? remaining : 252}
               isCustomGoal={remaining > 0 && remaining !== 252}
@@ -406,10 +790,22 @@ export default function EvSpotsScreen() {
 
       <TeamMemberPickerModal
         visible={memberPickerOpen}
-        title="Link team Pokémon"
-        subtitle="Loads its current EVs into the counter so you can train and save them back."
+        title={
+          pickerTarget === "share"
+            ? "Link Exp. Share Pokémon"
+            : "Link team Pokémon"
+        }
+        subtitle={
+          pickerTarget === "share"
+            ? "Loads its current EVs into the Exp. Share slot so you can train and save them back."
+            : "Loads its current EVs into the counter so you can train and save them back."
+        }
         choices={teamChoices}
-        selectedKey={linkedRef ? `${linkedRef.teamId}:${linkedRef.slot}` : null}
+        selectedKey={
+          pickerSelectedRef
+            ? `${pickerSelectedRef.teamId}:${pickerSelectedRef.slot}`
+            : null
+        }
         onSelect={handleSelectTeamMember}
         onClose={() => setMemberPickerOpen(false)}
       />
@@ -417,7 +813,7 @@ export default function EvSpotsScreen() {
   );
 }
 
-function EvSpotCard({
+const EvSpotCard = memo(function EvSpotCard({
   spot,
   stat,
   bonus,
@@ -504,7 +900,7 @@ function EvSpotCard({
               accessibilityRole={canTap ? "button" : undefined}
               accessibilityLabel={
                 canTap
-                  ? `Log ${m.name} KO for +${m.targetEvs * bonus} ${STAT_NAME[stat]} EVs`
+                  ? `Count ${m.name} KO for +${m.targetEvs * bonus} ${STAT_NAME[stat]} EVs`
                   : undefined
               }
               className={`flex-row items-center gap-1 rounded-tile bg-sunken py-0.5 pl-1 pr-2 ${
@@ -538,4 +934,4 @@ function EvSpotCard({
       </View>
     </Card>
   );
-}
+});

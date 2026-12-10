@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Sprite } from "@/components/sprite";
@@ -137,27 +137,32 @@ function Threats({
   const db = useDb();
   const chart = useMemo(() => getTypeChart(db), [db]);
   // The most dangerous IV each set can have (random IVs: assume 31).
+  const deferredSets = useDeferredValue(sets);
+  const deferredTeam = useDeferredValue(team);
   const ivOf = useMemo(
     () =>
       new Map(
-        sets.map((s) => [
+        deferredSets.map((s) => [
           s.id,
           s.possibleIvs.length > 0 ? Math.max(...s.possibleIvs) : 31,
         ]),
       ),
-    [sets],
+    [deferredSets],
   );
   const foes = useMemo(
     () =>
       getSetCombatants(
         db,
-        sets.map((s) => s.id),
+        deferredSets.map((s) => s.id),
         level,
         (id) => ivOf.get(id) ?? 31,
       ),
-    [db, sets, level, ivOf],
+    [db, deferredSets, level, ivOf],
   );
-  const members = getTeamCombatants(db, team);
+  const members = useMemo(
+    () => getTeamCombatants(db, deferredTeam),
+    [db, deferredTeam],
+  );
   const foeList: ThreatFoe[] = [...foes].map(([setId, c]) => ({
     setId,
     battler: c.battler,
@@ -259,9 +264,13 @@ function MemberThreats({
                   {"  "}Set {t.setId}
                 </Text>
               </Text>
-              <Text className="text-caption text-ink-muted" numberOfLines={1}>
+              <Text className="text-caption text-ink-muted" numberOfLines={2}>
                 {t.theirBest
-                  ? `${t.theirBest.move} ${Math.floor(t.theirBest.minShare * 100)}–${Math.floor(t.theirBest.maxShare * 100)}%`
+                  ? (() => {
+                      const lo = Math.floor(t.theirBest.minShare * 100);
+                      const hi = Math.floor(t.theirBest.maxShare * 100);
+                      return `${t.theirBest.move} ${lo === hi ? `${lo}%` : `${lo}–${hi}%`}`;
+                    })()
                   : ""}
                 {t.ohkoMove
                   ? `${t.theirBest ? " · " : ""}${t.ohkoMove} (one-hit KO)`

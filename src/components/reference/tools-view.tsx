@@ -1,9 +1,11 @@
+import { Image, type ImageProps } from "expo-image";
 import { Link } from "expo-router";
 import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
-import { ItemIcon } from "@/components/item-icon";
 import { Card, Chevron, Divider, SectionTitle } from "@/components/ui";
+import { itemIcons } from "@/generated/item-icons";
+import { frontSprites } from "@/generated/sprites";
 import { useColors } from "@/theme/theme";
 
 type ToolHref =
@@ -15,6 +17,7 @@ const TOOLS: {
   subtitle: string;
   icon?: { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
   itemIconId?: number;
+  silhouettePokemonId?: number;
 }[] = [
   {
     href: "/map",
@@ -48,7 +51,7 @@ const TOOLS: {
   },
   {
     href: "/milotic",
-    icon: { ios: "sparkles", android: "auto_awesome", web: "auto_awesome" },
+    silhouettePokemonId: 350,
     title: "Feebas → Milotic guide",
     subtitle: "Pokéblock Beauty planner, Dry berries & natures",
   },
@@ -75,9 +78,31 @@ export function ToolsView() {
                       size={22}
                     />
                   </View>
+                ) : tool.silhouettePokemonId ? (
+                  <View className="h-10 w-10 items-center justify-center rounded-tile bg-accent">
+                    <Image
+                      source={
+                        frontSprites[
+                          tool.silhouettePokemonId
+                        ] as ImageProps["source"]
+                      }
+                      tintColor={colors["on-accent"]}
+                      contentFit="contain"
+                      style={{ width: 28, height: 28 }}
+                    />
+                  </View>
                 ) : (
-                  <View className="h-10 w-10 items-center justify-center rounded-tile bg-sunken">
-                    <ItemIcon id={tool.itemIconId} size={28} />
+                  <View className="h-10 w-10 items-center justify-center rounded-tile bg-accent">
+                    <Image
+                      source={
+                        (tool.itemIconId
+                          ? itemIcons[tool.itemIconId]
+                          : undefined) as ImageProps["source"]
+                      }
+                      tintColor={colors["on-accent"]}
+                      contentFit="contain"
+                      style={{ width: 22, height: 22 }}
+                    />
                   </View>
                 )}
                 <View className="flex-1">

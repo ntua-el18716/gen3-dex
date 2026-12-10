@@ -18,11 +18,17 @@ export type EvolutionGraph = {
   evolutionsOf: Map<number, EvolutionNext[]>;
 };
 
+const evolutionGraphCache = new WeakMap<Db, EvolutionGraph>();
+const levelCapsCache = new WeakMap<Db, Map<Game, LevelCapMilestone[]>>();
+const bossLevelCapsCache = new WeakMap<Db, Map<Game, BossLevelCap[]>>();
+
 /**
  * Computes connected evolution families (for Dupes Clause) and direct next
  * evolutions (for evolving caught Pokémon) straight from `gen3.db`.
  */
 export function getEvolutionGraph(db: Db): EvolutionGraph {
+  const cached = evolutionGraphCache.get(db);
+  if (cached) return cached;
   const species = db
     .select({ id: pokemon.id, name: pokemon.name })
     .from(pokemon)
@@ -73,7 +79,9 @@ export function getEvolutionGraph(db: Db): EvolutionGraph {
   const familyOf = new Map<number, number>();
   for (const s of species) familyOf.set(s.id, find(s.id));
 
-  return { familyOf, evolutionsOf };
+  const graph = { familyOf, evolutionsOf };
+  evolutionGraphCache.set(db, graph);
+  return graph;
 }
 
 export type LevelCapMilestone = {
@@ -93,6 +101,14 @@ export type LevelCapMilestone = {
  * / Champion in `game`, derived from each boss's highest-level Pokémon in gen3.db.
  */
 export function getLevelCaps(db: Db, game: Game): LevelCapMilestone[] {
+  let byGame = levelCapsCache.get(db);
+  if (!byGame) {
+    byGame = new Map();
+    levelCapsCache.set(db, byGame);
+  }
+  const cached = byGame.get(game);
+  if (cached) return cached;
+
   const sections = leagueFor(game);
   const gyms = sections.find((s) => s.kind === "gym")?.trainers ?? [];
   const elite = sections.find((s) => s.kind === "elite")?.trainers ?? [];
@@ -165,6 +181,7 @@ export function getLevelCaps(db: Db, game: Game): LevelCapMilestone[] {
     });
   }
 
+  byGame.set(game, caps);
   return caps;
 }
 
@@ -182,6 +199,14 @@ export type BossLevelCap = {
  * for mid-game difficulty spikes (e.g. Route 110 Rival, Maxie/Archie, Giovanni).
  */
 export function getBossLevelCaps(db: Db, game: Game): BossLevelCap[] {
+  let byGame = bossLevelCapsCache.get(db);
+  if (!byGame) {
+    byGame = new Map();
+    bossLevelCapsCache.set(db, byGame);
+  }
+  const cached = byGame.get(game);
+  if (cached) return cached;
+
   const sections = leagueFor(game).filter(
     (s) => s.kind === "rival" || s.kind === "boss",
   );
@@ -219,7 +244,9 @@ export function getBossLevelCaps(db: Db, game: Game): BossLevelCap[] {
     }
   }
 
-  return out.sort((a, b) => a.levelCap - b.levelCap);
+  const sorted = out.sort((a, b) => a.levelCap - b.levelCap);
+  byGame.set(game, sorted);
+  return sorted;
 }
 
 export type NuzlockeLocation = {

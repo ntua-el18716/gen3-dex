@@ -212,6 +212,7 @@ export function FrontierMap({
       {/* Toggle label pills to inspect the raw GBA pixel-art island. */}
       <Pressable
         onPress={() => setShowLabels((v) => !v)}
+        hitSlop={10}
         accessibilityRole="button"
         accessibilityLabel={
           showLabels ? "Hide facility labels" : "Show facility labels"
@@ -219,6 +220,7 @@ export function FrontierMap({
         className="absolute bottom-2 left-2 flex-row items-center gap-1 rounded-full px-2.5 py-1 active:opacity-70"
         style={{
           backgroundColor: "rgba(15, 23, 42, 0.72)",
+          zIndex: 30,
         }}
       >
         <SymbolView

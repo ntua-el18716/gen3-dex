@@ -556,8 +556,12 @@ function BreederModalContent({
                       onChangeText={setNote}
                       placeholder="e.g. Box 4, knows Dragon Dance…"
                       placeholderTextColor={colors["ink-subtle"]}
-                      className="min-h-[44px] rounded-tile bg-sunken px-3 py-2 text-body text-ink outline-none"
-                      style={{ textAlignVertical: "center" }}
+                      className="h-11 rounded-tile bg-sunken px-3 text-body text-ink outline-none"
+                      style={{
+                        paddingVertical: 0,
+                        includeFontPadding: false,
+                        textAlignVertical: "center",
+                      }}
                     />
                   </View>
                 </>

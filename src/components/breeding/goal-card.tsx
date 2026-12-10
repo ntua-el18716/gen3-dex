@@ -179,10 +179,14 @@ export function GoalCard({
   const motherLabel = meta.dittoOnly ? "Ditto" : "Mother / Ditto";
   const fatherLabel = meta.dittoOnly ? meta.species.name : "Father";
 
-  const bestParentIvs =
-    progress.motherHits >= progress.fatherHits
+  const saveBoxIvs = meta.dittoOnly
+    ? goal.fatherIvs
+    : progress.motherHits >= progress.fatherHits
       ? goal.motherIvs
       : goal.fatherIvs;
+  const canSaveToBox = meta.dittoOnly
+    ? progress.fatherHits >= 1
+    : progress.bestParentHits >= 1;
 
   return (
     <Card>
@@ -203,8 +207,11 @@ export function GoalCard({
           </Link>
 
           <View className="flex-1 gap-1">
-            <View className="flex-row items-center gap-1.5">
-              <Text className="text-title font-bold text-ink" numberOfLines={1}>
+            <View className="flex-row flex-wrap items-center gap-1.5">
+              <Text
+                className="shrink text-title font-bold text-ink"
+                numberOfLines={1}
+              >
                 {meta.species.name}
               </Text>
               <Tag>{GAME_INFO[goal.game].name}</Tag>
@@ -300,7 +307,7 @@ export function GoalCard({
               {selectedEggMoves.map((m) => (
                 <Link
                   key={m.id}
-                  href={`/breed?pokemon=${goal.pokemonId}&move=${m.id}`}
+                  href={`/breed?pokemon=${goal.pokemonId}&move=${m.id}&game=${goal.game}`}
                   asChild
                 >
                   <Pressable className="flex-row items-center gap-1.5 rounded-full bg-sunken py-1 pl-1.5 pr-2.5 active:opacity-70">
@@ -547,7 +554,7 @@ export function GoalCard({
             {progress.nextMilestone && (
               <View className="gap-2 rounded-tile border border-accent/25 bg-accent/10 px-3 py-2.5">
                 <View className="flex-row items-baseline justify-between gap-2">
-                  <Text className="text-caption font-bold text-accent">
+                  <Text className="flex-1 text-caption font-bold text-accent">
                     Next step: {progress.nextMilestone.count}×31 (
                     {DISPLAY_STATS.filter((s) =>
                       progress.nextMilestone!.stats.includes(s),
@@ -655,9 +662,9 @@ export function GoalCard({
             </View>
 
             {/* Quick save hatched breeder to Box */}
-            {progress.bestParentHits >= 1 && (
+            {canSaveToBox && (
               <Pressable
-                onPress={() => onSaveToBox(bestParentIvs)}
+                onPress={() => onSaveToBox(saveBoxIvs)}
                 className="flex-row items-center justify-center gap-1.5 rounded-tile bg-sunken/60 py-2 active:opacity-70"
               >
                 <SymbolView
@@ -670,7 +677,7 @@ export function GoalCard({
                   size={14}
                 />
                 <Text className="text-micro font-semibold text-ink-muted">
-                  Save {meta.eggSpecies.name} ({bestParentIvs.length}×31) to
+                  Save {meta.eggSpecies.name} ({saveBoxIvs.length}×31) to
                   Breeders Box
                 </Text>
               </Pressable>
@@ -757,7 +764,7 @@ function DonePill({ done, onToggle }: { done: boolean; onToggle: () => void }) {
       />
       <Text
         className={`text-micro font-semibold ${
-          done ? "text-emerald-600" : "text-ink-muted"
+          done ? "text-emerald-700 dark:text-emerald-400" : "text-ink-muted"
         }`}
       >
         {done ? "Done" : "Mark done"}

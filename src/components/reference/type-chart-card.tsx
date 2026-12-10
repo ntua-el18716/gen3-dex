@@ -78,7 +78,7 @@ export function TypeChartSection() {
       <Card className="gap-4 p-4">
         <Segmented
           options={[
-            { value: "defending", label: "Defending (1–2 types)" },
+            { value: "defending", label: "Defending" },
             { value: "attacking", label: "Attacking" },
           ]}
           value={mode}
@@ -245,7 +245,7 @@ export function TypeChartSection() {
         </View>
 
         <Text className="text-caption text-ink-subtle">
-          Gen 3 chart: no Fairy type, and Steel resists Ghost &amp; Dark.
+          Gen 3 chart: Steel resists Ghost &amp; Dark.
         </Text>
       </Card>
     </View>

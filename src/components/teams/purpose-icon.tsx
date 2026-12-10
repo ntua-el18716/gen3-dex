@@ -21,8 +21,37 @@ export function PurposeIcon({
   game: Game;
   size?: number;
 }) {
-  const facility = isFrontier(purpose) ? facilityInfo(purpose) : undefined;
+  const facility =
+    isFrontier(purpose) && purpose !== "frontier"
+      ? facilityInfo(purpose)
+      : undefined;
   const [r, g, b] = GAME_ACCENTS.light[game];
+
+  if (purpose === "frontier") {
+    return (
+      <View
+        className="items-center justify-center"
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size * 0.3,
+          backgroundColor: "#10B98124",
+          borderWidth: 1,
+          borderColor: "#10B98155",
+        }}
+      >
+        <SymbolView
+          name={{
+            ios: "trophy.fill",
+            android: "emoji_events",
+            web: "emoji_events",
+          }}
+          tintColor="#059669"
+          size={Math.round(size * 0.56)}
+        />
+      </View>
+    );
+  }
 
   if (facility) {
     return (

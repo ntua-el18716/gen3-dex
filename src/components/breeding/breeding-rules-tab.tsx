@@ -84,7 +84,7 @@ export function BreedingRulesTab({ game }: { game: Game }) {
 
           {/* Emerald vs RS/FRLG split */}
           <View className="gap-2">
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
               <Text className="text-body font-bold text-ink">
                 Emerald&apos;s Shrinking-Pool Quirk
               </Text>
@@ -118,7 +118,7 @@ export function BreedingRulesTab({ game }: { game: Game }) {
           <Divider />
 
           <View className="gap-1">
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
               <Text className="text-body font-bold text-ink">
                 Ruby, Sapphire, FireRed &amp; LeafGreen
               </Text>
@@ -278,26 +278,30 @@ export function BreedingRulesTab({ game }: { game: Game }) {
             <Text className="text-callout font-bold text-ink">
               Baby Incense (Gen 3)
             </Text>
-            <View className="flex-row gap-2">
-              <View className="flex-1 flex-row items-center gap-2 rounded-tile bg-sunken/70 px-2.5 py-2">
+            <View className="gap-2">
+              <View className="flex-row items-center gap-2.5 rounded-tile bg-sunken/70 px-3 py-2">
                 <ItemIcon id={ITEM_SEA_INCENSE} size={24} />
                 <View className="flex-1">
                   <Text className="text-caption font-semibold text-ink">
                     Sea Incense
                   </Text>
-                  <Text className="text-micro text-ink-subtle">→ Azurill</Text>
+                  <Text className="text-micro text-ink-subtle">
+                    Marill / Azumarill → Azurill
+                  </Text>
                 </View>
-                <Sprite id={298} size={30} game={game} />
+                <Sprite id={298} size={32} game={game} />
               </View>
-              <View className="flex-1 flex-row items-center gap-2 rounded-tile bg-sunken/70 px-2.5 py-2">
+              <View className="flex-row items-center gap-2.5 rounded-tile bg-sunken/70 px-3 py-2">
                 <ItemIcon id={ITEM_LAX_INCENSE} size={24} />
                 <View className="flex-1">
                   <Text className="text-caption font-semibold text-ink">
                     Lax Incense
                   </Text>
-                  <Text className="text-micro text-ink-subtle">→ Wynaut</Text>
+                  <Text className="text-micro text-ink-subtle">
+                    Wobbuffet → Wynaut
+                  </Text>
                 </View>
-                <Sprite id={360} size={30} game={game} />
+                <Sprite id={360} size={32} game={game} />
               </View>
             </View>
           </View>

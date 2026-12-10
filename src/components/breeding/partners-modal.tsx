@@ -1,7 +1,15 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, Text, View } from "react-native";
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 
 import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
@@ -19,6 +27,10 @@ type Props = {
   game: Game;
   onClose: () => void;
 };
+
+function PartnerDivider() {
+  return <Divider className="ml-16" />;
+}
 
 /** Modal listing compatible breeding partners (Egg Group matches + Ditto) for a Goal Pokémon. */
 export function PartnersModal({ visible, meta, game, onClose }: Props) {
@@ -74,7 +86,8 @@ function PartnersModalContent({
   };
 
   return (
-    <View
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="flex-1 items-center justify-center px-4 py-10"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
@@ -133,9 +146,12 @@ function PartnersModalContent({
         <FlatList
           data={filtered}
           keyExtractor={(item) => String(item.id)}
+          initialNumToRender={14}
+          maxToRenderPerBatch={12}
+          windowSize={5}
           style={{ flexGrow: 0, flexShrink: 1 }}
           keyboardShouldPersistTaps="handled"
-          ItemSeparatorComponent={() => <Divider className="ml-16" />}
+          ItemSeparatorComponent={PartnerDivider}
           ListEmptyComponent={
             <View className="items-center px-6 py-10">
               <Text className="text-callout text-ink-muted">
@@ -185,6 +201,6 @@ function PartnersModalContent({
         />
         </View>
       </ModalCardMotion>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

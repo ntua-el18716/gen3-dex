@@ -13,6 +13,16 @@ import type { EvolutionNode } from "@/db/queries";
 import { evolutionLabel } from "@/lib/evolution";
 import { useColors } from "@/theme/theme";
 
+const ITEM_SOOTHE_BELL = 184;
+
+function isFriendshipMethod(method: string): boolean {
+  return (
+    method === "friendship" ||
+    method === "friendship-day" ||
+    method === "friendship-night"
+  );
+}
+
 /** The Pokémon's whole evolution family, with how each step happens. */
 export function EvolutionPage({
   chain,
@@ -98,6 +108,33 @@ function Stage({
                   />
                 </Pressable>
               </Link>
+            ) : isFriendshipMethod(evo.method) ? (
+              <Link
+                href={{
+                  pathname: "/item/[id]",
+                  params: { id: ITEM_SOOTHE_BELL },
+                }}
+                asChild
+              >
+                <Pressable
+                  className="flex-row items-center gap-1.5 rounded-lg bg-accent/15 py-1 pl-2 pr-2 active:opacity-70"
+                  aria-label="View Soothe Bell item locations"
+                >
+                  <ItemIcon id={ITEM_SOOTHE_BELL} size={18} />
+                  <Text className="text-caption font-semibold text-accent">
+                    {evolutionLabel(evo.method, evo.level, evo.item)}
+                  </Text>
+                  <SymbolView
+                    name={{
+                      ios: "chevron.right",
+                      android: "chevron_right",
+                      web: "chevron_right",
+                    }}
+                    tintColor={colors.accent}
+                    size={12}
+                  />
+                </Pressable>
+              </Link>
             ) : (
               <View className="rounded-lg bg-accent/15 px-2.5 py-1">
                 <Text className="text-caption font-semibold text-accent">
@@ -147,11 +184,6 @@ function StageCard({
             <Text className="text-caption font-semibold text-ink-subtle">
               {dexNumber(node.id)}
             </Text>
-            {current && (
-              <Text className="ml-auto text-caption font-semibold text-accent">
-                Viewing
-              </Text>
-            )}
           </View>
           <View className="flex-row gap-1.5">
             <TypeBadge type={node.type1} small />

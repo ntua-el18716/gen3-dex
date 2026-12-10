@@ -1,7 +1,16 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
@@ -97,7 +106,8 @@ function MonActionContent({
     encounter.placement !== "party" && partyCount >= MAX_PARTY_SIZE;
 
   return (
-    <View
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="flex-1 items-center justify-center px-4 py-6"
       style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
     >
@@ -106,8 +116,11 @@ function MonActionContent({
         aria-label="Close Pokémon actions"
         className="absolute inset-0"
       />
-      <ModalCardMotion style={{ width: "100%", maxWidth: 380 }}>
-        <View className="w-full overflow-hidden rounded-card bg-surface">
+      <ModalCardMotion
+        style={{ width: "100%", maxWidth: 380, maxHeight: "88%" }}
+      >
+        <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
+        <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
         {/* Hero */}
         <View className="flex-row items-center gap-3 p-4">
           <View style={{ opacity: encounter.placement === "dead" ? 0.5 : 1 }}>
@@ -193,13 +206,22 @@ function MonActionContent({
                 placeholderTextColor={colors["ink-subtle"]}
                 autoFocus
                 className="h-11 rounded-tile bg-sunken px-3 text-body text-ink"
+                style={{
+                  paddingVertical: 0,
+                  includeFontPadding: false,
+                  textAlignVertical: "center",
+                }}
               />
               <View className="flex-row gap-2">
                 <Pressable
                   onPress={() => setMarkingDead(false)}
-                  className="h-11 flex-1 items-center justify-center rounded-tile bg-sunken active:opacity-70"
+                  style={{ flex: 1, flexBasis: 0 }}
+                  className="h-11 items-center justify-center rounded-tile bg-sunken px-2 active:opacity-70"
                 >
-                  <Text className="text-callout font-semibold text-ink">
+                  <Text
+                    className="text-callout font-semibold text-ink"
+                    numberOfLines={1}
+                  >
                     Cancel
                   </Text>
                 </Pressable>
@@ -208,10 +230,14 @@ function MonActionContent({
                     onMove("dead", cause);
                     onClose();
                   }}
-                  className="h-11 flex-1 items-center justify-center rounded-tile bg-red-500 active:opacity-80"
+                  style={{ flex: 1, flexBasis: 0 }}
+                  className="h-11 items-center justify-center rounded-tile bg-red-500 px-2 active:opacity-80"
                 >
-                  <Text className="text-callout font-bold text-white">
-                    Send to Graveyard
+                  <Text
+                    className="text-callout font-bold text-white"
+                    numberOfLines={1}
+                  >
+                    Mark Fallen
                   </Text>
                 </Pressable>
               </View>
@@ -264,7 +290,8 @@ function MonActionContent({
                     onClose();
                     onEditRoute();
                   }}
-                  className="h-10 flex-1 items-center justify-center rounded-tile bg-sunken active:opacity-70"
+                  style={{ flex: 1, flexBasis: 0 }}
+                  className="h-10 items-center justify-center rounded-tile bg-sunken active:opacity-70"
                 >
                   <Text className="text-caption font-semibold text-ink">
                     Edit details
@@ -279,7 +306,8 @@ function MonActionContent({
                       params: { id: species.id },
                     });
                   }}
-                  className="h-10 flex-1 items-center justify-center rounded-tile bg-sunken active:opacity-70"
+                  style={{ flex: 1, flexBasis: 0 }}
+                  className="h-10 items-center justify-center rounded-tile bg-sunken active:opacity-70"
                 >
                   <Text className="text-caption font-semibold text-ink">
                     Open in Pokédex
@@ -289,9 +317,10 @@ function MonActionContent({
             </View>
           )}
         </View>
+        </ScrollView>
         </View>
       </ModalCardMotion>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -334,7 +363,11 @@ function ActionButton({
       />
       <Text
         className={`text-callout font-semibold ${
-          accent ? "text-on-accent" : danger ? "text-red-500" : "text-ink"
+          accent
+            ? "text-on-accent"
+            : danger
+              ? "text-red-600 dark:text-red-400"
+              : "text-ink"
         }`}
       >
         {label}

@@ -147,14 +147,14 @@ export function ChartsView() {
                       </Text>
                     </View>
                   ) : (
-                    <View className="flex-1 flex-row items-center justify-end gap-3">
+                    <View className="flex-row items-center gap-3">
                       <Text
-                        className={`text-callout font-semibold ${TONE_TEXT.raised}`}
+                        className={`w-[78px] text-callout font-semibold ${TONE_TEXT.raised}`}
                       >
                         +{STAT_NAME[n.increasedStat!]}
                       </Text>
                       <Text
-                        className={`min-w-[76px] text-right text-callout font-semibold ${TONE_TEXT.lowered}`}
+                        className={`w-[78px] text-callout font-semibold ${TONE_TEXT.lowered}`}
                       >
                         −{STAT_NAME[n.decreasedStat!]}
                       </Text>

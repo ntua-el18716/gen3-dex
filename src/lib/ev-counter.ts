@@ -40,11 +40,36 @@ export const EV_BERRY_NAME: Record<Stat, string> = {
   speed: "Tamato",
 };
 
+/** Secondary EV counter for a party Pokémon holding Exp. Share (1× base, or 2× with Pokérus). */
+export type ExpShareCounter = {
+  enabled: boolean;
+  evs: StatSpread;
+  targets: StatSpread;
+  pokerus: boolean;
+};
+
 export type PersistedEvCounter = {
   evs: StatSpread;
   targets: StatSpread;
   bonus: EvBonus;
+  expShare?: ExpShareCounter;
 };
+
+export function defaultExpShareCounter(): ExpShareCounter {
+  return {
+    enabled: false,
+    evs: uniformSpread(0),
+    targets: {
+      hp: 0,
+      attack: 252,
+      defense: 0,
+      spAttack: 0,
+      spDefense: 0,
+      speed: 252,
+    },
+    pokerus: false,
+  };
+}
 
 export function defaultEvCounter(): PersistedEvCounter {
   return {
@@ -207,12 +232,28 @@ export function parseEvCounterState(raw: string | null): PersistedEvCounter {
       parsed.bonus === 1 || parsed.bonus === 2 || parsed.bonus === 4
         ? parsed.bonus
         : 1;
+    const rawShare =
+      parsed.expShare && typeof parsed.expShare === "object"
+        ? (parsed.expShare as Record<string, unknown>)
+        : null;
+    const shareFallback = defaultExpShareCounter();
+    const expShare: ExpShareCounter | undefined = rawShare
+      ? {
+          enabled: rawShare.enabled === true,
+          evs: parseSpread(rawShare.evs, true),
+          targets: rawShare.targets
+            ? parseSpread(rawShare.targets, false)
+            : shareFallback.targets,
+          pokerus: rawShare.pokerus === true,
+        }
+      : undefined;
     return {
       evs: parseSpread(parsed.evs, true),
       targets: parsed.targets
         ? parseSpread(parsed.targets, false)
         : fallback.targets,
       bonus,
+      ...(expShare ? { expShare } : {}),
     };
   } catch {
     return fallback;

@@ -1,3 +1,4 @@
+import * as Clipboard from "expo-clipboard";
 import { router, Stack } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -6,6 +7,7 @@ import { Sprite } from "@/components/sprite";
 import { Card, Divider, Label, MONO, SectionTitle } from "@/components/ui";
 import { useDb } from "@/db";
 import { getNameIndex } from "@/db/team-queries";
+import { parseAppBackup } from "@/lib/app-backup";
 import { parseShowdown } from "@/lib/showdown";
 import { defaultLevel, newTeam, parseTeams, type Team } from "@/lib/teams";
 import { useCurrentGame } from "@/state/current-game";
@@ -32,9 +34,24 @@ export default function ImportScreen() {
     warnings: string[];
     kind: "backup" | "showdown";
   } => {
-    if (text.trim().startsWith("{")) {
-      // A backup keeps everything; the teams get new ids when added.
-      return { teams: parseTeams(text), warnings: [], kind: "backup" };
+    const trimmed = text.trim();
+    if (trimmed.startsWith("{")) {
+      // A team backup keeps everything; also support pasting a full Settings backup.
+      const direct = parseTeams(trimmed);
+      if (direct.length > 0) {
+        return { teams: direct, warnings: [], kind: "backup" };
+      }
+      const full = parseAppBackup(trimmed);
+      if (full && full.teams.length > 0) {
+        return {
+          teams: full.teams,
+          warnings: [
+            "Only teams are imported here. To restore Pokédex, Nuzlocke, Frontier, Breeding, and Oak progress, use Settings → Backup & Restore.",
+          ],
+          kind: "backup",
+        };
+      }
+      return { teams: [], warnings: [], kind: "backup" };
     }
     const blank = newTeam("", 0, game);
     const parsed = parseShowdown(text, index, defaultLevel(blank));
@@ -48,6 +65,15 @@ export default function ImportScreen() {
       kind: "showdown",
     };
   }, [text, index, game]);
+
+  const pasteFromClipboard = async () => {
+    try {
+      const clip = await Clipboard.getStringAsync();
+      if (clip) setText(clip);
+    } catch {
+      // Ignore clipboard permission errors.
+    }
+  };
 
   const add = () => {
     const ids = addTeams(teams);
@@ -63,13 +89,33 @@ export default function ImportScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: "Import teams" }} />
-      <Text className="px-1 text-callout text-ink-muted">
-        Paste Showdown sets (from Smogon, a forum or a friend) or a backup made
-        with “Back up teams”.
-      </Text>
+      <View className="flex-row items-center justify-between gap-2 px-1">
+        <Text className="flex-1 text-callout text-ink-muted">
+          Paste Showdown sets (from Smogon, a forum or a friend) or a backup
+          made with “Back up teams”.
+        </Text>
+      </View>
+      <View className="flex-row gap-2">
+        <Pressable
+          onPress={() => void pasteFromClipboard()}
+          className="rounded-full bg-surface px-3.5 py-1.5 active:opacity-70"
+        >
+          <Text className="text-caption font-semibold text-accent">Paste</Text>
+        </Pressable>
+        {text.length > 0 && (
+          <Pressable
+            onPress={() => setText("")}
+            className="rounded-full bg-surface px-3.5 py-1.5 active:opacity-70"
+          >
+            <Text className="text-caption font-semibold text-ink-muted">
+              Clear
+            </Text>
+          </Pressable>
+        )}
+      </View>
       <TextInput
         className="min-h-40 rounded-card bg-surface p-4 text-callout text-ink outline-none"
-        style={MONO}
+        style={[MONO, { includeFontPadding: false }]}
         placeholder={
           "Salamence @ Choice Band\nAbility: Intimidate\nEVs: 252 Atk / 252 Spe\nAdamant Nature\n- Earthquake"
         }

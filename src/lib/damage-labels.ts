@@ -86,7 +86,7 @@ export const STATUS_LABELS: Record<Status, string> = {
   none: "Healthy",
   burn: "Burned",
   poison: "Poisoned",
-  paralysis: "Paralysed",
+  paralysis: "Paralyzed",
   sleep: "Asleep",
   freeze: "Frozen",
 };
@@ -97,7 +97,7 @@ export function stageLabel(stage: number): string {
 }
 
 /** One line for a side's conditions, e.g. "50% HP · Burned · Atk +2". */
-export function describeSide(side: SideConditions): string {
+export function describeSide(side: SideConditions, doubles = true): string {
   const parts: string[] = [];
   if (side.hpPercent < 100) parts.push(`${side.hpPercent}% HP`);
   if (side.status !== "none") parts.push(STATUS_LABELS[side.status]);
@@ -107,7 +107,7 @@ export function describeSide(side: SideConditions): string {
   }
   if (side.reflect) parts.push("Reflect");
   if (side.lightScreen) parts.push("Light Screen");
-  if (side.helpingHand) parts.push("Helping Hand");
+  if (doubles && side.helpingHand) parts.push("Helping Hand");
   return parts.length > 0
     ? parts.join(" · ")
     : "Full HP, healthy, no stat changes";

@@ -13,11 +13,11 @@ import {
 
 /** The words the Teams screens use for the data in lib/teams.ts. */
 
-/** "Walkthrough", "Battle Tower"… */
+/** "Walkthrough", "Battle Frontier", "Battle Tower"… */
 export function purposeName(purpose: TeamPurpose): string {
-  return isFrontier(purpose)
-    ? (facilityInfo(purpose)?.name ?? purpose)
-    : "Walkthrough";
+  if (purpose === "walkthrough") return "Walkthrough";
+  if (purpose === "frontier") return "Battle Frontier";
+  return facilityInfo(purpose)?.name ?? purpose;
 }
 
 /** "Emerald walkthrough", "Battle Tower, Level 50". */

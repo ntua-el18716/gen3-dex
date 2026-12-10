@@ -1,5 +1,10 @@
 import type { EvolutionMethod } from "@/db/schema";
 
+function displayEvoItem(item: string | null): string | null {
+  if (item === "ThunderStone") return "Thunder Stone";
+  return item;
+}
+
 /**
  * How an evolution happens, in words. `level` is the level for level-based
  * methods and the Beauty threshold for Feebas; `item` is the item's name.
@@ -9,6 +14,7 @@ export function evolutionLabel(
   level: number | null,
   item: string | null,
 ): string {
+  const itemName = displayEvoItem(item);
   switch (method) {
     case "level":
       return `Lv ${level}`;
@@ -28,11 +34,11 @@ export function evolutionLabel(
     case "level-shedinja":
       return `Lv ${level}, with a free party slot and a Poké Ball`;
     case "item":
-      return `Use ${item}`;
+      return `Use ${itemName}`;
     case "trade":
       return "Trade";
     case "trade-item":
-      return `Trade holding ${item}`;
+      return `Trade holding ${itemName}`;
     case "friendship":
       return "Level up with high friendship";
     case "friendship-day":

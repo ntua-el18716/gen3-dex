@@ -889,7 +889,7 @@ function buildKantoSections(
         "With the National Dex, Golbat → Crobat, Chansey → Blissey, and Gloom → Bellossom (Sun Stone in Six Island Ruin Valley) finally unlock!",
         "Four Island Day Care + Ditto lets you breed the other 2 Kanto Eeveelutions, Tyrogue (for all 3 Hitmons), plus Pichu, Cleffa, Igglybuff, Smoochum, and Elekid/Magby.",
         "Note: FireRed/LeafGreen have no internal clock (no Espeon/Umbreon) and no Sea/Lax Incense (no Azurill/Wynaut).",
-        "Fix the Network Machine with Ruby & Sapphire to unlock Cerulean Cave (Mewtwo) and your starter's roaming Legendary Beast.",
+        "Obtaining the National Dex unlocks your starter's roaming Legendary Beast; fix the Network Machine with the Ruby & Sapphire to unlock Cerulean Cave (Mewtwo).",
       ],
       missables: [
         {

@@ -92,20 +92,34 @@ export function SetCard({
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-1.5">
-        {set.moves.map((m, i) => (
-          <MoveChip
-            key={`${m}-${i}`}
-            id={set.moveIds[i]}
-            name={m}
-            type={set.moveTypes[i]}
-            wide
-          />
-        ))}
+      <View className="gap-1.5">
+        {Array.from(
+          { length: Math.ceil(set.moves.length / 2) },
+          (_, rowIdx) => {
+            const pair = [rowIdx * 2, rowIdx * 2 + 1].filter(
+              (idx) => idx < set.moves.length,
+            );
+            return (
+              <View key={rowIdx} className="flex-row gap-1.5">
+                {pair.map((i) => (
+                  <View key={`${set.moves[i]}-${i}`} style={{ flex: 1, flexBasis: 0 }}>
+                    <MoveChip
+                      id={set.moveIds[i]}
+                      name={set.moves[i]!}
+                      type={set.moveTypes[i]}
+                      fill
+                    />
+                  </View>
+                ))}
+                {pair.length === 1 && <View style={{ flex: 1, flexBasis: 0 }} />}
+              </View>
+            );
+          },
+        )}
       </View>
 
       <View className="gap-2">
-        <View className="min-h-7 flex-row items-center justify-between">
+        <View className="min-h-7 flex-row flex-wrap items-center justify-between gap-2">
           <Label>
             Stats at Lv {level}
             {ivs.length === 0
