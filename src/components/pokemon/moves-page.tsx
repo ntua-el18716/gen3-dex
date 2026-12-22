@@ -157,9 +157,7 @@ function MoveRow({
           </Text>
         </View>
         {open && (
-          <ExpandReveal
-            style={showLabel ? { paddingLeft: 44 } : undefined}
-          >
+          <ExpandReveal style={showLabel ? { paddingLeft: 44 } : undefined}>
             <View className="gap-2.5 pb-0.5 pt-2">
               <Text className="text-callout text-ink-muted">
                 {move.description}

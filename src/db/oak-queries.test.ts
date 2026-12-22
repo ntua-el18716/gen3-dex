@@ -78,14 +78,16 @@ describe.skipIf(!existsSync(DB_PATH))("Professor Oak Challenge queries", () => {
       expect(plan.totalObtainable).toBeGreaterThan(130);
 
       for (const tradeId of TRADE_EVOLUTIONS) {
-        expect(seen.has(tradeId), `${game} should exclude trade #${tradeId}`).toBe(
-          false,
-        );
+        expect(
+          seen.has(tradeId),
+          `${game} should exclude trade #${tradeId}`,
+        ).toBe(false);
       }
       for (const eventId of EVENT_ONLY) {
-        expect(seen.has(eventId), `${game} should exclude event #${eventId}`).toBe(
-          false,
-        );
+        expect(
+          seen.has(eventId),
+          `${game} should exclude event #${eventId}`,
+        ).toBe(false);
       }
     },
   );

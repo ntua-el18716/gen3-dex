@@ -399,7 +399,9 @@ export default function NuzlockeScreen() {
               <View className="flex-row items-center justify-between gap-2">
                 <Pressable
                   onPress={
-                    nextCap ? () => openInLeague(nextCap.bossKey) : openHallOfFame
+                    nextCap
+                      ? () => openInLeague(nextCap.bossKey)
+                      : openHallOfFame
                   }
                   aria-label={
                     nextCap
@@ -445,308 +447,258 @@ export default function NuzlockeScreen() {
                       </View>
                     </View>
                   ) : (
-                      <View className="flex-row items-center gap-1.5">
-                        <SymbolView
-                          name={{
-                            ios: "crown.fill",
-                            android: "workspace_premium",
-                            web: "workspace_premium",
-                          }}
-                          tintColor={scheme === "dark" ? "#FCD34D" : "#B45309"}
-                          size={18}
-                        />
-                        <Text className="text-title font-bold text-amber-700 dark:text-amber-300">
-                          Hall of Fame!
-                        </Text>
-                      </View>
-                    )}
-                  </Pressable>
-
-                  {/* Badge progression stepper */}
-                  <View className="flex-row items-center gap-1 rounded-tile bg-sunken p-1">
-                    <Pressable
-                      onPress={() =>
-                        setBadges(activeRun.id, activeRun.badges - 1)
-                      }
-                      disabled={activeRun.badges <= 0}
-                      hitSlop={6}
-                      aria-label="Previous badge"
-                      className="h-8 w-8 items-center justify-center rounded-lg active:opacity-60"
-                      style={{ opacity: activeRun.badges <= 0 ? 0.35 : 1 }}
-                    >
+                    <View className="flex-row items-center gap-1.5">
                       <SymbolView
                         name={{
-                          ios: "minus",
-                          android: "remove",
-                          web: "remove",
+                          ios: "crown.fill",
+                          android: "workspace_premium",
+                          web: "workspace_premium",
                         }}
-                        tintColor={colors.ink}
-                        size={16}
+                        tintColor={scheme === "dark" ? "#FCD34D" : "#B45309"}
+                        size={18}
                       />
-                    </Pressable>
-                    <Text
-                      className="min-w-[44px] text-center text-caption font-bold text-ink"
-                      style={TABULAR}
-                    >
-                      {badgeProgressLabel}
-                    </Text>
-                    <Pressable
-                      onPress={() =>
-                        setBadges(activeRun.id, activeRun.badges + 1)
-                      }
-                      disabled={activeRun.badges >= levelCaps.length}
-                      hitSlop={6}
-                      aria-label="Next badge"
-                      className="h-8 w-8 items-center justify-center rounded-lg active:opacity-60"
-                      style={{
-                        opacity:
-                          activeRun.badges >= levelCaps.length ? 0.35 : 1,
-                      }}
-                    >
-                      <SymbolView
-                        name={{ ios: "plus", android: "add", web: "add" }}
-                        tintColor={colors.ink}
-                        size={16}
-                      />
-                    </Pressable>
-                  </View>
-                </View>
-
-                {/* Visual milestone progress track (8 Gyms + E4 + Champion) */}
-                <View className="flex-row gap-1">
-                  {levelCaps.map((cap, idx) => {
-                    const cleared = idx < activeRun.badges;
-                    const current = idx === activeRun.badges;
-                    const isChamp = idx === levelCaps.length - 1;
-                    return (
-                      <View
-                        key={cap.label}
-                        className="h-1.5 flex-1 rounded-full"
-                        style={{
-                          backgroundColor: cleared
-                            ? isChamp
-                              ? "#E2B33C"
-                              : colors.accent
-                            : current
-                              ? mix(accentRgb, surface, 0.4)
-                              : colors.sunken,
-                        }}
-                      />
-                    );
-                  })}
-                </View>
-
-                {/* Next boss type readiness summary against active party */}
-                {nextCap?.type &&
-                  party.length > 0 &&
-                  (() => {
-                    const bossType = nextCap.type;
-                    const weakNames: string[] = [];
-                    let resistCount = 0;
-                    for (const enc of party) {
-                      const sp = enc.pokemonId
-                        ? pokemonById.get(enc.pokemonId)
-                        : undefined;
-                      if (!sp) continue;
-                      const m = typeEffectiveness(
-                        bossType,
-                        sp.type1,
-                        sp.type2,
-                        chart,
-                      );
-                      if (m > 1) weakNames.push(enc.nickname || sp.name);
-                      else if (m < 1) resistCount += 1;
-                    }
-                    const boxResists =
-                      resistCount === 0
-                        ? box
-                            .map((enc) => {
-                              const sp = enc.pokemonId
-                                ? pokemonById.get(enc.pokemonId)
-                                : undefined;
-                              if (!sp) return null;
-                              const m = typeEffectiveness(
-                                bossType,
-                                sp.type1,
-                                sp.type2,
-                                chart,
-                              );
-                              return m < 1 ? enc.nickname || sp.name : null;
-                            })
-                            .filter((n): n is string => n !== null)
-                            .slice(0, 3)
-                        : [];
-                    return (
-                      <View className="gap-0.5 rounded-tile bg-sunken/70 px-3 py-2">
-                        <Text className="text-caption text-ink-muted">
-                          <Text className="font-semibold text-ink">
-                            vs {titleCase(bossType)}:
-                          </Text>{" "}
-                          <Text
-                            className={
-                              resistCount > 0
-                                ? "font-semibold text-emerald-700 dark:text-emerald-400"
-                                : "font-semibold text-amber-800 dark:text-amber-300"
-                            }
-                          >
-                            {resistCount} resist
-                          </Text>
-                          {" · "}
-                          <Text
-                            className={
-                              weakNames.length > 0
-                                ? "font-semibold text-red-600 dark:text-red-400"
-                                : "text-ink-muted"
-                            }
-                          >
-                            {weakNames.length} weak
-                          </Text>
-                          {weakNames.length > 0
-                            ? ` (${weakNames.slice(0, 3).join(", ")})`
-                            : ""}
-                        </Text>
-                        {boxResists.length > 0 && (
-                          <Text className="text-micro text-ink-subtle">
-                            In PC Box that resist {titleCase(bossType)}:{" "}
-                            {boxResists.join(", ")}
-                          </Text>
-                        )}
-                      </View>
-                    );
-                  })()}
-
-                <Pressable
-                  onPress={() => setShowAllCaps((v) => !v)}
-                  className="flex-row items-center justify-between rounded-tile bg-sunken/70 px-3 py-2 active:opacity-70"
-                >
-                  <Text className="text-caption font-semibold text-ink-muted">
-                    {showAllCaps
-                      ? "Hide all level caps"
-                      : `View all ${GAME_INFO[activeRun.game].name} level caps (${levelCaps.length} Gyms/E4 · ${bossCaps.length} Bosses)`}
-                  </Text>
-                  <SymbolView
-                    name={{
-                      ios: showAllCaps ? "chevron.up" : "chevron.down",
-                      android: showAllCaps ? "expand_less" : "expand_more",
-                      web: showAllCaps ? "expand_less" : "expand_more",
-                    }}
-                    tintColor={colors["ink-subtle"]}
-                    size={16}
-                  />
+                      <Text className="text-title font-bold text-amber-700 dark:text-amber-300">
+                        Hall of Fame!
+                      </Text>
+                    </View>
+                  )}
                 </Pressable>
 
-                {showAllCaps && (
-                  <View className="gap-2 pt-0.5">
-                    {bossCaps.length > 0 && (
-                      <Segmented
-                        options={[
-                          {
-                            value: "gyms" as CapsView,
-                            label: `Gyms & League (${levelCaps.length})`,
-                          },
-                          {
-                            value: "bosses" as CapsView,
-                            label: `Rivals & Bosses (${bossCaps.length})`,
-                          },
-                        ]}
-                        value={capsView}
-                        onChange={setCapsView}
-                        fill
-                        small
-                      />
-                    )}
-                    {capsView === "gyms" ? (
-                      <View className="gap-1.5">
-                        {levelCaps.map((cap, idx) => {
-                          const cleared = idx < activeRun.badges;
-                          const current = idx === activeRun.badges;
-                          return (
-                            <Pressable
-                              key={cap.label}
-                              onPress={() => setBadges(activeRun.id, idx)}
-                              className={`flex-row items-center justify-between rounded-tile px-3 py-2 ${
-                                current ? "bg-accent/15" : "bg-sunken/50"
-                              }`}
-                              style={{ opacity: cleared ? 0.5 : 1 }}
-                            >
-                              <View className="flex-1 flex-row items-center gap-2 pr-2">
-                                {cap.type && (
-                                  <TypeDot type={cap.type} size={18} />
-                                )}
-                                <Text
-                                  className="shrink text-caption font-semibold text-ink"
-                                  numberOfLines={1}
-                                >
-                                  {cap.label} · {cap.leaderName}
-                                </Text>
-                              </View>
-                              <View className="flex-row items-center gap-2">
-                                <Text
-                                  className={`text-caption font-bold ${
-                                    current ? "text-accent" : "text-ink-muted"
-                                  }`}
-                                  style={TABULAR}
-                                >
-                                  Lv. {cap.levelCap}
-                                </Text>
-                                <Pressable
-                                  onPress={(e) => {
-                                    e.stopPropagation();
-                                    openInLeague(cap.bossKey);
-                                  }}
-                                  hitSlop={6}
-                                  aria-label={`View ${cap.leaderName} in League`}
-                                  className="flex-row items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 active:opacity-70"
-                                >
-                                  <Text className="text-[11px] font-semibold text-accent">
-                                    League
-                                  </Text>
-                                  <SymbolView
-                                    name={{
-                                      ios: "chevron.right",
-                                      android: "chevron_right",
-                                      web: "chevron_right",
-                                    }}
-                                    tintColor={colors.accent}
-                                    size={10}
-                                  />
-                                </Pressable>
-                              </View>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    ) : (
-                      <View className="gap-1.5">
-                        {bossCaps.map((boss) => (
+                {/* Badge progression stepper */}
+                <View className="flex-row items-center gap-1 rounded-tile bg-sunken p-1">
+                  <Pressable
+                    onPress={() =>
+                      setBadges(activeRun.id, activeRun.badges - 1)
+                    }
+                    disabled={activeRun.badges <= 0}
+                    hitSlop={6}
+                    aria-label="Previous badge"
+                    className="h-8 w-8 items-center justify-center rounded-lg active:opacity-60"
+                    style={{ opacity: activeRun.badges <= 0 ? 0.35 : 1 }}
+                  >
+                    <SymbolView
+                      name={{
+                        ios: "minus",
+                        android: "remove",
+                        web: "remove",
+                      }}
+                      tintColor={colors.ink}
+                      size={16}
+                    />
+                  </Pressable>
+                  <Text
+                    className="min-w-[44px] text-center text-caption font-bold text-ink"
+                    style={TABULAR}
+                  >
+                    {badgeProgressLabel}
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      setBadges(activeRun.id, activeRun.badges + 1)
+                    }
+                    disabled={activeRun.badges >= levelCaps.length}
+                    hitSlop={6}
+                    aria-label="Next badge"
+                    className="h-8 w-8 items-center justify-center rounded-lg active:opacity-60"
+                    style={{
+                      opacity: activeRun.badges >= levelCaps.length ? 0.35 : 1,
+                    }}
+                  >
+                    <SymbolView
+                      name={{ ios: "plus", android: "add", web: "add" }}
+                      tintColor={colors.ink}
+                      size={16}
+                    />
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Visual milestone progress track (8 Gyms + E4 + Champion) */}
+              <View className="flex-row gap-1">
+                {levelCaps.map((cap, idx) => {
+                  const cleared = idx < activeRun.badges;
+                  const current = idx === activeRun.badges;
+                  const isChamp = idx === levelCaps.length - 1;
+                  return (
+                    <View
+                      key={cap.label}
+                      className="h-1.5 flex-1 rounded-full"
+                      style={{
+                        backgroundColor: cleared
+                          ? isChamp
+                            ? "#E2B33C"
+                            : colors.accent
+                          : current
+                            ? mix(accentRgb, surface, 0.4)
+                            : colors.sunken,
+                      }}
+                    />
+                  );
+                })}
+              </View>
+
+              {/* Next boss type readiness summary against active party */}
+              {nextCap?.type &&
+                party.length > 0 &&
+                (() => {
+                  const bossType = nextCap.type;
+                  const weakNames: string[] = [];
+                  let resistCount = 0;
+                  for (const enc of party) {
+                    const sp = enc.pokemonId
+                      ? pokemonById.get(enc.pokemonId)
+                      : undefined;
+                    if (!sp) continue;
+                    const m = typeEffectiveness(
+                      bossType,
+                      sp.type1,
+                      sp.type2,
+                      chart,
+                    );
+                    if (m > 1) weakNames.push(enc.nickname || sp.name);
+                    else if (m < 1) resistCount += 1;
+                  }
+                  const boxResists =
+                    resistCount === 0
+                      ? box
+                          .map((enc) => {
+                            const sp = enc.pokemonId
+                              ? pokemonById.get(enc.pokemonId)
+                              : undefined;
+                            if (!sp) return null;
+                            const m = typeEffectiveness(
+                              bossType,
+                              sp.type1,
+                              sp.type2,
+                              chart,
+                            );
+                            return m < 1 ? enc.nickname || sp.name : null;
+                          })
+                          .filter((n): n is string => n !== null)
+                          .slice(0, 3)
+                      : [];
+                  return (
+                    <View className="gap-0.5 rounded-tile bg-sunken/70 px-3 py-2">
+                      <Text className="text-caption text-ink-muted">
+                        <Text className="font-semibold text-ink">
+                          vs {titleCase(bossType)}:
+                        </Text>{" "}
+                        <Text
+                          className={
+                            resistCount > 0
+                              ? "font-semibold text-emerald-700 dark:text-emerald-400"
+                              : "font-semibold text-amber-800 dark:text-amber-300"
+                          }
+                        >
+                          {resistCount} resist
+                        </Text>
+                        {" · "}
+                        <Text
+                          className={
+                            weakNames.length > 0
+                              ? "font-semibold text-red-600 dark:text-red-400"
+                              : "text-ink-muted"
+                          }
+                        >
+                          {weakNames.length} weak
+                        </Text>
+                        {weakNames.length > 0
+                          ? ` (${weakNames.slice(0, 3).join(", ")})`
+                          : ""}
+                      </Text>
+                      {boxResists.length > 0 && (
+                        <Text className="text-micro text-ink-subtle">
+                          In PC Box that resist {titleCase(bossType)}:{" "}
+                          {boxResists.join(", ")}
+                        </Text>
+                      )}
+                    </View>
+                  );
+                })()}
+
+              <Pressable
+                onPress={() => setShowAllCaps((v) => !v)}
+                className="flex-row items-center justify-between rounded-tile bg-sunken/70 px-3 py-2 active:opacity-70"
+              >
+                <Text className="text-caption font-semibold text-ink-muted">
+                  {showAllCaps
+                    ? "Hide all level caps"
+                    : `View all ${GAME_INFO[activeRun.game].name} level caps (${levelCaps.length} Gyms/E4 · ${bossCaps.length} Bosses)`}
+                </Text>
+                <SymbolView
+                  name={{
+                    ios: showAllCaps ? "chevron.up" : "chevron.down",
+                    android: showAllCaps ? "expand_less" : "expand_more",
+                    web: showAllCaps ? "expand_less" : "expand_more",
+                  }}
+                  tintColor={colors["ink-subtle"]}
+                  size={16}
+                />
+              </Pressable>
+
+              {showAllCaps && (
+                <View className="gap-2 pt-0.5">
+                  {bossCaps.length > 0 && (
+                    <Segmented
+                      options={[
+                        {
+                          value: "gyms" as CapsView,
+                          label: `Gyms & League (${levelCaps.length})`,
+                        },
+                        {
+                          value: "bosses" as CapsView,
+                          label: `Rivals & Bosses (${bossCaps.length})`,
+                        },
+                      ]}
+                      value={capsView}
+                      onChange={setCapsView}
+                      fill
+                      small
+                    />
+                  )}
+                  {capsView === "gyms" ? (
+                    <View className="gap-1.5">
+                      {levelCaps.map((cap, idx) => {
+                        const cleared = idx < activeRun.badges;
+                        const current = idx === activeRun.badges;
+                        return (
                           <Pressable
-                            key={`${boss.bossKey}-${boss.place}`}
-                            onPress={() => openInLeague(boss.bossKey)}
-                            className="flex-row items-center justify-between rounded-tile bg-sunken/50 px-3 py-2 active:opacity-70"
+                            key={cap.label}
+                            onPress={() => setBadges(activeRun.id, idx)}
+                            className={`flex-row items-center justify-between rounded-tile px-3 py-2 ${
+                              current ? "bg-accent/15" : "bg-sunken/50"
+                            }`}
+                            style={{ opacity: cleared ? 0.5 : 1 }}
                           >
-                            <View className="flex-1 gap-0.5 pr-2">
+                            <View className="flex-1 flex-row items-center gap-2 pr-2">
+                              {cap.type && (
+                                <TypeDot type={cap.type} size={18} />
+                              )}
                               <Text
-                                className="text-caption font-semibold text-ink"
+                                className="shrink text-caption font-semibold text-ink"
                                 numberOfLines={1}
                               >
-                                {boss.name}
-                              </Text>
-                              <Text
-                                className="text-micro text-ink-subtle"
-                                numberOfLines={1}
-                              >
-                                {boss.kind === "rival" ? "Rival" : "Boss"} ·{" "}
-                                {boss.place}
+                                {cap.label} · {cap.leaderName}
                               </Text>
                             </View>
                             <View className="flex-row items-center gap-2">
                               <Text
-                                className="text-caption font-bold text-ink-muted"
+                                className={`text-caption font-bold ${
+                                  current ? "text-accent" : "text-ink-muted"
+                                }`}
                                 style={TABULAR}
                               >
-                                Lv. {boss.levelCap}
+                                Lv. {cap.levelCap}
                               </Text>
-                              <View className="flex-row items-center gap-0.5 rounded-full bg-surface px-2 py-0.5">
+                              <Pressable
+                                onPress={(e) => {
+                                  e.stopPropagation();
+                                  openInLeague(cap.bossKey);
+                                }}
+                                hitSlop={6}
+                                aria-label={`View ${cap.leaderName} in League`}
+                                className="flex-row items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 active:opacity-70"
+                              >
                                 <Text className="text-[11px] font-semibold text-accent">
                                   League
                                 </Text>
@@ -759,17 +711,66 @@ export default function NuzlockeScreen() {
                                   tintColor={colors.accent}
                                   size={10}
                                 />
-                              </View>
+                              </Pressable>
                             </View>
                           </Pressable>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                )}
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <View className="gap-1.5">
+                      {bossCaps.map((boss) => (
+                        <Pressable
+                          key={`${boss.bossKey}-${boss.place}`}
+                          onPress={() => openInLeague(boss.bossKey)}
+                          className="flex-row items-center justify-between rounded-tile bg-sunken/50 px-3 py-2 active:opacity-70"
+                        >
+                          <View className="flex-1 gap-0.5 pr-2">
+                            <Text
+                              className="text-caption font-semibold text-ink"
+                              numberOfLines={1}
+                            >
+                              {boss.name}
+                            </Text>
+                            <Text
+                              className="text-micro text-ink-subtle"
+                              numberOfLines={1}
+                            >
+                              {boss.kind === "rival" ? "Rival" : "Boss"} ·{" "}
+                              {boss.place}
+                            </Text>
+                          </View>
+                          <View className="flex-row items-center gap-2">
+                            <Text
+                              className="text-caption font-bold text-ink-muted"
+                              style={TABULAR}
+                            >
+                              Lv. {boss.levelCap}
+                            </Text>
+                            <View className="flex-row items-center gap-0.5 rounded-full bg-surface px-2 py-0.5">
+                              <Text className="text-[11px] font-semibold text-accent">
+                                League
+                              </Text>
+                              <SymbolView
+                                name={{
+                                  ios: "chevron.right",
+                                  android: "chevron_right",
+                                  web: "chevron_right",
+                                }}
+                                tintColor={colors.accent}
+                                size={10}
+                              />
+                            </View>
+                          </View>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              )}
 
-                <Divider />
-              </View>
+              <Divider />
+            </View>
 
             {/* Quick run counters (tap to jump to section) */}
             <View className="flex-row gap-2">

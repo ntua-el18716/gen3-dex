@@ -63,13 +63,17 @@ export function GamePicker({
           pill
             ? `h-9 flex-row items-center gap-1.5 rounded-full bg-surface/75 pl-3 pr-2.5 active:opacity-60 ${className}`
             : `h-11 flex-row items-center rounded-tile bg-surface active:opacity-75 ${
-                compact ? "justify-between gap-2 px-3" : "justify-between px-3.5"
+                compact
+                  ? "justify-between gap-2 px-3"
+                  : "justify-between px-3.5"
               } ${className}`
         }
       >
         <View className={`flex-row items-center ${pill ? "gap-2" : "gap-2.5"}`}>
           <View
-            className={pill ? "h-2.5 w-2.5 rounded-full" : "h-3 w-3 rounded-full"}
+            className={
+              pill ? "h-2.5 w-2.5 rounded-full" : "h-3 w-3 rounded-full"
+            }
             style={{ backgroundColor: activeColor }}
           />
           <Text

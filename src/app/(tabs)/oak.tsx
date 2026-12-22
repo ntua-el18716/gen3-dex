@@ -536,7 +536,10 @@ export default function OakChallengeScreen() {
           <View className="gap-2.5">
             <Segmented
               options={[
-                { value: "all" as FilterMode, label: `All (${activeStats.total})` },
+                {
+                  value: "all" as FilterMode,
+                  label: `All (${activeStats.total})`,
+                },
                 {
                   value: "missing" as FilterMode,
                   label: `Missing (${sectionMissing})`,
@@ -736,9 +739,7 @@ function OakPokemonRow({
           caught ? "bg-accent" : "bg-sunken/70"
         }`}
         style={
-          caught
-            ? undefined
-            : { borderWidth: 1.5, borderColor: colors.line }
+          caught ? undefined : { borderWidth: 1.5, borderColor: colors.line }
         }
       >
         {caught && (
@@ -785,10 +786,7 @@ function OakPokemonRow({
               </View>
             )}
           </View>
-          <Text
-            className="text-caption text-ink-muted"
-            numberOfLines={2}
-          >
+          <Text className="text-caption text-ink-muted" numberOfLines={2}>
             {formatOakSource(entry.source)}
           </Text>
         </View>

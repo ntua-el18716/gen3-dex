@@ -205,9 +205,7 @@ export function OverviewPage({
       </Card>
 
       <View className="gap-2">
-        <SectionTitle
-          icon={<PokedexIcon size={18} color={colors.accent} />}
-        >
+        <SectionTitle icon={<PokedexIcon size={18} color={colors.accent} />}>
           Pokédex entry
         </SectionTitle>
         <Card>

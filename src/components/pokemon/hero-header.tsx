@@ -526,7 +526,8 @@ function GbaShinyStar({
       if (phase > 255) return { opacity: 0 };
       const rad = (phase / 256) * Math.PI * 2;
       const radius = 24 * GBA_SCALE;
-      const twinkle = star.tier === "big" ? 1 : 0.88 + 0.16 * Math.sin(age * 1.4);
+      const twinkle =
+        star.tier === "big" ? 1 : 0.88 + 0.16 * Math.sin(age * 1.4);
       return {
         opacity: 1,
         transform: [

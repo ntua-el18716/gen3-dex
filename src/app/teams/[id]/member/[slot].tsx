@@ -1,7 +1,13 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Platform,
   Pressable,
@@ -286,8 +292,8 @@ function Editor({
               className="flex-1 text-caption font-semibold text-ink"
               numberOfLines={1}
             >
-              Moving {detail.moves[activeMovingMove]!.name} · tap another move to
-              swap
+              Moving {detail.moves[activeMovingMove]!.name} · tap another move
+              to swap
             </Text>
             <Pressable
               onPress={() => setMovingMove(null)}
@@ -686,7 +692,12 @@ function DraggableMoveTile({
       const target = hover.get();
       const moved = Math.hypot(e.translationX, e.translationY);
       lifted.set(false);
-      if (!e.canceled && target >= 0 && target < moveCount && target !== index) {
+      if (
+        !e.canceled &&
+        target >= 0 &&
+        target < moveCount &&
+        target !== index
+      ) {
         // Immediately glide the dropped tile into the target slot on the UI
         // thread so it settles smoothly while React commits the swapped moves.
         const list = rects.get();

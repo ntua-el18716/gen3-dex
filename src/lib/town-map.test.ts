@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { areaFor, areaRects, areasAt, REGION_MAPS, TOWN_MAPS } from "./town-map";
+import {
+  areaFor,
+  areaRects,
+  areasAt,
+  REGION_MAPS,
+  TOWN_MAPS,
+} from "./town-map";
 
 describe("Town Map", () => {
   it("places areas where pret puts them (+1 for the picture's margin)", () => {

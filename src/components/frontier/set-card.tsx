@@ -102,7 +102,10 @@ export function SetCard({
             return (
               <View key={rowIdx} className="flex-row gap-1.5">
                 {pair.map((i) => (
-                  <View key={`${set.moves[i]}-${i}`} style={{ flex: 1, flexBasis: 0 }}>
+                  <View
+                    key={`${set.moves[i]}-${i}`}
+                    style={{ flex: 1, flexBasis: 0 }}
+                  >
                     <MoveChip
                       id={set.moveIds[i]}
                       name={set.moves[i]!}
@@ -111,7 +114,9 @@ export function SetCard({
                     />
                   </View>
                 ))}
-                {pair.length === 1 && <View style={{ flex: 1, flexBasis: 0 }} />}
+                {pair.length === 1 && (
+                  <View style={{ flex: 1, flexBasis: 0 }} />
+                )}
               </View>
             );
           },

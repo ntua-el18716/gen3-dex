@@ -125,7 +125,10 @@ function Picker({
     if (!isMultiMove)
       return new Map<number, { id: number; name: string; type: PokemonType }>();
     return new Map(
-      listMoves(db).map((m) => [m.id, { id: m.id, name: m.name, type: m.type }]),
+      listMoves(db).map((m) => [
+        m.id,
+        { id: m.id, name: m.name, type: m.type },
+      ]),
     );
   }, [db, isMultiMove]);
 
@@ -183,9 +186,7 @@ function Picker({
 
   const q = query.trim().toLowerCase();
   const digits = q.replace(/^#/, "");
-  const paddedNum = /^\d+$/.test(digits)
-    ? `#${digits.padStart(3, "0")}`
-    : null;
+  const paddedNum = /^\d+$/.test(digits) ? `#${digits.padStart(3, "0")}` : null;
   const shown = useMemo(
     () =>
       q
@@ -376,7 +377,11 @@ function Picker({
                       <Sprite id={staged.id} size={34} game={team.game} />
                       <View className="absolute -right-1 -top-1 h-4 w-4 items-center justify-center rounded-full bg-ink">
                         <SymbolView
-                          name={{ ios: "xmark", android: "close", web: "close" }}
+                          name={{
+                            ios: "xmark",
+                            android: "close",
+                            web: "close",
+                          }}
                           tintColor={colors.canvas}
                           size={9}
                         />

@@ -62,9 +62,12 @@ export function OakChallengeProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const updateChoices = useCallback((game: Game, patch: Partial<OakChoices>) => {
-    setState((s) => updateOakChoicesInState(s, game, patch));
-  }, []);
+  const updateChoices = useCallback(
+    (game: Game, patch: Partial<OakChoices>) => {
+      setState((s) => updateOakChoicesInState(s, game, patch));
+    },
+    [],
+  );
 
   const setSyncWithDex = useCallback((game: Game, sync: boolean) => {
     setState((s) => setOakSyncInState(s, game, sync));

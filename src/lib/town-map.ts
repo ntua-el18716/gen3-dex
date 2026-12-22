@@ -29,10 +29,14 @@ export type TownMapArea = {
 };
 
 /** All tile rectangles belonging to an area. */
-export function areaRects(area: Pick<TownMapArea, "x" | "y" | "width" | "height" | "rects">): TownMapRect[] {
-  return area.rects ?? [
-    { x: area.x, y: area.y, width: area.width, height: area.height },
-  ];
+export function areaRects(
+  area: Pick<TownMapArea, "x" | "y" | "width" | "height" | "rects">,
+): TownMapRect[] {
+  return (
+    area.rects ?? [
+      { x: area.x, y: area.y, width: area.width, height: area.height },
+    ]
+  );
 }
 
 /** The Town Maps of a region, in the order the game switches between them. */
@@ -69,7 +73,9 @@ const ISOLATED_ISLAND_KEYS = new Set([
   "kanto:MAPSEC_BIRTH_ISLAND",
 ]);
 
-function areaTileCount(a: Pick<TownMapArea, "x" | "y" | "width" | "height" | "rects">) {
+function areaTileCount(
+  a: Pick<TownMapArea, "x" | "y" | "width" | "height" | "rects">,
+) {
   return areaRects(a).reduce((sum, r) => sum + r.width * r.height, 0);
 }
 

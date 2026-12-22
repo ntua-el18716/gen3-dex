@@ -64,7 +64,11 @@ export function TrainerCard({
 
   return (
     <Animated.View layout={LinearTransition.duration(200)}>
-      <ScalePressable scaleTo={0.985} onPress={() => setOpen((o) => !o)} aria-expanded={open}>
+      <ScalePressable
+        scaleTo={0.985}
+        onPress={() => setOpen((o) => !o)}
+        aria-expanded={open}
+      >
         <View
           className={`overflow-hidden rounded-card ${highlighted ? "border-2 border-accent" : ""}`}
         >
@@ -75,116 +79,118 @@ export function TrainerCard({
             style={{ position: "absolute", inset: 0 }}
           />
           <View className="gap-3.5 p-4">
-        <View className="flex-row items-center gap-3">
-          {/* The trainer as the game draws them, with their speciality. */}
-          <View className="h-20 w-20 items-center justify-center">
-            <View
-              className="absolute h-16 w-16 rounded-full"
-              style={{
-                backgroundColor: mix(tintRgb, surface, 0.3),
-              }}
-            />
-            <TrainerPic game={game} trainerKey={trainer.key} size={80} />
-            {(entry.type || kind === "champion") && (
-              <View className="absolute bottom-0 right-0">
-                {entry.type ? (
-                  <TypeDot type={entry.type} size={24} />
-                ) : (
-                  <View
-                    className="h-6 w-6 items-center justify-center rounded-full"
-                    style={{ backgroundColor: CHAMPION_GOLD }}
-                  >
-                    <SymbolView
-                      name={{
-                        ios: "crown.fill",
-                        android: "workspace_premium",
-                        web: "workspace_premium",
-                      }}
-                      tintColor="#181C26"
-                      size={14}
-                    />
+            <View className="flex-row items-center gap-3">
+              {/* The trainer as the game draws them, with their speciality. */}
+              <View className="h-20 w-20 items-center justify-center">
+                <View
+                  className="absolute h-16 w-16 rounded-full"
+                  style={{
+                    backgroundColor: mix(tintRgb, surface, 0.3),
+                  }}
+                />
+                <TrainerPic game={game} trainerKey={trainer.key} size={80} />
+                {(entry.type || kind === "champion") && (
+                  <View className="absolute bottom-0 right-0">
+                    {entry.type ? (
+                      <TypeDot type={entry.type} size={24} />
+                    ) : (
+                      <View
+                        className="h-6 w-6 items-center justify-center rounded-full"
+                        style={{ backgroundColor: CHAMPION_GOLD }}
+                      >
+                        <SymbolView
+                          name={{
+                            ios: "crown.fill",
+                            android: "workspace_premium",
+                            web: "workspace_premium",
+                          }}
+                          tintColor="#181C26"
+                          size={14}
+                        />
+                      </View>
+                    )}
                   </View>
                 )}
               </View>
-            )}
-          </View>
-          <View className="flex-1">
-            <Text
-              className="text-headline font-bold text-ink"
-              numberOfLines={1}
-            >
-              {kind === "rival" && entry.detail ? entry.detail : trainer.name}
-            </Text>
-            <Text className="text-callout text-ink-muted" numberOfLines={2}>
-              {[entry.place, kind === "rival" ? null : entry.detail]
-                .filter(Boolean)
-                .join(" · ")}
-              {trainer.isDouble ? " · Double battle" : ""}
-            </Text>
-          </View>
-          <SymbolView
-            name={{
-              ios: open ? "chevron.up" : "chevron.down",
-              android: open ? "expand_less" : "expand_more",
-              web: open ? "expand_less" : "expand_more",
-            }}
-            tintColor={colors["ink-subtle"]}
-            size={22}
-          />
-        </View>
-
-        {entry.variants.length > 1 && (
-          <Segmented
-            options={entry.variants.map((v, i) => ({
-              value: i,
-              label: v.label,
-            }))}
-            value={variant}
-            onChange={setVariant}
-            fill
-            small
-          />
-        )}
-
-        {!open ? (
-          <View className="flex-row flex-wrap gap-1">
-            {trainer.team.map((m) => (
-              <View key={m.slot} className="w-[52px] items-center gap-0.5">
-                <Sprite id={m.pokemonId} size={48} />
+              <View className="flex-1">
                 <Text
-                  className="text-micro font-medium text-ink-muted"
-                  style={TABULAR}
+                  className="text-headline font-bold text-ink"
+                  numberOfLines={1}
                 >
-                  Lv {m.level}
+                  {kind === "rival" && entry.detail
+                    ? entry.detail
+                    : trainer.name}
+                </Text>
+                <Text className="text-callout text-ink-muted" numberOfLines={2}>
+                  {[entry.place, kind === "rival" ? null : entry.detail]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  {trainer.isDouble ? " · Double battle" : ""}
                 </Text>
               </View>
-            ))}
-          </View>
-        ) : (
-          <ExpandReveal>
-            <View className="gap-2">
-              {trainer.items.length > 0 && (
-                <View className="flex-row flex-wrap items-center gap-1 rounded-tile bg-surface/75 px-3 py-2">
-                  <Text className="text-caption font-semibold text-ink-muted">
-                    Uses in battle:
-                  </Text>
-                  <Text className="text-caption text-ink">
-                    {trainer.items.map((bag, i) => (
-                      <Fragment key={bag.id}>
-                        {i > 0 && ", "}
-                        {bag.count > 1 ? `${bag.count}× ` : ""}
-                        <ItemLink id={bag.id} name={bag.name} />
-                      </Fragment>
-                    ))}
-                  </Text>
-                </View>
-              )}
-              {trainer.team.map((m) => (
-                <TeamMember key={m.slot} mon={m} />
-              ))}
+              <SymbolView
+                name={{
+                  ios: open ? "chevron.up" : "chevron.down",
+                  android: open ? "expand_less" : "expand_more",
+                  web: open ? "expand_less" : "expand_more",
+                }}
+                tintColor={colors["ink-subtle"]}
+                size={22}
+              />
             </View>
-          </ExpandReveal>
-        )}
+
+            {entry.variants.length > 1 && (
+              <Segmented
+                options={entry.variants.map((v, i) => ({
+                  value: i,
+                  label: v.label,
+                }))}
+                value={variant}
+                onChange={setVariant}
+                fill
+                small
+              />
+            )}
+
+            {!open ? (
+              <View className="flex-row flex-wrap gap-1">
+                {trainer.team.map((m) => (
+                  <View key={m.slot} className="w-[52px] items-center gap-0.5">
+                    <Sprite id={m.pokemonId} size={48} />
+                    <Text
+                      className="text-micro font-medium text-ink-muted"
+                      style={TABULAR}
+                    >
+                      Lv {m.level}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <ExpandReveal>
+                <View className="gap-2">
+                  {trainer.items.length > 0 && (
+                    <View className="flex-row flex-wrap items-center gap-1 rounded-tile bg-surface/75 px-3 py-2">
+                      <Text className="text-caption font-semibold text-ink-muted">
+                        Uses in battle:
+                      </Text>
+                      <Text className="text-caption text-ink">
+                        {trainer.items.map((bag, i) => (
+                          <Fragment key={bag.id}>
+                            {i > 0 && ", "}
+                            {bag.count > 1 ? `${bag.count}× ` : ""}
+                            <ItemLink id={bag.id} name={bag.name} />
+                          </Fragment>
+                        ))}
+                      </Text>
+                    </View>
+                  )}
+                  {trainer.team.map((m) => (
+                    <TeamMember key={m.slot} mon={m} />
+                  ))}
+                </View>
+              </ExpandReveal>
+            )}
           </View>
         </View>
       </ScalePressable>

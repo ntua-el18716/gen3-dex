@@ -71,8 +71,7 @@ export function Sprite({
     frontShinySprites[id];
 
   const source = (shiny ? (shinySource ?? normalSource) : normalSource) as
-    | ImageProps["source"]
-    | undefined;
+    ImageProps["source"] | undefined;
   const fallback = normalSource as ImageProps["placeholder"];
 
   // Only vary recyclingKey when the underlying sprite asset actually differs

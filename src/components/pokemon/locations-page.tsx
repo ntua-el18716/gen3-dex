@@ -21,7 +21,11 @@ const METHOD_ICON: Record<EncounterMethod, SymbolViewProps["name"]> = {
   "good-rod": { ios: "figure.fishing", android: "phishing", web: "phishing" },
   "super-rod": { ios: "figure.fishing", android: "phishing", web: "phishing" },
   "rock-smash": { ios: "hammer.fill", android: "hardware", web: "hardware" },
-  "feebas-spots": { ios: "figure.fishing", android: "phishing", web: "phishing" },
+  "feebas-spots": {
+    ios: "figure.fishing",
+    android: "phishing",
+    web: "phishing",
+  },
 };
 
 /** Where to get the Pokémon in the current game: gifts and one-time encounters, then the wild. */

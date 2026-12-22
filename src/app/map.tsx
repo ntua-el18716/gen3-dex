@@ -77,7 +77,9 @@ export default function MapScreen() {
     () =>
       pokemonId
         ? [...byArea]
-            .filter(([, ps]) => ps.some((p) => p.pokemonIds.includes(pokemonId)))
+            .filter(([, ps]) =>
+              ps.some((p) => p.pokemonIds.includes(pokemonId)),
+            )
             .map(([key]) => areaFor(region, key.split(":")[1]!)!)
         : [],
     [byArea, pokemonId, region],

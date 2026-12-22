@@ -82,8 +82,7 @@ export default function TeamScreen() {
   const committedTeam = useTeam(committedDraftId ?? "");
 
   const isDraft = id === "new" && !committedTeam;
-  const team =
-    id === "new" ? (committedTeam ?? draft ?? undefined) : savedTeam;
+  const team = id === "new" ? (committedTeam ?? draft ?? undefined) : savedTeam;
 
   if (!team) {
     return (
@@ -164,7 +163,8 @@ function TeamEditor({ team, isDraft }: { team: Team; isDraft: boolean }) {
     if (isDraft) updateDraft(fn);
     else updateTeam(team.id, fn);
   };
-  const change = (patch: Partial<Team>) => editTeam((t) => ({ ...t, ...patch }));
+  const change = (patch: Partial<Team>) =>
+    editTeam((t) => ({ ...t, ...patch }));
   const [cardsReady, setCardsReady] = useState(team.members.length === 0);
   const [coverageReady, setCoverageReady] = useState(false);
 
@@ -258,357 +258,360 @@ function TeamEditor({ team, isDraft }: { team: Team; isDraft: boolean }) {
           options={{ title: team.name || (isDraft ? "New team" : "Team") }}
         />
 
-      {/* Team setup card */}
-      <Card className="gap-4 p-4">
-        <View className="flex-row items-center gap-3">
-          <PurposeIcon purpose={team.purpose} game={team.game} size={42} />
-          <View className="flex-1 flex-row items-center rounded-tile bg-sunken/60 px-3">
-            <TextInput
-              className="min-h-[44px] flex-1 py-1.5 text-headline font-bold text-ink outline-none"
-              style={{ textAlignVertical: "center" }}
-              placeholder="Name this team"
-              placeholderTextColor={colors["ink-subtle"]}
-              value={team.name}
-              onChangeText={(name) => change({ name })}
-              maxLength={40}
-            />
-            <SymbolView
-              name={{ ios: "pencil", android: "edit", web: "edit" }}
-              tintColor={colors["ink-subtle"]}
-              size={15}
-            />
-          </View>
-        </View>
-
-        <Divider />
-
-        <View className="gap-2">
-          <Label>Purpose</Label>
-          <Pills
-            options={TEAM_PURPOSES.map((p) => ({
-              value: p,
-              label: purposeName(p).replace("Battle ", ""),
-              a11yLabel: purposeName(p),
-              left: <PurposeIcon purpose={p} game={team.game} size={28} />,
-            }))}
-            value={team.purpose}
-            onChange={(p) => editTeam((t) => withPurpose(t, p))}
-            surface="card"
-          />
-        </View>
-
-        <View className="gap-2">
-          <Label>{isFrontier(team.purpose) ? "Level mode" : "Game"}</Label>
-          {isFrontier(team.purpose) ? (
-            <Segmented
-              options={[
-                { value: "50", label: "Level 50" },
-                { value: "open", label: "Open Level" },
-              ]}
-              value={team.levelMode}
-              onChange={(levelMode) => change({ levelMode })}
-              fill
-            />
-          ) : (
-            <Segmented
-              options={GAME_OPTIONS}
-              value={team.game}
-              onChange={(game) => change({ game })}
-              tone="accent"
-              fill
-            />
-          )}
-        </View>
-      </Card>
-
-      {issues.length > 0 && team.members.length > 0 && (
-        <View className="flex-row gap-3 rounded-card bg-amber-500/15 p-4">
-          <SymbolView
-            name={{
-              ios: "exclamationmark.triangle.fill",
-              android: "warning",
-              web: "warning",
-            }}
-            tintColor="#D97706"
-            size={22}
-          />
-          <View className="flex-1 gap-1">
-            <Text className="text-body font-semibold text-ink">
-              Can’t enter the {purposeName(team.purpose)} yet
-            </Text>
-            {issues.map((issue, i) => (
-              <Text key={i} className="text-callout text-ink-muted">
-                {issueText(issue, (slot) => details[slot]?.name ?? "A Pokémon")}
-              </Text>
-            ))}
-          </View>
-        </View>
-      )}
-
-      <View className="gap-2">
-        <SectionTitle
-          action={
-            <Text className="text-callout text-ink-subtle" style={TABULAR}>
-              {team.members.length} of {MAX_TEAM_SIZE}
-            </Text>
-          }
-        >
-          Pokémon
-        </SectionTitle>
-
-        {activeMovingSlot !== null && (
-          <View className="flex-row items-center justify-between gap-2 rounded-tile border border-accent/40 bg-surface px-3 py-2">
-            <View className="flex-1 gap-0.5">
-              <Text
-                className="text-caption font-semibold text-ink"
-                numberOfLines={1}
-              >
-                Reordering {details[activeMovingSlot]?.name ?? "Pokémon"}
-              </Text>
-              <Text className="text-micro text-ink-muted">
-                Tap another Pokémon to swap slots
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1">
-              <Pressable
-                disabled={activeMovingSlot <= 0}
-                onPress={() => {
-                  swapMembers(activeMovingSlot, activeMovingSlot - 1);
-                  setMovingSlot(activeMovingSlot - 1);
-                }}
-                aria-label="Move Pokémon up"
-                className={`h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-60 ${
-                  activeMovingSlot <= 0 ? "opacity-35" : ""
-                }`}
-              >
-                <SymbolView
-                  name={{
-                    ios: "chevron.up",
-                    android: "keyboard_arrow_up",
-                    web: "keyboard_arrow_up",
-                  }}
-                  tintColor={colors.ink}
-                  size={16}
-                />
-              </Pressable>
-              <Pressable
-                disabled={activeMovingSlot >= team.members.length - 1}
-                onPress={() => {
-                  swapMembers(activeMovingSlot, activeMovingSlot + 1);
-                  setMovingSlot(activeMovingSlot + 1);
-                }}
-                aria-label="Move Pokémon down"
-                className={`h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-60 ${
-                  activeMovingSlot >= team.members.length - 1
-                    ? "opacity-35"
-                    : ""
-                }`}
-              >
-                <SymbolView
-                  name={{
-                    ios: "chevron.down",
-                    android: "keyboard_arrow_down",
-                    web: "keyboard_arrow_down",
-                  }}
-                  tintColor={colors.ink}
-                  size={16}
-                />
-              </Pressable>
-              <Pressable
-                onPress={() => setMovingSlot(null)}
-                className="h-8 items-center justify-center rounded-full bg-accent px-3 active:opacity-70"
-              >
-                <Text className="text-caption font-semibold text-on-accent">
-                  Done
-                </Text>
-              </Pressable>
+        {/* Team setup card */}
+        <Card className="gap-4 p-4">
+          <View className="flex-row items-center gap-3">
+            <PurposeIcon purpose={team.purpose} game={team.game} size={42} />
+            <View className="flex-1 flex-row items-center rounded-tile bg-sunken/60 px-3">
+              <TextInput
+                className="min-h-[44px] flex-1 py-1.5 text-headline font-bold text-ink outline-none"
+                style={{ textAlignVertical: "center" }}
+                placeholder="Name this team"
+                placeholderTextColor={colors["ink-subtle"]}
+                value={team.name}
+                onChangeText={(name) => change({ name })}
+                maxLength={40}
+              />
+              <SymbolView
+                name={{ ios: "pencil", android: "edit", web: "edit" }}
+                tintColor={colors["ink-subtle"]}
+                size={15}
+              />
             </View>
           </View>
-        )}
 
-        <View className="gap-2">
-          {cardsReady
-            ? team.members.map((member, slot) => (
-                <DraggableMemberCard
-                  key={slot}
-                  team={team}
-                  slot={slot}
-                  member={member}
-                  memberCount={team.members.length}
-                  detail={details[slot] ?? null}
-                  selected={activeMovingSlot === slot}
-                  tapSwapActive={activeMovingSlot !== null}
-                  active={memberActive}
-                  hover={memberHover}
-                  lifted={memberLifted}
-                  dragX={memberDragX}
-                  dragY={memberDragY}
-                  rects={memberRects}
-                  onLayoutRect={(rect) => updateMemberRect(slot, rect)}
-                  onDragStart={() => {
-                    setMovingSlot(null);
-                    setDraggingMember(true);
-                    if (Platform.OS !== "web") Vibration.vibrate(15);
-                  }}
-                  onDragEnd={() => {
-                    if (!pendingMemberDrop.current) setDraggingMember(false);
-                  }}
-                  onMove={(from, to) => {
-                    pendingMemberDrop.current = true;
-                    moveMember(from, to);
-                  }}
-                  onHoldFallback={(s) => setMovingSlot(s)}
-                  onTapSwap={() => {
-                    if (
-                      activeMovingSlot !== null &&
-                      activeMovingSlot !== slot
-                    ) {
-                      swapMembers(activeMovingSlot, slot);
-                    }
-                    setMovingSlot(null);
-                  }}
-                  onRequestReplace={() =>
-                    router.push({
-                      pathname: "/teams/[id]/pick",
-                      params: { id: team.id, field: "species", slot },
-                    })
-                  }
-                  onRequestDelete={() =>
-                    requestDeleteMember(
-                      slot,
-                      details[slot]?.name ?? "this Pokémon",
-                    )
-                  }
-                />
-              ))
-            : team.members.map((_, slot) => (
-                <View
-                  key={slot}
-                  className="h-44 rounded-card bg-surface/70"
-                />
-              ))}
-        </View>
-        {team.members.length > 1 && activeMovingSlot === null && (
-          <Text className="px-1 text-micro text-ink-subtle">
-            Hold and drag any Pokémon to reorder.
-          </Text>
-        )}
-        {team.members.length < MAX_TEAM_SIZE && (
-          <View className="gap-1.5">
-            <Link
-              href={{
-                pathname: "/teams/[id]/pick",
-                params: {
-                  id: isDraft ? "new" : team.id,
-                  field: "species",
-                  slot: "new",
-                },
-              }}
-              asChild
-            >
-              <Pressable
-                role="button"
-                className="h-16 flex-row items-center justify-center gap-2 rounded-card border border-dashed border-accent/40 bg-surface active:opacity-70"
-              >
-                <SymbolView
-                  name={{
-                    ios: "plus.circle.fill",
-                    android: "add_circle",
-                    web: "add_circle",
-                  }}
-                  tintColor={colors.accent}
-                  size={20}
-                />
-                <Text className="text-body font-semibold text-accent">
-                  Add Pokémon
-                </Text>
-              </Pressable>
-            </Link>
-            {isDraft && (
-              <Text className="px-1 text-center text-micro text-ink-subtle">
-                Add at least one Pokémon to save this team.
-              </Text>
+          <Divider />
+
+          <View className="gap-2">
+            <Label>Purpose</Label>
+            <Pills
+              options={TEAM_PURPOSES.map((p) => ({
+                value: p,
+                label: purposeName(p).replace("Battle ", ""),
+                a11yLabel: purposeName(p),
+                left: <PurposeIcon purpose={p} game={team.game} size={28} />,
+              }))}
+              value={team.purpose}
+              onChange={(p) => editTeam((t) => withPurpose(t, p))}
+              surface="card"
+            />
+          </View>
+
+          <View className="gap-2">
+            <Label>{isFrontier(team.purpose) ? "Level mode" : "Game"}</Label>
+            {isFrontier(team.purpose) ? (
+              <Segmented
+                options={[
+                  { value: "50", label: "Level 50" },
+                  { value: "open", label: "Open Level" },
+                ]}
+                value={team.levelMode}
+                onChange={(levelMode) => change({ levelMode })}
+                fill
+              />
+            ) : (
+              <Segmented
+                options={GAME_OPTIONS}
+                value={team.game}
+                onChange={(game) => change({ game })}
+                tone="accent"
+                fill
+              />
             )}
           </View>
+        </Card>
+
+        {issues.length > 0 && team.members.length > 0 && (
+          <View className="flex-row gap-3 rounded-card bg-amber-500/15 p-4">
+            <SymbolView
+              name={{
+                ios: "exclamationmark.triangle.fill",
+                android: "warning",
+                web: "warning",
+              }}
+              tintColor="#D97706"
+              size={22}
+            />
+            <View className="flex-1 gap-1">
+              <Text className="text-body font-semibold text-ink">
+                Can’t enter the {purposeName(team.purpose)} yet
+              </Text>
+              {issues.map((issue, i) => (
+                <Text key={i} className="text-callout text-ink-muted">
+                  {issueText(
+                    issue,
+                    (slot) => details[slot]?.name ?? "A Pokémon",
+                  )}
+                </Text>
+              ))}
+            </View>
+          </View>
         )}
-      </View>
 
-      {team.members.length > 0 && coverageReady && (
-        <TeamCoverageCard details={deferredDetails} game={team.game} />
-      )}
+        <View className="gap-2">
+          <SectionTitle
+            action={
+              <Text className="text-callout text-ink-subtle" style={TABULAR}>
+                {team.members.length} of {MAX_TEAM_SIZE}
+              </Text>
+            }
+          >
+            Pokémon
+          </SectionTitle>
 
-      <View className="gap-2">
-        <SectionTitle>Notes</SectionTitle>
-        <TextInput
-          className="min-h-24 rounded-card bg-surface p-4 text-body text-ink outline-none"
-          placeholder="Leads, strategy, what to watch for"
-          placeholderTextColor={colors["ink-subtle"]}
-          value={team.note}
-          onChangeText={(note) => change({ note })}
-          multiline
-          textAlignVertical="top"
-          maxLength={1000}
-        />
-      </View>
+          {activeMovingSlot !== null && (
+            <View className="flex-row items-center justify-between gap-2 rounded-tile border border-accent/40 bg-surface px-3 py-2">
+              <View className="flex-1 gap-0.5">
+                <Text
+                  className="text-caption font-semibold text-ink"
+                  numberOfLines={1}
+                >
+                  Reordering {details[activeMovingSlot]?.name ?? "Pokémon"}
+                </Text>
+                <Text className="text-micro text-ink-muted">
+                  Tap another Pokémon to swap slots
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <Pressable
+                  disabled={activeMovingSlot <= 0}
+                  onPress={() => {
+                    swapMembers(activeMovingSlot, activeMovingSlot - 1);
+                    setMovingSlot(activeMovingSlot - 1);
+                  }}
+                  aria-label="Move Pokémon up"
+                  className={`h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-60 ${
+                    activeMovingSlot <= 0 ? "opacity-35" : ""
+                  }`}
+                >
+                  <SymbolView
+                    name={{
+                      ios: "chevron.up",
+                      android: "keyboard_arrow_up",
+                      web: "keyboard_arrow_up",
+                    }}
+                    tintColor={colors.ink}
+                    size={16}
+                  />
+                </Pressable>
+                <Pressable
+                  disabled={activeMovingSlot >= team.members.length - 1}
+                  onPress={() => {
+                    swapMembers(activeMovingSlot, activeMovingSlot + 1);
+                    setMovingSlot(activeMovingSlot + 1);
+                  }}
+                  aria-label="Move Pokémon down"
+                  className={`h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-60 ${
+                    activeMovingSlot >= team.members.length - 1
+                      ? "opacity-35"
+                      : ""
+                  }`}
+                >
+                  <SymbolView
+                    name={{
+                      ios: "chevron.down",
+                      android: "keyboard_arrow_down",
+                      web: "keyboard_arrow_down",
+                    }}
+                    tintColor={colors.ink}
+                    size={16}
+                  />
+                </Pressable>
+                <Pressable
+                  onPress={() => setMovingSlot(null)}
+                  className="h-8 items-center justify-center rounded-full bg-accent px-3 active:opacity-70"
+                >
+                  <Text className="text-caption font-semibold text-on-accent">
+                    Done
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
 
-      {!isDraft && (
-        <>
-          <View className="flex-row gap-2.5">
-            {team.members.length > 0 && (
+          <View className="gap-2">
+            {cardsReady
+              ? team.members.map((member, slot) => (
+                  <DraggableMemberCard
+                    key={slot}
+                    team={team}
+                    slot={slot}
+                    member={member}
+                    memberCount={team.members.length}
+                    detail={details[slot] ?? null}
+                    selected={activeMovingSlot === slot}
+                    tapSwapActive={activeMovingSlot !== null}
+                    active={memberActive}
+                    hover={memberHover}
+                    lifted={memberLifted}
+                    dragX={memberDragX}
+                    dragY={memberDragY}
+                    rects={memberRects}
+                    onLayoutRect={(rect) => updateMemberRect(slot, rect)}
+                    onDragStart={() => {
+                      setMovingSlot(null);
+                      setDraggingMember(true);
+                      if (Platform.OS !== "web") Vibration.vibrate(15);
+                    }}
+                    onDragEnd={() => {
+                      if (!pendingMemberDrop.current) setDraggingMember(false);
+                    }}
+                    onMove={(from, to) => {
+                      pendingMemberDrop.current = true;
+                      moveMember(from, to);
+                    }}
+                    onHoldFallback={(s) => setMovingSlot(s)}
+                    onTapSwap={() => {
+                      if (
+                        activeMovingSlot !== null &&
+                        activeMovingSlot !== slot
+                      ) {
+                        swapMembers(activeMovingSlot, slot);
+                      }
+                      setMovingSlot(null);
+                    }}
+                    onRequestReplace={() =>
+                      router.push({
+                        pathname: "/teams/[id]/pick",
+                        params: { id: team.id, field: "species", slot },
+                      })
+                    }
+                    onRequestDelete={() =>
+                      requestDeleteMember(
+                        slot,
+                        details[slot]?.name ?? "this Pokémon",
+                      )
+                    }
+                  />
+                ))
+              : team.members.map((_, slot) => (
+                  <View
+                    key={slot}
+                    className="h-44 rounded-card bg-surface/70"
+                  />
+                ))}
+          </View>
+          {team.members.length > 1 && activeMovingSlot === null && (
+            <Text className="px-1 text-micro text-ink-subtle">
+              Hold and drag any Pokémon to reorder.
+            </Text>
+          )}
+          {team.members.length < MAX_TEAM_SIZE && (
+            <View className="gap-1.5">
               <Link
                 href={{
-                  pathname: "/teams/[id]/export",
-                  params: { id: team.id },
+                  pathname: "/teams/[id]/pick",
+                  params: {
+                    id: isDraft ? "new" : team.id,
+                    field: "species",
+                    slot: "new",
+                  },
                 }}
                 asChild
               >
                 <Pressable
                   role="button"
-                  className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-70"
+                  className="h-16 flex-row items-center justify-center gap-2 rounded-card border border-dashed border-accent/40 bg-surface active:opacity-70"
                 >
                   <SymbolView
                     name={{
-                      ios: "square.and.arrow.up",
-                      android: "share",
-                      web: "share",
+                      ios: "plus.circle.fill",
+                      android: "add_circle",
+                      web: "add_circle",
                     }}
                     tintColor={colors.accent}
-                    size={18}
+                    size={20}
                   />
-                  <Text className="text-callout font-semibold text-accent">
-                    Share text
+                  <Text className="text-body font-semibold text-accent">
+                    Add Pokémon
                   </Text>
                 </Pressable>
               </Link>
-            )}
-            <Pressable
-              onPress={duplicateTeam}
-              role="button"
-              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-70"
-            >
-              <SymbolView
-                name={{
-                  ios: "doc.on.doc",
-                  android: "content_copy",
-                  web: "content_copy",
-                }}
-                tintColor={colors.ink}
-                size={18}
-              />
-              <Text className="text-callout font-semibold text-ink">
-                Duplicate
-              </Text>
-            </Pressable>
-          </View>
+              {isDraft && (
+                <Text className="px-1 text-center text-micro text-ink-subtle">
+                  Add at least one Pokémon to save this team.
+                </Text>
+              )}
+            </View>
+          )}
+        </View>
 
-          <DeleteButton
-            onDelete={() => {
-              router.back();
-              deleteTeam(team.id);
-            }}
+        {team.members.length > 0 && coverageReady && (
+          <TeamCoverageCard details={deferredDetails} game={team.game} />
+        )}
+
+        <View className="gap-2">
+          <SectionTitle>Notes</SectionTitle>
+          <TextInput
+            className="min-h-24 rounded-card bg-surface p-4 text-body text-ink outline-none"
+            placeholder="Leads, strategy, what to watch for"
+            placeholderTextColor={colors["ink-subtle"]}
+            value={team.note}
+            onChangeText={(note) => change({ note })}
+            multiline
+            textAlignVertical="top"
+            maxLength={1000}
           />
-        </>
-      )}
+        </View>
+
+        {!isDraft && (
+          <>
+            <View className="flex-row gap-2.5">
+              {team.members.length > 0 && (
+                <Link
+                  href={{
+                    pathname: "/teams/[id]/export",
+                    params: { id: team.id },
+                  }}
+                  asChild
+                >
+                  <Pressable
+                    role="button"
+                    className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-70"
+                  >
+                    <SymbolView
+                      name={{
+                        ios: "square.and.arrow.up",
+                        android: "share",
+                        web: "share",
+                      }}
+                      tintColor={colors.accent}
+                      size={18}
+                    />
+                    <Text className="text-callout font-semibold text-accent">
+                      Share text
+                    </Text>
+                  </Pressable>
+                </Link>
+              )}
+              <Pressable
+                onPress={duplicateTeam}
+                role="button"
+                className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-tile bg-surface active:opacity-70"
+              >
+                <SymbolView
+                  name={{
+                    ios: "doc.on.doc",
+                    android: "content_copy",
+                    web: "content_copy",
+                  }}
+                  tintColor={colors.ink}
+                  size={18}
+                />
+                <Text className="text-callout font-semibold text-ink">
+                  Duplicate
+                </Text>
+              </Pressable>
+            </View>
+
+            <DeleteButton
+              onDelete={() => {
+                router.back();
+                deleteTeam(team.id);
+              }}
+            />
+          </>
+        )}
       </ScrollView>
 
       {showUndoBar && removedMember && (

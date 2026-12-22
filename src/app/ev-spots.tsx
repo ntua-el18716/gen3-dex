@@ -551,10 +551,7 @@ export default function EvSpotsScreen() {
                     <Tag>{`${leadTotalEvs} / ${MAX_EV_TOTAL}`}</Tag>
                   )}
                 </View>
-                <Text
-                  className="text-micro text-ink-muted"
-                  numberOfLines={1}
-                >
+                <Text className="text-micro text-ink-muted" numberOfLines={1}>
                   {lastAction ??
                     (expShareEnabled
                       ? `Lead ${leadTotalEvs}/${MAX_EV_TOTAL} · Share ${shareTotalEvs}/${MAX_EV_TOTAL}`

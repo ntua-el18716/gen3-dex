@@ -201,7 +201,8 @@ function buildHoennSections(
       id: "pre-badge-2",
       shortLabel: "1 Badge",
       title: "Pre-Badge 2 · Before Wattson",
-      subtitle: "Dewford, Granite Cave, Old Rod, Slateport, Mauville & Route 117",
+      subtitle:
+        "Dewford, Granite Cave, Old Rod, Slateport, Mauville & Route 117",
       unlockedMethods: ["old-rod"],
       grassLocations: [
         "MAP_GRANITE_CAVE_1F",
@@ -234,7 +235,8 @@ function buildHoennSections(
       id: "pre-badge-3",
       shortLabel: "2 Badges",
       title: "Pre-Badge 3 · Before Flannery",
-      subtitle: "Rock Smash, Fiery Path, Routes 112–114, Meteor Falls & Lavaridge",
+      subtitle:
+        "Rock Smash, Fiery Path, Routes 112–114, Meteor Falls & Lavaridge",
       unlockedMethods: ["rock-smash"],
       grassLocations: [
         "MAP_FIERY_PATH",
@@ -244,7 +246,11 @@ function buildHoennSections(
         "MAP_METEOR_FALLS_1F_1R",
         "MAP_JAGGED_PASS",
       ],
-      waterLocations: ["MAP_ROUTE111", "MAP_ROUTE114", "MAP_METEOR_FALLS_1F_1R"],
+      waterLocations: [
+        "MAP_ROUTE111",
+        "MAP_ROUTE114",
+        "MAP_METEOR_FALLS_1F_1R",
+      ],
       rockSmashLocations: [
         "MAP_GRANITE_CAVE_B2F",
         "MAP_ROUTE111",
@@ -296,7 +302,8 @@ function buildHoennSections(
       id: "pre-badge-7",
       shortLabel: "5–6 Badges",
       title: "Pre-Badge 7 · Surf, Safari Zone & East Hoenn",
-      subtitle: "Good/Super Rods, Routes 115–134, Safari Zone, Mt. Pyre & Shoal Cave",
+      subtitle:
+        "Good/Super Rods, Routes 115–134, Safari Zone, Mt. Pyre & Shoal Cave",
       unlockedMethods: ["surf", "good-rod", "super-rod"],
       grassLocations: [
         "MAP_ROUTE115",
@@ -367,9 +374,7 @@ function buildHoennSections(
         "MAP_SHOAL_CAVE_LOW_TIDE_INNER_ROOM",
       ],
       rockSmashLocations: ["MAP_SAFARI_ZONE_NORTHEAST"],
-      extraEncounters: [
-        { key: "MAP_ROUTE119", methods: ["feebas-spots"] },
-      ],
+      extraEncounters: [{ key: "MAP_ROUTE119", methods: ["feebas-spots"] }],
       staticLocations: [
         "MAP_ROUTE119_WEATHER_INSTITUTE_2F",
         "MAP_ROUTE119",
@@ -570,7 +575,8 @@ function buildKantoSections(
       id: "pre-badge-2",
       shortLabel: "1 Badge",
       title: "Pre-Badge 2 · Before Misty",
-      subtitle: "Mt. Moon, Cerulean, Routes 5–6, Vermilion, S.S. Anne & Diglett's Cave",
+      subtitle:
+        "Mt. Moon, Cerulean, Routes 5–6, Vermilion, S.S. Anne & Diglett's Cave",
       unlockedMethods: ["old-rod"],
       grassLocations: [
         "MAP_ROUTE3",
@@ -619,7 +625,8 @@ function buildKantoSections(
       id: "pre-badge-3",
       shortLabel: "2 Badges",
       title: "Pre-Badge 3 · Cut, Celadon, Saffron & Safari Zone",
-      subtitle: "Rock Tunnel, Pokémon Tower, Game Corner, Stones, Good/Super Rods & Fuchsia",
+      subtitle:
+        "Rock Tunnel, Pokémon Tower, Game Corner, Stones, Good/Super Rods & Fuchsia",
       unlockedMethods: ["good-rod", "super-rod"],
       grassLocations: [
         "MAP_ROUTE9",
@@ -732,7 +739,8 @@ function buildKantoSections(
       id: "pre-badge-8",
       shortLabel: "6–7 Badges",
       title: "Pre-Badge 8 · Strength, Seafoam & Sevii 1–3",
-      subtitle: "Seafoam Islands (Articuno), One–Three Island, Mt. Ember & Berry Forest",
+      subtitle:
+        "Seafoam Islands (Articuno), One–Three Island, Mt. Ember & Berry Forest",
       unlockedMethods: ["rock-smash"],
       grassLocations: [
         "MAP_SEAFOAM_ISLANDS_1F",
@@ -808,7 +816,8 @@ function buildKantoSections(
       id: "post-game",
       shortLabel: "Post-Game",
       title: "Post-Game · National Dex & Sevii 4–7",
-      subtitle: "Four–Seven Island, Breeding, Cerulean Cave (Mewtwo) & Roaming Beast",
+      subtitle:
+        "Four–Seven Island, Breeding, Cerulean Cave (Mewtwo) & Roaming Beast",
       grassLocations: [
         "MAP_THREE_ISLAND_PORT",
         "MAP_MT_EMBER_RUBY_PATH_1F",

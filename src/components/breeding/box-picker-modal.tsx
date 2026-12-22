@@ -131,151 +131,155 @@ export function BoxPickerModal({
           style={{ width: "100%", maxWidth: 420, maxHeight: "82%" }}
         >
           <View className="max-h-full w-full overflow-hidden rounded-card bg-surface">
-          {/* Header */}
-          <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
-            <View className="flex-1 gap-0.5">
-              <Text className="text-headline font-bold text-ink">
-                Load from Breeders Box
-              </Text>
-              <Text className="text-caption text-ink-muted">
-                Compatible 31-IV parents for {meta.species.name}
-              </Text>
-            </View>
-            <Pressable
-              onPress={onClose}
-              hitSlop={8}
-              aria-label="Close box picker"
-              className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
-            >
-              <SymbolView
-                name={{ ios: "xmark", android: "close", web: "close" }}
-                tintColor={colors.ink}
-                size={14}
-              />
-            </Pressable>
-          </View>
-
-          <Divider />
-
-          <FlatList
-            data={matches}
-            keyExtractor={(item) => item.breeder.id}
-            style={{ flexGrow: 0, flexShrink: 1 }}
-            ItemSeparatorComponent={() => <Divider className="ml-16" />}
-            ListEmptyComponent={
-              <View className="items-center gap-3 px-6 py-8">
-                <Text className="text-center text-callout text-ink-muted">
-                  No compatible breeders saved in your Box for{" "}
-                  {meta.species.name} yet.
+            {/* Header */}
+            <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
+              <View className="flex-1 gap-0.5">
+                <Text className="text-headline font-bold text-ink">
+                  Load from Breeders Box
                 </Text>
-                <Pressable
-                  onPress={() => {
-                    onClose();
-                    onAddNew();
-                  }}
-                  className="rounded-full bg-accent px-4 py-2 active:opacity-75"
-                >
-                  <Text className="text-caption font-bold text-on-accent">
-                    + Add 31-IV Breeder
-                  </Text>
-                </Pressable>
+                <Text className="text-caption text-ink-muted">
+                  Compatible 31-IV parents for {meta.species.name}
+                </Text>
               </View>
-            }
-            renderItem={({ item }) => {
-              const { breeder, canBeMother, canBeFather, matchingTargetHits } =
-                item;
-              const sp = speciesMap.get(breeder.pokemonId);
-              if (!sp) return null;
-              const isDitto = breeder.pokemonId === DITTO_ID;
-              const nature =
-                breeder.natureId !== null
-                  ? (naturesById.get(breeder.natureId) ?? null)
-                  : null;
-              const orderedIvs = DISPLAY_STATS.filter((s) =>
-                breeder.perfectIvs.includes(s),
-              );
+              <Pressable
+                onPress={onClose}
+                hitSlop={8}
+                aria-label="Close box picker"
+                className="h-8 w-8 items-center justify-center rounded-full bg-sunken active:opacity-70"
+              >
+                <SymbolView
+                  name={{ ios: "xmark", android: "close", web: "close" }}
+                  tintColor={colors.ink}
+                  size={14}
+                />
+              </Pressable>
+            </View>
 
-              return (
-                <View className="gap-2.5 px-4 py-3">
-                  <View className="flex-row items-center gap-3">
-                    <Sprite id={sp.id} size={40} game={game} />
-                    <View className="flex-1 gap-1">
-                      <View className="flex-row flex-wrap items-center gap-1.5">
-                        <Text className="text-body font-bold text-ink">
-                          {sp.name}
-                        </Text>
-                        <Text className="text-caption font-semibold text-ink-muted">
-                          {isDitto
-                            ? "Ditto"
-                            : breeder.gender === "male"
-                              ? "♂"
-                              : breeder.gender === "female"
-                                ? "♀"
-                                : ""}
-                        </Text>
-                        {nature && <Tag>{nature.name}</Tag>}
-                        {matchingTargetHits > 0 && (
-                          <Tag>{`${matchingTargetHits} target hit${matchingTargetHits === 1 ? "" : "s"}`}</Tag>
-                        )}
-                      </View>
+            <Divider />
 
-                      <View className="flex-row flex-wrap gap-1">
-                        {orderedIvs.map((stat) => {
-                          const isTarget = targetSet.has(stat);
-                          return (
-                            <View
-                              key={stat}
-                              className={`rounded-md px-1.5 py-0.5 ${
-                                isTarget ? "bg-accent/15" : "bg-sunken"
-                              }`}
-                            >
-                              <Text
-                                className={`text-micro font-bold ${
-                                  isTarget ? "text-accent" : "text-ink-muted"
+            <FlatList
+              data={matches}
+              keyExtractor={(item) => item.breeder.id}
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              ItemSeparatorComponent={() => <Divider className="ml-16" />}
+              ListEmptyComponent={
+                <View className="items-center gap-3 px-6 py-8">
+                  <Text className="text-center text-callout text-ink-muted">
+                    No compatible breeders saved in your Box for{" "}
+                    {meta.species.name} yet.
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      onClose();
+                      onAddNew();
+                    }}
+                    className="rounded-full bg-accent px-4 py-2 active:opacity-75"
+                  >
+                    <Text className="text-caption font-bold text-on-accent">
+                      + Add 31-IV Breeder
+                    </Text>
+                  </Pressable>
+                </View>
+              }
+              renderItem={({ item }) => {
+                const {
+                  breeder,
+                  canBeMother,
+                  canBeFather,
+                  matchingTargetHits,
+                } = item;
+                const sp = speciesMap.get(breeder.pokemonId);
+                if (!sp) return null;
+                const isDitto = breeder.pokemonId === DITTO_ID;
+                const nature =
+                  breeder.natureId !== null
+                    ? (naturesById.get(breeder.natureId) ?? null)
+                    : null;
+                const orderedIvs = DISPLAY_STATS.filter((s) =>
+                  breeder.perfectIvs.includes(s),
+                );
+
+                return (
+                  <View className="gap-2.5 px-4 py-3">
+                    <View className="flex-row items-center gap-3">
+                      <Sprite id={sp.id} size={40} game={game} />
+                      <View className="flex-1 gap-1">
+                        <View className="flex-row flex-wrap items-center gap-1.5">
+                          <Text className="text-body font-bold text-ink">
+                            {sp.name}
+                          </Text>
+                          <Text className="text-caption font-semibold text-ink-muted">
+                            {isDitto
+                              ? "Ditto"
+                              : breeder.gender === "male"
+                                ? "♂"
+                                : breeder.gender === "female"
+                                  ? "♀"
+                                  : ""}
+                          </Text>
+                          {nature && <Tag>{nature.name}</Tag>}
+                          {matchingTargetHits > 0 && (
+                            <Tag>{`${matchingTargetHits} target hit${matchingTargetHits === 1 ? "" : "s"}`}</Tag>
+                          )}
+                        </View>
+
+                        <View className="flex-row flex-wrap gap-1">
+                          {orderedIvs.map((stat) => {
+                            const isTarget = targetSet.has(stat);
+                            return (
+                              <View
+                                key={stat}
+                                className={`rounded-md px-1.5 py-0.5 ${
+                                  isTarget ? "bg-accent/15" : "bg-sunken"
                                 }`}
-                                style={TABULAR}
                               >
-                                31 {STAT_SHORT[stat]}
-                              </Text>
-                            </View>
-                          );
-                        })}
+                                <Text
+                                  className={`text-micro font-bold ${
+                                    isTarget ? "text-accent" : "text-ink-muted"
+                                  }`}
+                                  style={TABULAR}
+                                >
+                                  31 {STAT_SHORT[stat]}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
                       </View>
                     </View>
-                  </View>
 
-                  <View className="flex-row gap-2">
-                    {canBeMother && (
-                      <Pressable
-                        onPress={() => {
-                          onAssign("mother", [...breeder.perfectIvs]);
-                          onClose();
-                        }}
-                        className="flex-1 items-center justify-center rounded-tile bg-accent py-2 active:opacity-75"
-                      >
-                        <Text className="text-caption font-bold text-on-accent">
-                          {isDitto ? "Use as Ditto" : motherSlotLabel}
-                        </Text>
-                      </Pressable>
-                    )}
-                    {canBeFather && (
-                      <Pressable
-                        onPress={() => {
-                          onAssign("father", [...breeder.perfectIvs]);
-                          onClose();
-                        }}
-                        className="flex-1 items-center justify-center rounded-tile bg-accent py-2 active:opacity-75"
-                      >
-                        <Text className="text-caption font-bold text-on-accent">
-                          {fatherSlotLabel}
-                        </Text>
-                      </Pressable>
-                    )}
+                    <View className="flex-row gap-2">
+                      {canBeMother && (
+                        <Pressable
+                          onPress={() => {
+                            onAssign("mother", [...breeder.perfectIvs]);
+                            onClose();
+                          }}
+                          className="flex-1 items-center justify-center rounded-tile bg-accent py-2 active:opacity-75"
+                        >
+                          <Text className="text-caption font-bold text-on-accent">
+                            {isDitto ? "Use as Ditto" : motherSlotLabel}
+                          </Text>
+                        </Pressable>
+                      )}
+                      {canBeFather && (
+                        <Pressable
+                          onPress={() => {
+                            onAssign("father", [...breeder.perfectIvs]);
+                            onClose();
+                          }}
+                          className="flex-1 items-center justify-center rounded-tile bg-accent py-2 active:opacity-75"
+                        >
+                          <Text className="text-caption font-bold text-on-accent">
+                            {fatherSlotLabel}
+                          </Text>
+                        </Pressable>
+                      )}
+                    </View>
                   </View>
-                </View>
-              );
-            }}
-          />
+                );
+              }}
+            />
           </View>
         </ModalCardMotion>
       </View>
