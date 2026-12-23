@@ -3,12 +3,17 @@ import { LinearGradient } from "expo-linear-gradient";
 import { memo } from "react";
 import { Text, View } from "react-native";
 
-import type { PokemonListItem } from "@/db/queries";
+import { GRID_SPRITE } from "@/lib/app-info";
 import { useColors } from "@/theme/theme";
 
 import { ScalePressable } from "./motion";
 import { PokeballMark } from "./pokeball-mark";
-import { dexNumber, TrackerMarks, useTypeGradient } from "./pokemon-row";
+import {
+  dexNumber,
+  TrackerMarks,
+  useTypeGradient,
+  type PokemonCardProps,
+} from "./pokemon-row";
 import { Sprite } from "./sprite";
 import { TypeBadge } from "./type-badge";
 
@@ -16,20 +21,15 @@ import { TypeBadge } from "./type-badge";
 export const PokemonCard = memo(function PokemonCard({
   pokemon,
   width,
+  name,
+  number,
+  speciesId,
+  note,
   caught = false,
   shiny = false,
-  displayDexNumber,
   onToggleCaught,
   onToggleShiny,
-}: {
-  pokemon: PokemonListItem;
-  width: number;
-  caught?: boolean;
-  shiny?: boolean;
-  displayDexNumber?: number;
-  onToggleCaught?: (id: number) => void;
-  onToggleShiny?: (id: number) => void;
-}) {
+}: PokemonCardProps & { width: number }) {
   const colors = useColors();
   const gradient = useTypeGradient(pokemon);
   return (
@@ -56,23 +56,33 @@ export const PokemonCard = memo(function PokemonCard({
           />
           <View className="w-full flex-row items-center justify-between pl-3 pr-1.5">
             <Text className="text-caption font-semibold text-ink-subtle">
-              {dexNumber(displayDexNumber ?? pokemon.id)}
+              {dexNumber(number)}
             </Text>
+            {note && (
+              <Text className="text-caption font-semibold text-ink-muted">
+                {note}
+              </Text>
+            )}
             <TrackerMarks
-              id={pokemon.id}
-              name={pokemon.name}
+              id={speciesId}
+              name={name}
               caught={caught}
               shiny={shiny}
               onToggleCaught={onToggleCaught}
               onToggleShiny={onToggleShiny}
             />
           </View>
-          {/* 2× keeps the pixel art evenly scaled. */}
-          <Sprite id={pokemon.id} size={128} shiny={shiny} />
+          {/* The sprite may overlap the marks above: taps go through it. */}
+          <View
+            pointerEvents="none"
+            style={{ marginVertical: -GRID_SPRITE.overlap }}
+          >
+            <Sprite id={pokemon.id} size={GRID_SPRITE.size} shiny={shiny} />
+          </View>
         </View>
         <View className="items-center gap-2 px-2 py-3">
           <Text className="text-headline font-bold text-ink" numberOfLines={1}>
-            {pokemon.name}
+            {name}
           </Text>
           <View className="flex-row gap-1">
             <TypeBadge type={pokemon.type1} small />

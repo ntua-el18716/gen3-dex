@@ -6,6 +6,7 @@ import { Pressable, Text, View } from "react-native";
 
 import type { PokemonListItem } from "@/db/queries";
 import { spriteColors } from "@/generated/sprite-colors";
+import { CARD_SPRITE } from "@/lib/app-info";
 import type { ListLayout } from "@/state/list-layout";
 import { hexToRgb, mix, typeColor, vivid } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
@@ -15,6 +16,9 @@ import { PokeballIcon, PokeballMark } from "./pokeball-mark";
 import { Sprite } from "./sprite";
 import { TypeBadge } from "./type-badge";
 import { TABULAR } from "./ui";
+
+/** Width of the sprite's column, whatever its size. */
+const SPRITE_COLUMN = 92;
 
 /** Card height plus the gap around it; every row is exactly this tall. */
 export const ROW_HEIGHT = 80;
@@ -48,7 +52,7 @@ export function useTypeGradient(
   return [mix(first, surface, 0.3), mix(second, surface, 0.14)] as const;
 }
 
-const SHINY_GOLD = "#E2B33C";
+export const SHINY_GOLD = "#E2B33C";
 
 /**
  * Quiet inline caught / shiny toggles for list rows and grid cards.
@@ -143,25 +147,36 @@ export function TrackerMarks({
   );
 }
 
-/** One Pokémon in the phone list: a card washed in its types' colours. */
+/** What a Pokédex row and a grid card both show. */
+export type PokemonCardProps = {
+  pokemon: Pick<PokemonListItem, "id" | "type1" | "type2">;
+  /** What the card says: a form's name differs from its species'. */
+  name: string;
+  /** The Pokédex number to show: National or regional. */
+  number: number;
+  /** Whose caught and shiny marks these are (a form counts as its species). */
+  speciesId: number;
+  /** A short extra, e.g. "Speed 180" when sorting by Speed. */
+  note?: string | null;
+  caught?: boolean;
+  shiny?: boolean;
+  onToggleCaught?: (speciesId: number) => void;
+  onToggleShiny?: (speciesId: number) => void;
+};
+
+/** One Pokémon in the phone list: a card washed in its own colours. */
 export const PokemonRow = memo(function PokemonRow({
   pokemon,
   layout,
+  name,
+  number,
+  speciesId,
+  note,
   caught = false,
   shiny = false,
-  displayDexNumber,
   onToggleCaught,
   onToggleShiny,
-}: {
-  pokemon: PokemonListItem;
-  layout: ListLayout;
-  caught?: boolean;
-  shiny?: boolean;
-  /** Optional override (e.g. Hoenn Dex number when filtered to Hoenn). */
-  displayDexNumber?: number;
-  onToggleCaught?: (id: number) => void;
-  onToggleShiny?: (id: number) => void;
-}) {
+}: PokemonCardProps & { layout: ListLayout }) {
   const colors = useColors();
   const gradient = useTypeGradient(pokemon);
   const left = layout === "sprite-left";
@@ -202,23 +217,31 @@ export const PokemonRow = memo(function PokemonRow({
                   className="shrink text-headline font-bold text-ink"
                   numberOfLines={1}
                 >
-                  {pokemon.name}
+                  {name}
                 </Text>
                 <Text
                   className="text-caption font-semibold text-ink-subtle"
                   style={TABULAR}
                 >
-                  {dexNumber(displayDexNumber ?? pokemon.id)}
+                  {dexNumber(number)}
                 </Text>
               </View>
               <View className="flex-row items-center justify-between gap-2">
-                <View className="flex-row gap-1.5">
+                <View className="flex-row items-center gap-1.5">
                   <TypeBadge type={pokemon.type1} small />
                   {pokemon.type2 && <TypeBadge type={pokemon.type2} small />}
+                  {note && (
+                    <Text
+                      className="text-caption font-semibold text-ink-muted"
+                      style={TABULAR}
+                    >
+                      {note}
+                    </Text>
+                  )}
                 </View>
                 <TrackerMarks
-                  id={pokemon.id}
-                  name={pokemon.name}
+                  id={speciesId}
+                  name={name}
                   caught={caught}
                   shiny={shiny}
                   onToggleCaught={onToggleCaught}
@@ -226,8 +249,13 @@ export const PokemonRow = memo(function PokemonRow({
                 />
               </View>
             </View>
-            <View className="mx-2.5">
-              <Sprite id={pokemon.id} size={72} shiny={shiny} />
+            <View
+              style={{
+                marginHorizontal: (SPRITE_COLUMN - CARD_SPRITE.size) / 2,
+                marginVertical: -CARD_SPRITE.overlap,
+              }}
+            >
+              <Sprite id={pokemon.id} size={CARD_SPRITE.size} shiny={shiny} />
             </View>
           </View>
         </ScalePressable>

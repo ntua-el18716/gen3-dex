@@ -8,7 +8,7 @@ import { dexNumber, useTypeGradient } from "@/components/pokemon-row";
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
 import type { PokemonType } from "@/db/schema";
-import { STAGE_SPRITE } from "@/lib/app-info";
+import { CARD_SPRITE } from "@/lib/app-info";
 
 /** One stage of an evolution family; the Pokémon on screen has a border. */
 export function StageCard({
@@ -41,8 +41,8 @@ export function StageCard({
         style={{ position: "absolute", left: -14, top: -12 }}
       />
       <View className="flex-row items-center gap-3 p-2 pr-3">
-        <View style={{ marginVertical: -STAGE_SPRITE.overlap }}>
-          <Sprite id={node.id} size={STAGE_SPRITE.size} />
+        <View style={{ marginVertical: -CARD_SPRITE.overlap }}>
+          <Sprite id={node.id} size={CARD_SPRITE.size} />
         </View>
         <View className="flex-1 gap-1.5">
           <View className="flex-row items-baseline gap-2">

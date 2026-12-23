@@ -19,7 +19,10 @@ export const BREEDING_EXAMPLE_ID = 373;
 export const EVERSTONE_ID = 195;
 
 /**
- * Sprites on evolution cards: the drawn size, and how far the empty space
- * around the Pokémon may overlap the card's padding.
+ * Sprites on cards: the drawn size, and how far the empty space around the
+ * Pokémon may overlap what's above and below it. CARD_SPRITE is for the
+ * Pokédex rows and evolution cards, GRID_SPRITE for the wide-screen grid
+ * (twice the game's own size, so the pixels stay even).
  */
-export const STAGE_SPRITE = { size: 72, overlap: 0 };
+export const CARD_SPRITE = { size: 72, overlap: 0 };
+export const GRID_SPRITE = { size: 128, overlap: 0 };

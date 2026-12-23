@@ -350,7 +350,9 @@ export default function PokedexScreen() {
         <PokemonRow
           pokemon={item}
           layout={layout}
-          displayDexNumber={dexId}
+          name={item.name}
+          number={dexId}
+          speciesId={item.id}
           caught={isCaught}
           shiny={isShiny}
           onToggleCaught={showTracker ? handleToggleCaught : undefined}
@@ -360,7 +362,9 @@ export default function PokedexScreen() {
         <PokemonCard
           pokemon={item}
           width={cardWidth}
-          displayDexNumber={dexId}
+          name={item.name}
+          number={dexId}
+          speciesId={item.id}
           caught={isCaught}
           shiny={isShiny}
           onToggleCaught={showTracker ? handleToggleCaught : undefined}
