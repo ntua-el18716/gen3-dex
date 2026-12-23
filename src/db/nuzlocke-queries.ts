@@ -278,3 +278,6 @@ export function getNuzlockeLocations(db: Db, game: Game): NuzlockeLocation[] {
   }));
   return [starterLocation, ...places];
 }
+
+/** Places whose Pokémon is given to you, not caught. */
+export const GIFT_KINDS: readonly NuzlockeLocation["kind"][] = ["starter"];

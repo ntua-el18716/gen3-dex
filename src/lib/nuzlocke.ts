@@ -65,6 +65,9 @@ export type NuzlockeState = {
 
 export const MAX_PARTY_SIZE = 6;
 
+/** Milestones in a run: 8 Gyms, the Elite Four and the Champion. */
+export const MAX_MILESTONES = 10;
+
 export const EMPTY_NUZLOCKE_STATE: NuzlockeState = {
   runs: [],
   activeRunId: null,
@@ -319,7 +322,7 @@ export function inductHallOfFame(
   }));
   return {
     ...run,
-    badges: 10,
+    badges: MAX_MILESTONES,
     hallOfFame: {
       inductedAt: now,
       champions,
@@ -438,7 +441,7 @@ export function parseNuzlockeState(raw: string | null): NuzlockeState {
         },
         badges:
           typeof r.badges === "number"
-            ? Math.max(0, Math.min(10, Math.floor(r.badges)))
+            ? Math.max(0, Math.min(MAX_MILESTONES, Math.floor(r.badges)))
             : 0,
         encounters,
         createdAt: typeof r.createdAt === "number" ? r.createdAt : Date.now(),

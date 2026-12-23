@@ -11,12 +11,11 @@ import { Card, Chevron, Label, Segmented, TABULAR, Tag } from "@/components/ui";
 import { useDb } from "@/db";
 import { getEggMoveBreeding } from "@/db/breeding-queries";
 import type { LearnsetMove, LearnsetSection } from "@/db/queries";
-import { getMoveObtainInfo } from "@/db/reference-queries";
 import type { Game, LearnMethod } from "@/db/schema";
 import { formatFatherLearn } from "@/lib/breeding";
-import { damageClass } from "@/lib/damage-class";
 import { GAME_INFO } from "@/lib/games";
-import { formatCost, ITEM_LOCATION_KIND_LABELS } from "@/lib/reference-labels";
+
+import { moveCategory, MoveExtraTags, MoveObtainHint } from "./move-extras";
 
 const METHOD_LABELS: Record<LearnMethod, string> = {
   level: "Level up",
@@ -107,7 +106,7 @@ function MoveRow({
   first: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const cls = damageClass(move);
+  const cls = moveCategory(move);
   const label =
     move.method === "level"
       ? String(move.level)
@@ -176,10 +175,11 @@ function MoveRow({
                   game={game}
                 />
               )}
-              <View className="flex-row items-center gap-1.5">
+              <View className="flex-row flex-wrap items-center gap-1.5">
                 <Tag>{`PP ${move.pp}`}</Tag>
                 <Tag>{cls[0]!.toUpperCase() + cls.slice(1)}</Tag>
                 {move.makesContact && <Tag>Contact</Tag>}
+                <MoveExtraTags move={move} />
                 <View className="flex-1" />
                 <Link
                   href={{ pathname: "/move/[id]", params: { id: move.moveId } }}
@@ -293,82 +293,6 @@ function EggMoveHint({
             ))}
           </View>
         )}
-        <Text className="text-caption text-ink-muted">{summary}</Text>
-      </Pressable>
-    </Link>
-  );
-}
-
-/**
- * Compact inline TM/HM or Move Tutor location hint inside an expanded move row.
- */
-function MoveObtainHint({
-  moveId,
-  method,
-  game,
-}: {
-  moveId: number;
-  method: "machine" | "tutor";
-  game: Game;
-}) {
-  const db = useDb();
-  const info = useMemo(
-    () => getMoveObtainInfo(db, moveId, game),
-    [db, moveId, game],
-  );
-
-  let title: string;
-  let summary: string;
-
-  if (method === "machine") {
-    title = info.machine
-      ? `Where to get ${info.machine}`
-      : "Where to get TM/HM";
-    if (info.machineLocations.length === 0) {
-      summary = `Not found on the map in ${GAME_INFO[game].name}`;
-    } else {
-      const shown = info.machineLocations.slice(0, 2).map((l) => {
-        const cost = formatCost(l.cost, l.costUnit);
-        return cost
-          ? `${l.locationName} (${cost})`
-          : `${l.locationName} (${ITEM_LOCATION_KIND_LABELS[l.kind]})`;
-      });
-      const extra =
-        info.machineLocations.length > shown.length
-          ? ` +${info.machineLocations.length - shown.length} more`
-          : "";
-      summary = shown.join(" · ") + extra;
-    }
-  } else {
-    title = "Move Tutor";
-    if (info.tutors.length === 0) {
-      summary = `No tutor in ${GAME_INFO[game].name}`;
-    } else {
-      summary = info.tutors
-        .map((t) => {
-          const cost = formatCost(t.cost, t.costUnit);
-          return cost
-            ? `${t.locationName} (${cost})`
-            : `${t.locationName} (Once per save)`;
-        })
-        .join(" · ");
-    }
-  }
-
-  return (
-    <Link
-      href={
-        method === "machine" && info.machineItemId !== null
-          ? { pathname: "/item/[id]", params: { id: info.machineItemId } }
-          : { pathname: "/move/[id]", params: { id: moveId } }
-      }
-      asChild
-    >
-      <Pressable className="gap-0.5 rounded-tile bg-sunken px-3 py-2 active:opacity-70">
-        <View className="flex-row items-center justify-between gap-2">
-          <Text className="text-caption font-semibold text-ink">{title}</Text>
-          <Chevron />
-        </View>
         <Text className="text-caption text-ink-muted">{summary}</Text>
       </Pressable>
     </Link>

@@ -13,6 +13,7 @@ import {
   createRun,
   evolveEncounter,
   inductHallOfFame,
+  MAX_MILESTONES,
   moveEncounterPlacement,
   parseNuzlockeState,
   removeEncounter,
@@ -114,7 +115,7 @@ export function NuzlockeProvider({ children }: { children: ReactNode }) {
 
   const setBadges = useCallback(
     (id: string, badges: number) => {
-      const clamped = Math.max(0, Math.min(10, badges));
+      const clamped = Math.max(0, Math.min(MAX_MILESTONES, badges));
       updateRun(id, (r) => ({ ...r, badges: clamped }));
     },
     [updateRun],

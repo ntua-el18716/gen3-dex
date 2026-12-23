@@ -7,7 +7,7 @@ const PIXELATED =
     ? ({ imageRendering: "pixelated" } as unknown as ImageStyle)
     : null;
 
-/** A Gen 3 item icon (24×24 stored at 4× for crisp rendering on Android). */
+/** A game item icon (stored enlarged so it stays crisp; `npm run item-icons`). */
 export function ItemIcon({
   id,
   size = 28,
@@ -19,6 +19,8 @@ export function ItemIcon({
   if (!source) return <View style={{ width: size, height: size }} />;
   return (
     <Image
+      // Android fades every image in over 300 ms; these are local files.
+      fadeDuration={0}
       source={source}
       style={[{ width: size, height: size }, PIXELATED]}
       accessibilityIgnoresInvertColors

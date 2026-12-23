@@ -3,13 +3,14 @@ import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Platform, Share } from "react-native";
+import { APP_NAME, APP_SLUG } from "@/lib/app-info";
 
 /** Default dated filename for exported backup JSON files. */
 export function backupFilename(now = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
-  return `gen3-companion-backup-${y}-${m}-${d}.json`;
+  return `${APP_SLUG}-backup-${y}-${m}-${d}.json`;
 }
 
 /** Copies backup JSON to the system clipboard. */
@@ -56,7 +57,7 @@ export async function exportBackupFile(
       await file.write(json);
       await Sharing.shareAsync(file.uri, {
         mimeType: "application/json",
-        dialogTitle: "Save Gen 3 Companion Backup",
+        dialogTitle: `Save ${APP_NAME} backup`,
         UTI: "public.json",
       });
       return "shared";

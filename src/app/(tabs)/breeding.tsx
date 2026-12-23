@@ -30,6 +30,7 @@ import {
   type BreedingGoalMeta,
 } from "@/db/breeding-queries";
 import { listNatures } from "@/db/team-queries";
+import { BREEDING_EXAMPLE_ID, EVERSTONE_ID } from "@/lib/app-info";
 import {
   defaultBreederGender,
   type BreedingGoal,
@@ -42,9 +43,7 @@ import { useColors } from "@/theme/theme";
 
 type BreedingTab = "goals" | "breeders" | "rules";
 
-const ITEM_EVERSTONE = 195;
-
-/** Optional Breeding tab: Goal Pokémon planner, 31-IV Breeders Box, and Gen 3 Rules. */
+/** Optional Breeding tab: Goal Pokémon planner, 31-IV Breeders Box, and the Day Care rules. */
 export default function BreedingScreen() {
   const db = useDb();
   const colors = useColors();
@@ -171,7 +170,7 @@ export default function BreedingScreen() {
       <ScrollView contentContainerClassName="pb-12">
         <ScreenHeader
           title="Breeding"
-          subtitle={`Goals, 31-IV Box & Gen 3 odds · ${GAME_INFO[game].name}`}
+          subtitle={`Goals, 31-IV box & exact odds · ${GAME_INFO[game].name}`}
           actions={
             <IconButton
               name={{ ios: "plus", android: "add", web: "add" }}
@@ -211,10 +210,14 @@ export default function BreedingScreen() {
               <Card className="items-center gap-4 px-5 py-7">
                 <View className="flex-row items-center gap-2">
                   <View className="h-12 w-12 items-center justify-center rounded-tile bg-sunken">
-                    <Sprite id={373} size={42} game={deferredGame} />
+                    <Sprite
+                      id={BREEDING_EXAMPLE_ID}
+                      size={42}
+                      game={deferredGame}
+                    />
                   </View>
                   <View className="h-12 w-12 items-center justify-center rounded-tile bg-sunken">
-                    <ItemIcon id={ITEM_EVERSTONE} size={30} />
+                    <ItemIcon id={EVERSTONE_ID} size={30} />
                   </View>
                   <View className="h-12 w-12 items-center justify-center rounded-tile bg-sunken">
                     <Sprite id={132} size={40} game={deferredGame} />
@@ -228,7 +231,7 @@ export default function BreedingScreen() {
                   <Text className="text-center text-callout text-ink-muted">
                     Pick a target Pokémon, Egg Moves, Nature, and 31 IVs — like
                     a 3×31 Battle Frontier sweeper. Track your ladder from 0 →
-                    1×31 → 2×31 → 3×31 with exact Gen 3 odds.
+                    1×31 → 2×31 → 3×31 with the game&apos;s exact odds.
                   </Text>
                 </View>
 

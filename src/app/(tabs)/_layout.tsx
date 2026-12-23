@@ -16,6 +16,9 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Tabs you're not on don't re-render (a game switch re-renders every
+        // mounted screen otherwise); they catch up when you open them.
+        freezeOnBlur: true,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors["ink-subtle"],
         tabBarStyle: {
@@ -94,6 +97,7 @@ export default function TabLayout() {
           ),
         }}
       />
+      {/* Optional (Settings → Optional tabs): href null hides the tab. */}
       <Tabs.Screen
         name="nuzlocke"
         options={{
@@ -101,11 +105,7 @@ export default function TabLayout() {
           href: showNuzlockeTab ? "/nuzlocke" : null,
           tabBarIcon: ({ color, size }) => (
             <TabIcon
-              name={{
-                ios: "shield.fill",
-                android: "shield",
-                web: "shield",
-              }}
+              name={{ ios: "shield.fill", android: "shield", web: "shield" }}
               color={color}
               size={size}
             />
@@ -137,11 +137,7 @@ export default function TabLayout() {
           href: showOakTab ? "/oak" : null,
           tabBarIcon: ({ color, size }) => (
             <TabIcon
-              name={{
-                ios: "leaf.fill",
-                android: "park",
-                web: "park",
-              }}
+              name={{ ios: "leaf.fill", android: "park", web: "park" }}
               color={color}
               size={size}
             />

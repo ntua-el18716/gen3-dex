@@ -10,7 +10,7 @@ const PIXELATED =
     : null;
 
 /**
- * A trainer's battle picture from the game (64×64, stored at 4× like the
+ * A trainer's battle picture from the game (stored at 4× like the
  * Pokémon sprites; see scripts/trainers). Leaves an empty square for a
  * trainer without one, so layouts don't jump.
  */
@@ -20,7 +20,7 @@ export function TrainerPic({
   size,
 }: {
   game: Game;
-  /** pret constant, e.g. TRAINER_ROXANNE_1. */
+  /** The trainer's key in the database. */
   trainerKey: string;
   size: number;
 }) {
@@ -28,6 +28,8 @@ export function TrainerPic({
   if (!source) return <View style={{ width: size, height: size }} />;
   return (
     <Image
+      // Android fades every image in over 300 ms; these are local files.
+      fadeDuration={0}
       source={source}
       style={[{ width: size, height: size }, PIXELATED]}
       accessibilityIgnoresInvertColors

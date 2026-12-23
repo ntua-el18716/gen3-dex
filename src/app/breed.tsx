@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { useDb } from "@/db";
 import { getEggMoveBreeding } from "@/db/breeding-queries";
+import { GENERATION } from "@/lib/app-info";
 import {
   DITTO_ID,
   formatEggGroups,
@@ -28,7 +29,7 @@ import { GAME_INFO } from "@/lib/games";
 import { useCurrentGame } from "@/state/current-game";
 
 /**
- * How to breed an egg move onto a Pokémon in the current Gen 3 game:
+ * How to breed an egg move onto a Pokémon in the current game:
  * required mother/incense, direct fathers, Smeargle Sketch, or multi-step
  * breeding chains. Opened with ?pokemon=<id>&move=<id>.
  */
@@ -133,7 +134,7 @@ export default function BreedScreen() {
             {mother.dittoOnly ? (
               <Tag>Ditto breeding</Tag>
             ) : (
-              <Tag>Gen 3: father passes egg moves</Tag>
+              <Tag>The father passes egg moves</Tag>
             )}
           </View>
         </View>
@@ -160,7 +161,7 @@ export default function BreedScreen() {
             </Text>
           ) : (
             <Text className="text-caption text-ink-subtle">
-              No compatible breeding chain exists in any Gen 3 GBA game.
+              No compatible breeding chain exists in any Gen {GENERATION} game.
             </Text>
           )}
         </Card>

@@ -10,6 +10,7 @@ import {
 import { isUnusedMap } from "@/lib/places";
 
 import type { Db } from "./queries";
+import { listSpecies } from "./team-queries";
 import {
   EGG_GROUPS,
   encounter,
@@ -614,4 +615,9 @@ export function getBreedableGoalIds(db: Db): Set<number> {
 
   breedableIdsCache.set(db, breedable);
   return breedable;
+}
+
+/** Every species to breed for. (Gen 4 leaves out forms here.) */
+export function listBreedingSpecies(db: Db) {
+  return listSpecies(db);
 }

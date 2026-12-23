@@ -1,21 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from "react-native-reanimated";
 
 import { ScalePressable } from "@/components/motion";
 
 import {
   Card,
   Divider,
-  Label,
   SectionTitle,
   Segmented,
   TABULAR,
@@ -44,6 +36,8 @@ import { statRange } from "@/lib/stats";
 import { useDexTracker } from "@/state/dex-tracker";
 import { mix } from "@/theme/colors";
 import { useColors, usePalette } from "@/theme/theme";
+
+import { AnimatedStatBar, Figure, InfoRow } from "./page-parts";
 
 const STAT_ROWS = DISPLAY_STATS.map((stat) => ({
   stat,
@@ -433,40 +427,6 @@ export function OverviewPage({
   );
 }
 
-/** A tile for one computed value. */
-function Figure({
-  label,
-  icon,
-  value,
-  note,
-  children,
-}: {
-  label: string;
-  icon?: ReactNode;
-  value?: string;
-  note: string;
-  children?: ReactNode;
-}) {
-  return (
-    <Card className="flex-1 p-4">
-      <View className="flex-row items-center gap-1.5">
-        {icon}
-        <Label>{label}</Label>
-      </View>
-      {value !== undefined && (
-        <Text
-          className="mt-1 text-title font-bold tracking-tight text-ink"
-          style={TABULAR}
-        >
-          {value}
-        </Text>
-      )}
-      {children}
-      <Text className="mt-0.5 text-caption text-ink-subtle">{note}</Text>
-    </Card>
-  );
-}
-
 const LEVELS = [50, 100] as const;
 const LEVEL_OPTIONS = LEVELS.map((l) => ({ value: l, label: `Lv ${l}` }));
 
@@ -540,73 +500,6 @@ function BaseStats({ pokemon }: { pokemon: PokemonDetail }) {
           </Text>
         </View>
       </Card>
-    </View>
-  );
-}
-
-function AnimatedStatBar({ base, index }: { base: number; index: number }) {
-  // 255 is the highest base stat a Pokémon can have.
-  const target = (base / 255) * 100;
-  const pct = useSharedValue(0);
-
-  useEffect(() => {
-    pct.set(
-      withDelay(
-        index * 35,
-        withTiming(target, {
-          duration: 380,
-          easing: Easing.out(Easing.cubic),
-        }),
-      ),
-    );
-  }, [index, pct, target]);
-
-  const fillStyle = useAnimatedStyle(() => ({
-    width: `${pct.get()}%`,
-  }));
-
-  return (
-    <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
-      <Animated.View
-        style={[
-          {
-            height: "100%",
-            borderRadius: 999,
-            backgroundColor: barColorHex(base),
-          },
-          fillStyle,
-        ]}
-      />
-    </View>
-  );
-}
-
-function barColorHex(base: number): string {
-  if (base < 50) return "#f87171";
-  if (base < 80) return "#fb923c";
-  if (base < 100) return "#facc15";
-  if (base < 120) return "#84cc16";
-  return "#10b981";
-}
-
-function InfoRow({
-  icon,
-  label,
-  value,
-}: {
-  icon?: ReactNode;
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <View className="flex-row items-center gap-4 px-4 py-3">
-      <View className="flex-row items-center gap-2">
-        {icon}
-        <Text className="text-body text-ink-muted">{label}</Text>
-      </View>
-      <Text className="flex-1 text-right text-body font-semibold text-ink">
-        {value}
-      </Text>
     </View>
   );
 }

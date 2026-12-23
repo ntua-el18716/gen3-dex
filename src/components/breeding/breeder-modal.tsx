@@ -17,9 +17,12 @@ import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
 import { Divider, Label, SearchField } from "@/components/ui";
 import { useDb } from "@/db";
-import { getBreedingSpeciesMap } from "@/db/breeding-queries";
+import {
+  getBreedingSpeciesMap,
+  listBreedingSpecies,
+} from "@/db/breeding-queries";
 import type { Game, Stat } from "@/db/schema";
-import { listNatures, listSpecies } from "@/db/team-queries";
+import { listNatures } from "@/db/team-queries";
 import { DITTO_ID, formatEggGroups } from "@/lib/breeding";
 import {
   allowedBreederGenders,
@@ -112,7 +115,7 @@ function BreederModalContent({
   const db = useDb();
   const colors = useColors();
 
-  const allSpecies = useMemo(() => listSpecies(db), [db]);
+  const allSpecies = useMemo(() => listBreedingSpecies(db), [db]);
   const speciesMap = useMemo(() => getBreedingSpeciesMap(db), [db]);
   const allNatures = useMemo(() => listNatures(db), [db]);
 
@@ -372,7 +375,7 @@ function BreederModalContent({
                       />
                       <Text className="flex-1 text-caption text-red-500">
                         {selectedSpecies.name} is in the Undiscovered Egg Group
-                        and cannot breed in Gen 3.
+                        and can&apos;t breed.
                       </Text>
                     </View>
                   )}
@@ -478,7 +481,7 @@ function BreederModalContent({
                       </View>
                     </View>
 
-                    {/* 4. Nature (optional, great for Ditto / Mothers in Emerald) */}
+                    {/* 4. Nature (optional, for the Everstone) */}
                     <View className="gap-2">
                       <View className="flex-row items-center justify-between">
                         <Label>Nature (Optional)</Label>

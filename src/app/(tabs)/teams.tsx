@@ -8,7 +8,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { TeamCard } from "@/components/teams/team-card";
 import { Card, IconButton, SectionTitle, Segmented } from "@/components/ui";
 import { purposeName } from "@/lib/team-labels";
-import { isFrontier, TEAM_PURPOSES } from "@/lib/teams";
+import { NEW_FRONTIER_TEAM, isFrontier, TEAM_PURPOSES } from "@/lib/teams";
 import { useCurrentGame } from "@/state/current-game";
 import { useTeams } from "@/state/teams";
 import { useColors } from "@/theme/theme";
@@ -25,7 +25,7 @@ export default function TeamsScreen() {
 
   const create = () => {
     setMovingTeamId(null);
-    startDraft(game, filter === "frontier" ? "frontier" : "walkthrough");
+    startDraft(game, filter === "frontier" ? NEW_FRONTIER_TEAM : "walkthrough");
     router.push({ pathname: "/teams/[id]", params: { id: "new" } });
   };
 

@@ -14,6 +14,8 @@ import {
 } from "@/lib/places";
 import { useColors } from "@/theme/theme";
 
+import { MapLink } from "./page-parts";
+
 const METHOD_ICON: Record<EncounterMethod, SymbolViewProps["name"]> = {
   grass: { ios: "leaf.fill", android: "grass", web: "grass" },
   surf: { ios: "water.waves", android: "waves", web: "waves" },
@@ -48,7 +50,7 @@ export function LocationsPage({
   return (
     <View className="gap-2 px-4 pb-12 pt-5">
       {(places.length > 0 || oneTime.length > 0) && (
-        <MapLink pokemonId={pokemonId} />
+        <MapLink pokemonId={pokemonId} label="Show on the Town Map" />
       )}
       {places.length === 0 && oneTime.length === 0 ? (
         <Card className="gap-1 p-4">
@@ -164,34 +166,6 @@ function PlaceLink({ id, name }: { id: number; name: string }) {
     <Link href={{ pathname: "/places/[id]", params: { id } }} asChild>
       <Pressable className="flex-row items-center gap-1 px-4 pb-2 pt-3.5 active:opacity-60">
         <Text className="flex-1 text-body font-semibold text-ink">{name}</Text>
-        <SymbolView
-          name={{
-            ios: "chevron.right",
-            android: "chevron_right",
-            web: "chevron_right",
-          }}
-          tintColor={colors["ink-subtle"]}
-          size={18}
-        />
-      </Pressable>
-    </Link>
-  );
-}
-
-/** Opens the Town Map with this Pokémon's areas marked. */
-function MapLink({ pokemonId }: { pokemonId: number }) {
-  const colors = useColors();
-  return (
-    <Link href={{ pathname: "/map", params: { pokemon: pokemonId } }} asChild>
-      <Pressable className="mb-2 flex-row items-center gap-3 rounded-card bg-surface px-4 py-3 active:bg-sunken">
-        <SymbolView
-          name={{ ios: "map", android: "map", web: "map" }}
-          tintColor={colors.accent}
-          size={22}
-        />
-        <Text className="flex-1 text-body font-semibold text-ink">
-          Show on the Town Map
-        </Text>
         <SymbolView
           name={{
             ios: "chevron.right",

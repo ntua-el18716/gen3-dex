@@ -1,25 +1,22 @@
 import { GAMES, type Game } from "@/db/schema";
+import { MAX_DEX_ID } from "@/lib/app-info";
 
 export const DEX_TRACKER_VERSION = 1;
-const MAX_DEX_ID = 386;
 
+/** Tracked by species (National Dex number); a form counts as its species. */
 export type GameDexProgress = {
-  /** Sorted unique National Dex numbers (1–386) caught in this game. */
+  /** Sorted unique National Dex numbers (1–MAX_DEX_ID) caught in this game. */
   caught: number[];
-  /** Sorted unique National Dex numbers (1–386) caught as Shiny in this game (subset of `caught`). */
+  /** Sorted unique National Dex numbers (1–MAX_DEX_ID) caught as Shiny in this game (subset of `caught`). */
   shiny: number[];
 };
 
 export type DexTrackerState = Record<Game, GameDexProgress>;
 
 export function emptyDexTracker(): DexTrackerState {
-  return {
-    ruby: { caught: [], shiny: [] },
-    sapphire: { caught: [], shiny: [] },
-    emerald: { caught: [], shiny: [] },
-    firered: { caught: [], shiny: [] },
-    leafgreen: { caught: [], shiny: [] },
-  };
+  return Object.fromEntries(
+    GAMES.map((g) => [g, { caught: [], shiny: [] }]),
+  ) as unknown as DexTrackerState;
 }
 
 function sanitizeIds(raw: unknown): number[] {
@@ -131,7 +128,7 @@ export function toggleShinyInState(
   };
 }
 
-/** Union of caught/shiny IDs across all five Gen 3 games (Living Dex mode). */
+/** Union of caught/shiny IDs across all five games (Living Dex mode). */
 export function livingDexSets(state: DexTrackerState): {
   caught: Set<number>;
   shiny: Set<number>;
@@ -152,7 +149,7 @@ export type DexProgress = {
   percent: number;
 };
 
-/** Counts caught & shiny Pokémon within a set of target dex IDs (e.g. Hoenn 202, Kanto 151). */
+/** Counts caught & shiny Pokémon within a set of target dex IDs (e.g. a regional Dex). */
 export function dexProgress(
   caughtSet: ReadonlySet<number>,
   shinySet: ReadonlySet<number>,

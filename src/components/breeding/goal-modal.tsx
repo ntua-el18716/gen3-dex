@@ -19,9 +19,10 @@ import { useDb } from "@/db";
 import {
   getBreedableGoalIds,
   getBreedingGoalMeta,
+  listBreedingSpecies,
 } from "@/db/breeding-queries";
 import type { Game, Stat } from "@/db/schema";
-import { listNatures, listSpecies } from "@/db/team-queries";
+import { listNatures } from "@/db/team-queries";
 import { formatEggGroups } from "@/lib/breeding";
 import { toggleStatInList, type BreedingGoal } from "@/lib/breeding-goals";
 import { GAME_INFO } from "@/lib/games";
@@ -78,7 +79,7 @@ function GoalModalContent({
   const db = useDb();
   const colors = useColors();
 
-  const allSpecies = useMemo(() => listSpecies(db), [db]);
+  const allSpecies = useMemo(() => listBreedingSpecies(db), [db]);
   const breedableIds = useMemo(() => getBreedableGoalIds(db), [db]);
   const allNatures = useMemo(() => listNatures(db), [db]);
 
@@ -320,8 +321,8 @@ function GoalModalContent({
                       />
                       <Text className="flex-1 text-caption text-red-500">
                         {meta.species.eggGroup1 === "ditto"
-                          ? "Ditto can breed with other Pokémon, but cannot produce Ditto eggs in Gen 3. Pick another Pokémon."
-                          : `${meta.species.name} is in the Undiscovered Egg Group and cannot produce eggs in Gen 3. Pick another Pokémon.`}
+                          ? "Ditto can breed with other Pokémon, but never hatches from an egg. Pick another Pokémon."
+                          : `${meta.species.name} is in the Undiscovered Egg Group and can't be bred. Pick another Pokémon.`}
                       </Text>
                     </View>
                   )}
@@ -385,7 +386,7 @@ function GoalModalContent({
                       </View>
                       <Text className="text-micro text-ink-subtle">
                         Usually 3 stats (e.g. Atk, SpA, Spe or HP, Atk, Spe) for
-                        a Gen 3 Battle Frontier team.
+                        a Battle Frontier team.
                       </Text>
                     </View>
 

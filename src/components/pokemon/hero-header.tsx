@@ -1,6 +1,4 @@
-import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
@@ -21,13 +19,14 @@ import { PokeballMark } from "@/components/pokeball-mark";
 import { dexNumber } from "@/components/pokemon-row";
 import { Sprite } from "@/components/sprite";
 import { TypeBadge } from "@/components/type-badge";
-import { IconButton, TABULAR } from "@/components/ui";
+import { TABULAR } from "@/components/ui";
 import type { PokemonDetail } from "@/db/queries";
 import type { Game } from "@/db/schema";
 import type { CastformForm } from "@/generated/sprites";
 import { hexToRgb, mix, typeColor } from "@/theme/colors";
-import { useColors, usePalette } from "@/theme/theme";
+import { usePalette } from "@/theme/theme";
 
+import { BackButton, ShinyToggle, TAB_BAR_HEIGHT, TabBar } from "./hero-parts";
 import { TypeDefensesModal } from "./type-defenses-modal";
 
 // NativeWind classes don't reach Reanimated's Animated.View, so animated views
@@ -41,11 +40,10 @@ const NAME_TOP = 224;
 const NAME_HEIGHT = 40;
 const DETAILS_TOP = 268;
 const HERO = 342; // expanded height, without the tabs
-const TABS = 44;
 
 /** Header sizes for a status bar of `top` dp. */
 export function heroMetrics(top: number) {
-  return { height: top + HERO + TABS, collapse: HERO - BAR };
+  return { height: top + HERO + TAB_BAR_HEIGHT, collapse: HERO - BAR };
 }
 
 /** 0 → 1 over [from, to], clamped (inside worklets). */
@@ -166,7 +164,7 @@ export function HeroHeader({
       pointerEvents="box-none"
       style={[
         { position: "absolute", left: 0, overflow: "hidden" },
-        { top: 0, width, height: top + HERO + TABS },
+        { top: 0, width, height: top + HERO + TAB_BAR_HEIGHT },
         container,
       ]}
     >
@@ -346,110 +344,6 @@ export function HeroHeader({
         onClose={() => setDefensesOpen(false)}
       />
     </Animated.View>
-  );
-}
-
-function BackButton() {
-  return (
-    <IconButton
-      name={{ ios: "chevron.left", android: "arrow_back", web: "arrow_back" }}
-      label="Back"
-      onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-      translucent
-    />
-  );
-}
-
-function ShinyToggle({
-  shiny,
-  onPress,
-}: {
-  shiny: boolean;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      // aria-* props work on native and, unlike accessibilityState, reach
-      // the HTML on web.
-      role="switch"
-      aria-checked={shiny}
-      aria-label="Shiny"
-      hitSlop={8}
-      className={`h-9 flex-row items-center gap-1.5 rounded-full pl-3 pr-3.5 active:opacity-60 ${shiny ? "bg-accent" : "bg-surface/75"}`}
-    >
-      <SymbolView
-        name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
-        tintColor={shiny ? colors["on-accent"] : colors.ink}
-        size={16}
-      />
-      <Text
-        className={`text-callout font-semibold ${shiny ? "text-on-accent" : "text-ink"}`}
-      >
-        Shiny
-      </Text>
-    </Pressable>
-  );
-}
-
-/** Section tabs; the underline follows the pager as you swipe. */
-function TabBar({
-  tabs,
-  index,
-  goTo,
-  pagerX,
-  width,
-  top,
-}: {
-  tabs: string[];
-  index: number;
-  goTo: (index: number) => void;
-  pagerX: SharedValue<number>;
-  width: number;
-  top: number;
-}) {
-  const colors = useColors();
-  const tabWidth = (width - 16) / tabs.length;
-  const underline = useAnimatedStyle(() => ({
-    transform: [{ translateX: (pagerX.get() / width) * tabWidth }],
-  }));
-  return (
-    <View
-      className="absolute left-0 right-0 flex-row border-b border-line bg-canvas px-2"
-      style={{ top, height: TABS }}
-    >
-      {tabs.map((title, i) => (
-        <Pressable
-          key={title}
-          onPress={() => goTo(i)}
-          role="tab"
-          aria-selected={i === index}
-          className="flex-1 items-center justify-center"
-        >
-          <Text
-            numberOfLines={1}
-            className={`text-callout font-semibold ${i === index ? "text-ink" : "text-ink-subtle"}`}
-          >
-            {title}
-          </Text>
-        </Pressable>
-      ))}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          {
-            position: "absolute",
-            bottom: 0,
-            height: 2,
-            borderRadius: 2,
-            backgroundColor: colors.accent,
-          },
-          { left: 8 + tabWidth * 0.25, width: tabWidth * 0.5 },
-          underline,
-        ]}
-      />
-    </View>
   );
 }
 

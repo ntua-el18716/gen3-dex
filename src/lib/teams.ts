@@ -36,6 +36,9 @@ export const TEAM_PURPOSES = [
 ] as const satisfies readonly ("walkthrough" | "frontier" | FrontierFacility)[];
 export type TeamPurpose = (typeof TEAM_PURPOSES)[number];
 
+/** A new Frontier team starts without a facility; its page can change it. */
+export const NEW_FRONTIER_TEAM: TeamPurpose = "frontier";
+
 export const MAX_TEAM_SIZE = 6;
 export const MAX_MOVES = 4;
 export const MAX_IV = 31;

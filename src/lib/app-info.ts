@@ -1,0 +1,22 @@
+/**
+ * This app's own facts, for the files that Gen 3 and Gen 4 Companion share
+ * (gen4-dex's shared-design.json lists them). Each app has its own version of
+ * this file, with the same names.
+ */
+export const GENERATION = 3;
+export const APP_NAME = "Gen 3 Companion";
+/** Used in file names, e.g. backups. */
+export const APP_SLUG = "gen3-companion";
+
+/** The last National Dex number. */
+export const MAX_DEX_ID = 386;
+
+/** Shown on the empty Breeding tab: a Pokémon worth breeding. */
+export const BREEDING_EXAMPLE_ID = 373;
+export const EVERSTONE_ID = 195;
+
+/**
+ * Sprites on evolution cards: the drawn size, and how far the empty space
+ * around the Pokémon may overlap the card's padding.
+ */
+export const STAGE_SPRITE = { size: 72, overlap: 0 };

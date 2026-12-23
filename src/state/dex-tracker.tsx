@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { Game } from "@/db/schema";
+import { GAMES, type Game } from "@/db/schema";
 import {
   livingDexSets,
   parseDexTracker,
@@ -63,20 +63,12 @@ export function DexTrackerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<DexTrackerStore>(() => {
-    const caughtByGame: Record<Game, Set<number>> = {
-      ruby: new Set(state.ruby.caught),
-      sapphire: new Set(state.sapphire.caught),
-      emerald: new Set(state.emerald.caught),
-      firered: new Set(state.firered.caught),
-      leafgreen: new Set(state.leafgreen.caught),
-    };
-    const shinyByGame: Record<Game, Set<number>> = {
-      ruby: new Set(state.ruby.shiny),
-      sapphire: new Set(state.sapphire.shiny),
-      emerald: new Set(state.emerald.shiny),
-      firered: new Set(state.firered.shiny),
-      leafgreen: new Set(state.leafgreen.shiny),
-    };
+    const caughtByGame = Object.fromEntries(
+      GAMES.map((g) => [g, new Set(state[g].caught)]),
+    ) as Record<Game, Set<number>>;
+    const shinyByGame = Object.fromEntries(
+      GAMES.map((g) => [g, new Set(state[g].shiny)]),
+    ) as Record<Game, Set<number>>;
     const living = livingDexSets(state);
 
     return {

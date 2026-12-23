@@ -86,7 +86,7 @@ export function TeamMemberPickerModal({
                   index === 0 ? "rounded-t-card" : "border-t border-line"
                 } ${index === choices.length - 1 ? "rounded-b-card" : ""}`}
               >
-                <Sprite id={item.member.pokemonId} size={40} />
+                <Sprite id={item.member.pokemonId} size={40} game={item.game} />
                 <View className="flex-1 gap-0.5">
                   <Text
                     className="text-body font-semibold text-ink"

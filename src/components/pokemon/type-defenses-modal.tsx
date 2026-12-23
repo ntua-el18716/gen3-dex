@@ -9,6 +9,7 @@ import { useDb } from "@/db";
 import { getTypeChart } from "@/db/damage-queries";
 import type { PokemonDetail } from "@/db/queries";
 import type { PokemonType } from "@/db/schema";
+import { GENERATION } from "@/lib/app-info";
 import { defensiveProfile } from "@/lib/type-matchups";
 import { useColors } from "@/theme/theme";
 
@@ -18,7 +19,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Modal showing a Pokémon's Gen 3 weaknesses, resistances, immunities, and defensive abilities. */
+/** Modal showing a Pokémon's weaknesses, resistances, immunities, and defensive abilities. */
 export function TypeDefensesModal({ pokemon, visible, onClose }: Props) {
   const db = useDb();
   const colors = useColors();
@@ -172,7 +173,8 @@ export function TypeDefensesModal({ pokemon, visible, onClose }: Props) {
               )}
 
               <Text className="pt-1 text-micro text-ink-subtle">
-                Gen 3 type chart · all other types deal 1× neutral damage.
+                Gen {GENERATION} type chart · all other types deal 1× neutral
+                damage.
               </Text>
             </ScrollView>
           </View>

@@ -15,7 +15,7 @@ import {
 import { ModalCardMotion } from "@/components/motion";
 import { Sprite } from "@/components/sprite";
 import { Divider, Label, SearchField, Segmented } from "@/components/ui";
-import type { NuzlockeLocation } from "@/db/nuzlocke-queries";
+import { GIFT_KINDS, type NuzlockeLocation } from "@/db/nuzlocke-queries";
 import type { PokemonListItem } from "@/db/queries";
 import type { Game } from "@/db/schema";
 import { confirmAction } from "@/lib/confirm";
@@ -43,8 +43,8 @@ const PLACEMENT_OPTIONS: { value: EncounterPlacement; label: string }[] = [
 
 /**
  * Modal for logging or editing a route's Nuzlocke encounter.
- * Shows the route's real Gen 3 species first (with Dupes Clause badges), plus
- * an optional "All 386" search for trades, eggs, or randomized runs.
+ * Shows the route's real species first (with Dupes Clause badges), plus
+ * an optional search of every species for trades, eggs, or randomized runs.
  */
 export function EncounterModal({
   visible,
@@ -127,7 +127,8 @@ function EncounterModalContent({
 }) {
   const colors = useColors();
   const [status, setStatus] = useState<EncounterStatus>(
-    existing?.status ?? (location.kind === "starter" ? "gift" : "caught"),
+    existing?.status ??
+      (GIFT_KINDS.includes(location.kind) ? "gift" : "caught"),
   );
   const [pokemonId, setPokemonId] = useState<number | null>(
     existing ? existing.pokemonId : (location.pokemonIds[0] ?? null),
@@ -315,7 +316,9 @@ function EncounterModalContent({
                   className="rounded-full bg-sunken px-2.5 py-1 active:opacity-70"
                 >
                   <Text className="text-caption font-semibold text-ink-muted">
-                    {showAllSpecies ? "Route species" : "All 386"}
+                    {showAllSpecies
+                      ? "Route species"
+                      : `All ${allPokemon.length}`}
                   </Text>
                 </Pressable>
               </View>

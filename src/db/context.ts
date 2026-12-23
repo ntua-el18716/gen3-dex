@@ -6,7 +6,7 @@ import type { Db } from "./queries";
 export const DbContext = createContext<Db | null>(null);
 
 /**
- * Typed Drizzle client for the bundled, read-only gen3.db. Must be used below
+ * Typed Drizzle client for the bundled, read-only game database. Must be used below
  * <DatabaseProvider>. The expo-sqlite driver is synchronous, so small queries
  * can call .get() / .all() directly during render.
  */

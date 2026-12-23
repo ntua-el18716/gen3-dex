@@ -1,6 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { GENERATION } from "@/lib/app-info";
 
 type State = {
   error: Error | null;
@@ -72,8 +73,8 @@ function DatabaseRecoveryScreen({
             Database couldn’t load
           </Text>
           <Text className="text-center text-callout text-ink-muted">
-            The offline Gen 3 database failed to initialize. Free up a little
-            storage or try loading it again.
+            The offline Gen {GENERATION} database failed to initialize. Free up
+            a little storage or try loading it again.
           </Text>
         </View>
         <View className="w-full rounded-tile bg-sunken px-3 py-2">
