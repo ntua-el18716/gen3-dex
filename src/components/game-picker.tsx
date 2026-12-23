@@ -1,37 +1,73 @@
 import { SymbolView } from "expo-symbols";
 import { useColorScheme } from "nativewind";
-import { startTransition, useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 
 import { GAMES, type Game } from "@/db/schema";
-import { GAME_INFO } from "@/lib/games";
-import { REGION } from "@/lib/league";
+import { GENERATION } from "@/lib/app-info";
+import { GAME_INFO, GAME_REGION_NAME } from "@/lib/games";
+import { useAppSettings } from "@/state/app-settings";
 import { useCurrentGame } from "@/state/current-game";
 import { GAME_ACCENTS } from "@/theme/colors";
 import { useColors } from "@/theme/theme";
 
 import { ModalCardMotion } from "./motion";
-import { Divider } from "./ui";
+import { Divider, Segmented } from "./ui";
 
-const REGION_NAME = { hoenn: "Hoenn", kanto: "Kanto" } as const;
+const OPTIONS = GAMES.map((g) => ({
+  value: g,
+  label: GAME_INFO[g].short,
+  a11yLabel: GAME_INFO[g].name,
+}));
 
 function rgbString([r, g, b]: readonly [number, number, number]) {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-/**
- * A single button showing the current game; tapping opens a compact picker
- * for all five Gen 3 games (Ruby, Sapphire, Emerald, FireRed, LeafGreen).
- */
-export function GamePicker({
-  compact = false,
-  pill = false,
-  className = "",
-}: {
+type Props = {
+  /** Shares its row with another control. */
   compact?: boolean;
+  /** A small see-through button, for headers with little room. */
   pill?: boolean;
   className?: string;
-}) {
+};
+
+/**
+ * Switches the app's game, in the style chosen in Settings: one button that
+ * opens a menu, or a row with a button per game. A `pill` is always the menu.
+ */
+export function GamePicker(props: Props) {
+  const { gamePicker } = useAppSettings();
+  if (gamePicker === "buttons" && !props.pill)
+    return <GameButtons {...props} />;
+  return <GameMenu {...props} />;
+}
+
+/** The selected game is filled with the accent, which is its colour. */
+function GameButtons({ compact = false, className = "" }: Props) {
+  const { game, setGame } = useCurrentGame();
+  // The tapped game shows at once, while the app re-renders for it.
+  const [shown, setShown] = useOptimistic(game);
+  return (
+    <View className={className} style={compact ? { minWidth: 176 } : undefined}>
+      <Segmented
+        options={OPTIONS}
+        value={shown}
+        onChange={(next) =>
+          startTransition(() => {
+            setShown(next);
+            setGame(next);
+          })
+        }
+        tone="accent"
+        fill
+      />
+    </View>
+  );
+}
+
+/** One button showing the current game; tapping it opens the list of games. */
+function GameMenu({ compact = false, pill = false, className = "" }: Props) {
   const { game, setGame } = useCurrentGame();
   const colors = useColors();
   const scheme = useColorScheme().colorScheme === "dark" ? "dark" : "light";
@@ -84,7 +120,7 @@ export function GamePicker({
           </Text>
           {!compact && !pill && (
             <Text className="text-caption text-ink-subtle">
-              {REGION_NAME[REGION[game]]}
+              {GAME_REGION_NAME[game]}
             </Text>
           )}
         </View>
@@ -118,10 +154,10 @@ export function GamePicker({
             <View className="w-full overflow-hidden rounded-card bg-surface">
               <View className="flex-row items-baseline justify-between px-4 pb-2.5 pt-4">
                 <Text className="text-headline font-bold text-ink">
-                  Select Game
+                  Select game
                 </Text>
                 <Text className="text-caption font-medium text-ink-subtle">
-                  Gen III
+                  Gen {GENERATION}
                 </Text>
               </View>
               <Divider />
@@ -157,7 +193,7 @@ export function GamePicker({
                           Pokémon {gInfo.name}
                         </Text>
                         <Text className="text-caption text-ink-subtle">
-                          {REGION_NAME[REGION[g]]}
+                          {GAME_REGION_NAME[g]}
                         </Text>
                       </View>
                       {selected && (

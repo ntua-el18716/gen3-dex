@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 
+import { GamePickerSetting } from "@/components/game-picker-setting";
 import { ModalCardMotion } from "@/components/motion";
 import {
   Card,
@@ -189,6 +190,7 @@ export default function SettingsScreen() {
             fill
           />
         </Card>
+        <GamePickerSetting />
       </View>
 
       <View className="gap-2">

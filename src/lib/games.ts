@@ -12,6 +12,15 @@ export const GAME_INFO: Record<
   leafgreen: { name: "LeafGreen", short: "LG", versionGroup: "frlg" },
 };
 
+/** The region each game starts in, for the game picker. */
+export const GAME_REGION_NAME: Record<Game, string> = {
+  ruby: "Hoenn",
+  sapphire: "Hoenn",
+  emerald: "Hoenn",
+  firered: "Kanto",
+  leafgreen: "Kanto",
+};
+
 /** Short label for several games, e.g. "R/S/E" or "FR". */
 export function gamesLabel(games: readonly Game[]): string {
   return games.map((g) => GAME_INFO[g].short).join("/");

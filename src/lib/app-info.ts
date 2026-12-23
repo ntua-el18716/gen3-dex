@@ -11,6 +11,9 @@ export const APP_SLUG = "gen3-companion";
 /** The last National Dex number. */
 export const MAX_DEX_ID = 386;
 
+/** The game picker until the user chooses one in Settings. */
+export const DEFAULT_GAME_PICKER: "menu" | "buttons" = "menu";
+
 /** Shown on the empty Breeding tab: a Pokémon worth breeding. */
 export const BREEDING_EXAMPLE_ID = 373;
 export const EVERSTONE_ID = 195;
