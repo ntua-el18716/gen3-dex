@@ -9,6 +9,7 @@ import { AppSettingsProvider } from "@/state/app-settings";
 import { BreedingGoalsProvider } from "@/state/breeding-goals";
 import { CurrentGameProvider } from "@/state/current-game";
 import { DexTrackerProvider } from "@/state/dex-tracker";
+import { GameCubeProvider, useGameCube } from "@/state/gamecube";
 import { FrontierSymbolsProvider } from "@/state/frontier-symbols";
 import { NuzlockeProvider } from "@/state/nuzlocke";
 import { OakChallengeProvider } from "@/state/oak-challenge";
@@ -31,7 +32,9 @@ export default function RootLayout() {
                       <BreedingGoalsProvider>
                         <OakChallengeProvider>
                           <TeamsProvider>
-                            <ThemedStack />
+                            <GameCubeProvider>
+                              <ThemedStack />
+                            </GameCubeProvider>
                           </TeamsProvider>
                         </OakChallengeProvider>
                       </BreedingGoalsProvider>
@@ -53,6 +56,7 @@ export default function RootLayout() {
  */
 function ThemedStack() {
   const colors = useColors();
+  const { showGameCube } = useGameCube();
   return (
     <Stack
       screenOptions={{
@@ -78,6 +82,11 @@ function ThemedStack() {
       />
       <Stack.Screen name="teams/backup" options={{ presentation: "modal" }} />
       <Stack.Screen name="teams/import" options={{ presentation: "modal" }} />
+      {/* Out of reach, even by link, while the Settings switch is off. */}
+      <Stack.Protected guard={showGameCube}>
+        <Stack.Screen name="orre/index" />
+        <Stack.Screen name="orre/[id]" />
+      </Stack.Protected>
     </Stack>
   );
 }

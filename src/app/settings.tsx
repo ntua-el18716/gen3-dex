@@ -15,6 +15,7 @@ import {
 
 import { GamePickerSetting } from "@/components/game-picker-setting";
 import { ModalCardMotion } from "@/components/motion";
+import { GameCubeSetting } from "@/components/orre/gamecube-setting";
 import {
   Card,
   Divider,
@@ -310,6 +311,8 @@ export default function SettingsScreen() {
           </View>
         </Card>
       </View>
+
+      <GameCubeSetting />
 
       <View className="gap-2">
         <SectionTitle>Backup &amp; Restore</SectionTitle>

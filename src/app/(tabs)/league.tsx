@@ -34,6 +34,7 @@ import {
 } from "@/lib/league";
 import { readPreference, writePreference } from "@/lib/preferences";
 import { useCurrentGame } from "@/state/current-game";
+import { useGameCube } from "@/state/gamecube";
 import { useColors } from "@/theme/theme";
 
 type LeagueTab = "gyms" | "elite" | "bosses" | "rivals" | "tools";
@@ -223,6 +224,7 @@ export default function LeagueScreen() {
           <View className="gap-4">
             <TeamsShortcut purpose="walkthrough" game={deferredGame} />
             <PlacesLink />
+            <GameCubeLink />
           </View>
         ) : (
           visibleSections.map((section) => (
@@ -360,13 +362,33 @@ function PlacesLink() {
   );
 }
 
+/** Opens the GameCube pages, when they're turned on in Settings. */
+function GameCubeLink() {
+  const { showGameCube } = useGameCube();
+  if (!showGameCube) return null;
+  return (
+    <View className="overflow-hidden rounded-card bg-surface">
+      <LinkRow
+        href="/orre"
+        icon={{
+          ios: "gamecontroller.fill",
+          android: "sports_esports",
+          web: "sports_esports",
+        }}
+        title="Shadow Pokémon"
+        subtitle="Pokémon Colosseum: trainers, catch rates and moves"
+      />
+    </View>
+  );
+}
+
 function LinkRow({
   href,
   icon,
   title,
   subtitle,
 }: {
-  href: "/map" | "/places" | "/ev-spots" | "/iv-calc";
+  href: "/map" | "/places" | "/ev-spots" | "/iv-calc" | "/orre";
   icon: { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
   title: string;
   subtitle: string;
