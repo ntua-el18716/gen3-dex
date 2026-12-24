@@ -232,18 +232,23 @@ Checked on web only (headless Chrome) — **not yet seen on Android**.
 - **Links:** `MoveChip` takes an optional `id` (Frontier set cards, Brain teams, League teams — `getSetDetails`, `getFrontierBrain`, `getTrainerTeams` now return `moveIds` and `itemId`); held items on those cards and on the Overview ("Held in the wild"); abilities on the Overview; "Who learns it" in an expanded row of the Moves tab. Not linked yet: the team editor, the Matchup screen, Pike/Pyramid wild move chips (no ids).
 - Not covered: item icons (pret has them under graphics/items), where to find items, Frontier sets using a move/item.
 
-## Shadow Pokémon from Colosseum (built 2026-12-25, by Claude at his request)
+## Shadow Pokémon from Colosseum and XD (built 2026-12-25, by Claude at his request)
 
-Branch `orre-shadow-pokemon`. **Not seen on Android.**
+Branch `orre-shadow-pokemon`. Checked on web only (headless Chrome, light + dark, phone size) — **not seen on Android.**
 
-- **Switch:** Settings → "GameCube games", off by default; `src/state/gamecube.tsx`. While it's off, `Stack.Protected` in the root layout makes `/orre` unreachable. While it's on, links show in Settings and under League → Tools. Pages: `src/app/orre/`.
+- **Switch:** Settings → "GameCube games", off by default; `src/state/gamecube.tsx`. While it's off, `Stack.Protected` in the root layout makes `/orre` unreachable. While it's on, links show in Settings and under League → Tools. Pages: `src/app/orre/`; the list's Colosseum/XD choice is remembered (`orre.game` preference).
 - **Keep GameCube code out of the files shared with gen4-dex** (its `shared-design.json`). That's why there's no tab (`(tabs)/_layout.tsx` is shared) and why the switch isn't in `app-settings.tsx`.
-- **Data:** `npm run shadow-pokemon data-src/orre/colosseum-us/common.fsys` (`scripts/orre/shadow-pokemon.ts`, with the table offsets) → `scripts/orre/colosseum-us.json` (committed facts) → `npm run import` (stage `orre.ts`) → tables `shadow_pokemon`, `shadow_battle`. Import and tests need no game file; the one test that reads it is skipped when it's missing. Game files stay in the ignored `data-src/`; never commit or upload them.
+- **Colosseum's data:** `npm run shadow-pokemon data-src/orre/colosseum-us/common.fsys` (`scripts/orre/shadow-pokemon.ts`, with the table offsets) → `scripts/orre/colosseum-us.json` (committed facts) → `npm run import` (stage `orre.ts`) → tables `shadow_pokemon`, `shadow_battle`. Import and tests need no game file; the two tests that read the discs' files are skipped when they're missing. Game files stay in the ignored `data-src/`; never commit or upload them.
 - **US version only (GC6E01).** The decoder refuses a file of any other size. **To do:** find the offsets in Stylianos's own European disc (GC6P01) and cross-check everything.
 - **Checked against Bulbapedia:** 286 of 288 values match (species, level, moves, catch rate, Heart Gauge, item, trainer name; trainer classes weren't compared). The two differences: Ariados holds SilverPowder on the disc, and Togetic's trainer is a placeholder there, so "Fein" is set by hand (`PLACEHOLDER_NAMES`). Places are hand-written from Bulbapedia (`places.ts`).
-- **XD: facts decoded, not in the app yet** (2026-12-25). `npm run xd-shadow-pokemon data-src/orre/xd-us` (needs `common.fsys` and `deck_archive.fsys`) → `scripts/orre/xd-us.json`, 83 Shadow Pokémon; places in `XD_PLACES`. Unlike Colosseum, the data is in "decks": `DeckData_DarkPokemon` (DDPK) points into `DeckData_Story` (DTNR trainers, DPKM Pokémon). Each has its own set of 2–4 Shadow moves, and `battleLevel` differs from `level`, so `shadow_pokemon`/`shadow_battle` need new columns first. Trainer classes are matched to the disc's class numbers by hand from Bulbapedia.
-  - Differences from Bulbapedia: Tauros is 1 level higher in battle, not 3; **Togepi** (the gift from Hordel) is Lv 30 in the Shadow table but 25 in the story deck, with its first two and last two moves in the opposite order. Bulbapedia says 25; settle this in the game before showing it.
-  - The US disc also holds the European decks: identical Shadow table and Pokémon, only the class numbers of 43 trainers differ. Still to be confirmed on his European disc.
+- **XD's data:** `npm run xd-shadow-pokemon data-src/orre/xd-us` (needs `common.fsys` and `deck_archive.fsys`) → `scripts/orre/xd-us.json`, 83 Shadow Pokémon → the same stage and tables; places in `XD_PLACES`. Unlike Colosseum, the data is in "decks": `DeckData_DarkPokemon` (DDPK) points into `DeckData_Story` (DTNR trainers, DPKM Pokémon). Trainer classes are matched to the disc's class numbers by hand from Bulbapedia.
+- **Schema** (`gen3-companion/9`): `shadow_moves` ("|"-separated names, because Shadow moves aren't in `move`; always Shadow Rush in Colosseum, 2–4 in XD) take the place of the first moves until it's purified; `battle_level` is the level in the trainer's party (same as `level` in Colosseum, null for a gift). `drizzle/0001_orre.sql` was regenerated whole rather than followed by an `ALTER TABLE` (new NOT NULL column).
+- XD's list is ordered by trainer number, which follows the story better than the Shadow table does. The importer skips Zangoose's `…_event` record, a scene that isn't at the Key Lair.
+- "If you miss it" gives the other places or, when none are listed, how many later battles the disc has with that trainer ("Blusix has it in 2 later battles").
+- **XD against Bulbapedia, two differences:**
+  - Tauros is 1 level higher in battle on the disc, 3 on Bulbapedia; the app follows the disc.
+  - **Togepi** (the gift from Hordel) — **still to be checked in the game:** Lv 30 in the Shadow table but 25 in the story deck, and its first two and last two moves are in the opposite order from Bulbapedia. The app shows Lv 25 (as Bulbapedia does) and the disc's move order, so which two moves the Shadow moves replace is unsure too.
+- XD's US disc also holds the European decks: identical Shadow table and Pokémon, only the class numbers of 43 trainers differ. Still to be confirmed on his European disc.
 
 ## Cleanup 2026-11-16 (by Claude at his request, after an audit)
 
