@@ -313,6 +313,27 @@ const CHECKS: Check[] = [
           WHERE mt.game = 'emerald' AND m.name = 'Ice Punch' AND mt.repeatable = 1`,
     expect: "48 bp",
   },
+
+  // Colosseum's Shadow Pokémon
+  {
+    name: "48 Shadow Pokémon in Colosseum",
+    sql: "SELECT count(*) FROM shadow_pokemon WHERE game = 'colosseum'",
+    expect: 48,
+  },
+  {
+    name: "Shadow Makuhita: Lv 30, Heart Gauge 3000, catch rate 255, from Trudly",
+    sql: `SELECT s.level || '/' || s.heart_gauge || '/' || s.catch_rate || '/' || b.trainer_name
+          FROM shadow_pokemon s JOIN shadow_battle b ON b.shadow_id = s.id AND b.battle = 1
+          JOIN pokemon p ON p.id = s.pokemon_id WHERE p.name = 'Makuhita'`,
+    expect: "30/3000/255/Trudly",
+  },
+  {
+    name: "Shadow Suicune swaps Surf for Hydro Pump in its last battle",
+    sql: `SELECT group_concat(m.name, ', ') FROM (SELECT b.move4_id AS id FROM shadow_battle b
+          JOIN shadow_pokemon s ON s.id = b.shadow_id JOIN pokemon p ON p.id = s.pokemon_id
+          WHERE p.name = 'Suicune' ORDER BY b.battle) x JOIN move m ON m.id = x.id`,
+    expect: "Surf, Surf, Hydro Pump",
+  },
 ];
 
 export function validate(db: Database.Database): string[] {

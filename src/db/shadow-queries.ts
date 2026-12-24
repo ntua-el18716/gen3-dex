@@ -1,0 +1,94 @@
+import { and, asc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
+
+import type { Db } from "./queries";
+import {
+  item,
+  move,
+  pokemon,
+  shadowBattle,
+  shadowPokemon,
+  type OrreGame,
+} from "./schema";
+
+const LIST_COLUMNS = {
+  id: shadowPokemon.id,
+  pokemonId: shadowPokemon.pokemonId,
+  name: pokemon.name,
+  type1: pokemon.type1,
+  type2: pokemon.type2,
+  level: shadowPokemon.level,
+  heartGauge: shadowPokemon.heartGauge,
+  catchRate: shadowPokemon.catchRate,
+  places: shadowPokemon.places,
+};
+
+/** Every Shadow Pokémon of a GameCube game with its first trainer, in story order. */
+export function listShadowPokemon(db: Db, game: OrreGame) {
+  return db
+    .select({
+      ...LIST_COLUMNS,
+      trainerClass: shadowBattle.trainerClass,
+      trainerName: shadowBattle.trainerName,
+    })
+    .from(shadowPokemon)
+    .innerJoin(pokemon, eq(pokemon.id, shadowPokemon.pokemonId))
+    .innerJoin(
+      shadowBattle,
+      and(
+        eq(shadowBattle.shadowId, shadowPokemon.id),
+        eq(shadowBattle.battle, 1),
+      ),
+    )
+    .where(eq(shadowPokemon.game, game))
+    .orderBy(asc(shadowPokemon.id))
+    .all()
+    .map((s) => ({ ...s, places: s.places.split("|") }));
+}
+
+export type ShadowListItem = ReturnType<typeof listShadowPokemon>[number];
+
+/** One Shadow Pokémon with all its battles, or undefined. */
+export function getShadowPokemon(db: Db, id: number) {
+  const shadow = db
+    .select({ ...LIST_COLUMNS, usualCatchRate: pokemon.catchRate })
+    .from(shadowPokemon)
+    .innerJoin(pokemon, eq(pokemon.id, shadowPokemon.pokemonId))
+    .where(eq(shadowPokemon.id, id))
+    .get();
+  if (!shadow) return undefined;
+
+  const m1 = alias(move, "m1");
+  const m2 = alias(move, "m2");
+  const m3 = alias(move, "m3");
+  const m4 = alias(move, "m4");
+  const columns = (m: typeof m1) => ({ id: m.id, name: m.name, type: m.type });
+  const battles = db
+    .select({
+      battle: shadowBattle.battle,
+      trainerClass: shadowBattle.trainerClass,
+      trainerName: shadowBattle.trainerName,
+      itemId: shadowBattle.heldItemId,
+      item: item.name,
+      move1: columns(m1),
+      move2: columns(m2),
+      move3: columns(m3),
+      move4: columns(m4),
+    })
+    .from(shadowBattle)
+    .leftJoin(item, eq(item.id, shadowBattle.heldItemId))
+    .innerJoin(m1, eq(m1.id, shadowBattle.move1Id))
+    .innerJoin(m2, eq(m2.id, shadowBattle.move2Id))
+    .innerJoin(m3, eq(m3.id, shadowBattle.move3Id))
+    .innerJoin(m4, eq(m4.id, shadowBattle.move4Id))
+    .where(eq(shadowBattle.shadowId, id))
+    .orderBy(asc(shadowBattle.battle))
+    .all()
+    .map(({ move1, move2, move3, move4, ...b }) => ({
+      ...b,
+      moves: [move1, move2, move3, move4],
+    }));
+  return { ...shadow, places: shadow.places.split("|"), battles };
+}
+
+export type ShadowDetail = NonNullable<ReturnType<typeof getShadowPokemon>>;

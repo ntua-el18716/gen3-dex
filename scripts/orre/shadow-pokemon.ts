@@ -1,12 +1,15 @@
 /**
  * Reads the Shadow Pokémon of Pokémon Colosseum from a disc's `common.fsys`.
  *
- *   npx tsx scripts/orre/shadow-pokemon.ts data-src/orre/colosseum-us/common.fsys
+ *   npm run shadow-pokemon data-src/orre/colosseum-us/common.fsys
  *
- * First test only: prints JSON, writes nothing. The input is treated as
- * untrusted: it is only read as bytes, and anything out of range throws.
+ * Writes the facts to scripts/orre/colosseum-us.json, which `npm run import`
+ * puts in the database, so the game file itself is never needed (or
+ * committed). The input is treated as untrusted: it is only read as bytes,
+ * and anything out of range throws.
  */
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import Database from "better-sqlite3";
@@ -15,9 +18,14 @@ const ROOT = path.resolve(__dirname, "../..");
 
 /** Where the tables sit in the US version's common_rel. Other regions differ. */
 const US_LAYOUT = {
+  version: "GC6E01 (US)",
   relSize: 1369520,
   strings: [0x59890, 0x66000, 0x784e0],
+  /** Trainer class names: 0x0C each, the name's string id at +0x02. */
+  classes: 0x90f74,
+  classCount: 41,
   trainers: 0x92ed0,
+  trainerCount: 1020,
   party: 0x9fe28,
   shadows: 0x14525c,
   shadowCount: 71,
@@ -25,6 +33,37 @@ const US_LAYOUT = {
 const TRAINER_SIZE = 0x34;
 const PARTY_SIZE = 0x50;
 const SHADOW_SIZE = 0x38;
+const CLASS_SIZE = 0x0c;
+
+/**
+ * The disc names this trainer with a placeholder that the game fills in; the
+ * name is from Bulbapedia ("FEIN" is also among the disc's strings).
+ */
+const PLACEHOLDER_NAMES: Record<number, string> = { 472: "Fein" };
+
+/** One time a trainer brings the Shadow Pokémon (they return until it's caught). */
+export type ShadowBattle = {
+  trainerId: number;
+  trainerClass: string;
+  trainerName: string;
+  item: string | null;
+  moves: string[];
+};
+
+export type ShadowEntry = {
+  /** Its number in the disc's Shadow table (roughly the story's order). */
+  index: number;
+  pokemon: string;
+  level: number;
+  heartGauge: number;
+  catchRate: number;
+  battles: ShadowBattle[];
+};
+
+export type ShadowFile = {
+  source: { version: string; commonRelSha256: string };
+  shadows: ShadowEntry[];
+};
 
 /** Finds a file in an FSYS archive by name and decompresses it. */
 export function readFsys(archive: Buffer, wanted: string): Buffer {
@@ -98,34 +137,33 @@ function readStrings(rel: Buffer, tables: number[]): Map<number, string> {
   return strings;
 }
 
-/** Names from gen3.db, keyed by the numbers the games use. */
-function readNames() {
+/** Keys from gen3.db by the numbers the games use. */
+function readKeys() {
   const db = new Database(path.join(ROOT, "assets/db/gen3.db"), {
     readonly: true,
   });
-  const all = (table: string) =>
-    db.prepare(`select id, key, name from ${table}`).all() as {
+  const all = (table: "pokemon" | "move" | "item") =>
+    db.prepare(`select id, key from ${table}`).all() as {
       id: number;
       key: string;
-      name: string;
     }[];
-  const byKey = new Map(all("pokemon").map((p) => [p.key, p]));
+  const known = new Set(all("pokemon").map((p) => p.key));
+  const moves = new Map(all("move").map((m) => [m.id, m.key]));
+  const items = new Map(all("item").map((i) => [i.id, i.key]));
+  db.close();
+
   // Colosseum numbers species like the GBA games do, not by National Dex.
   const header = readFileSync(
     path.join(ROOT, "data-src/pokeemerald/include/constants/species.h"),
     "utf8",
   );
-  const species = new Map<number, { id: number; name: string }>();
-  for (const [, key, number] of header.matchAll(
+  const species = new Map<number, string>();
+  for (const [, key = "", number] of header.matchAll(
     /#define (SPECIES_\w+)\s+(\d+)\b/g,
   )) {
-    const pokemon = byKey.get(key ?? "");
-    if (pokemon && !species.has(Number(number)))
-      species.set(Number(number), pokemon);
+    if (known.has(key) && !species.has(Number(number)))
+      species.set(Number(number), key);
   }
-  const moves = new Map(all("move").map((m) => [m.id, m.name]));
-  const items = new Map(all("item").map((i) => [i.id, i.name]));
-  db.close();
   return { species, moves, items };
 }
 
@@ -134,78 +172,116 @@ function must<T>(value: T | undefined, what: string): T {
   return value;
 }
 
-export function decodeShadows(rel: Buffer) {
+/** "MIROR B.PEON" → "Miror B. Peon". */
+export function displayName(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\.(?=\S)/g, ". ")
+    .replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase());
+}
+
+export function decodeShadows(rel: Buffer): ShadowFile {
   const at = US_LAYOUT;
   if (rel.length !== at.relSize)
     throw new Error("Not the US common_rel: its layout is unknown");
-  const { species, moves, items } = readNames();
+  const { species, moves, items } = readKeys();
   const strings = readStrings(rel, at.strings);
 
-  const trainer = (id: number) => {
+  const trainers = Array.from({ length: at.trainerCount }, (_, id) => {
     const start = at.trainers + id * TRAINER_SIZE;
+    const classId = rel.readUInt8(start + 3);
+    const className =
+      classId < at.classCount
+        ? strings.get(rel.readUInt16BE(at.classes + classId * CLASS_SIZE + 2))
+        : undefined;
     return {
       id,
-      class: rel.readUInt8(start + 3),
-      name: strings.get(rel.readUInt32BE(start + 8)) ?? "",
-      first: rel.readUInt16BE(start + 4),
+      className: displayName(className ?? ""),
+      name:
+        PLACEHOLDER_NAMES[id] ??
+        displayName(strings.get(rel.readUInt32BE(start + 8)) ?? ""),
+      firstMember: rel.readUInt16BE(start + 4),
     };
-  };
-  const partyMember = (index: number) => {
-    const start = at.party + index * PARTY_SIZE;
-    const item = rel.readUInt16BE(start + 0x12);
-    return {
-      shadow: rel.readUInt8(start + 3),
-      level: rel.readUInt8(start + 4),
-      species: rel.readUInt16BE(start + 0x0a),
-      item: item === 0 ? null : must(items.get(item), `item ${item}`),
-      moves: [0, 1, 2, 3].flatMap((slot) => {
-        const move = rel.readUInt16BE(start + 0x36 + slot * 8);
-        return move === 0 ? [] : [must(moves.get(move), `move ${move}`)];
-      }),
-    };
+  });
+
+  /** The trainer's party member that is this Shadow Pokémon, if any. */
+  const findMember = (firstMember: number, shadow: number, number: number) => {
+    for (let slot = 0; slot < 6; slot++) {
+      const start = at.party + (firstMember + slot) * PARTY_SIZE;
+      if (start + PARTY_SIZE > at.shadows) return null;
+      if (rel.readUInt8(start + 3) !== shadow) continue;
+      if (rel.readUInt16BE(start + 0x0a) !== number) continue;
+      const item = rel.readUInt16BE(start + 0x12);
+      return {
+        level: rel.readUInt8(start + 4),
+        item: item === 0 ? null : must(items.get(item), `item ${item}`),
+        moves: [0, 1, 2, 3].flatMap((i) => {
+          const move = rel.readUInt16BE(start + 0x36 + i * 8);
+          return move === 0 ? [] : [must(moves.get(move), `move ${move}`)];
+        }),
+      };
+    }
+    return null;
   };
 
-  const shadows = [];
+  const shadows: ShadowEntry[] = [];
   for (let i = 0; i < at.shadowCount; i++) {
     const start = at.shadows + i * SHADOW_SIZE;
+    const index = i + 1;
     const number = rel.readUInt16BE(start + 2);
     if (number === 0) continue; // unused slot
     const pokemon = must(species.get(number), `species ${number}`);
-    const find = (trainerId: number) => {
-      const t = trainer(trainerId);
-      for (let slot = 0; slot < 6; slot++) {
-        const mon = partyMember(t.first + slot);
-        if (mon.shadow === i + 1 && mon.species === number)
-          return { t, slot, mon };
-      }
-      throw new Error(`Trainer ${trainerId} has no ${pokemon.name}`);
-    };
-    const { t, slot, mon } = find(rel.readUInt16BE(start + 4));
-    const second = rel.readUInt16BE(start + 6);
+
+    // The table names the trainer of the first battle; later battles are
+    // further trainer records with the same name.
+    const first = must(
+      trainers[rel.readUInt16BE(start + 4)],
+      `trainer of ${pokemon}`,
+    );
+    const member = findMember(first.firstMember, index, number);
+    if (!member) throw new Error(`${first.name} has no ${pokemon}`);
+    const battles = trainers.flatMap((t): ShadowBattle[] => {
+      if (t.id < first.id || t.name !== first.name) return [];
+      const found = findMember(t.firstMember, index, number);
+      // Fewer than four moves is a leftover test record (one of Skrub's).
+      if (!found || found.moves.length < 4) return [];
+      if (found.level !== member.level)
+        throw new Error(`${pokemon}'s level differs between battles`);
+      return [
+        {
+          trainerId: t.id,
+          trainerClass: t.className,
+          trainerName: t.name,
+          item: found.item,
+          moves: found.moves,
+        },
+      ];
+    });
     shadows.push({
-      index: i + 1,
-      dex: pokemon.id,
-      name: pokemon.name,
-      level: mon.level,
+      index,
+      pokemon,
+      level: member.level,
       heartGauge: rel.readUInt16BE(start + 8) * 100,
       catchRate: rel.readUInt8(start),
-      item: mon.item,
-      moves: mon.moves,
-      trainer: { id: t.id, class: t.class, name: t.name, slot: slot + 1 },
-      secondTrainer: second === 0 ? null : trainer(second).name,
+      battles,
     });
   }
-  return shadows;
+  return {
+    source: {
+      version: at.version,
+      commonRelSha256: createHash("sha256").update(rel).digest("hex"),
+    },
+    shadows,
+  };
 }
 
-if (require.main === module) {
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const file = process.argv[2];
-  if (!file) throw new Error("Usage: shadow-pokemon.ts <common.fsys>");
+  if (!file) throw new Error("Usage: npm run shadow-pokemon <common.fsys>");
+  const result = decodeShadows(readFsys(readFileSync(file), "common_rel"));
+  const out = path.join(__dirname, "colosseum-us.json");
+  writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
   console.log(
-    JSON.stringify(
-      decodeShadows(readFsys(readFileSync(file), "common_rel")),
-      null,
-      1,
-    ),
+    `✓ ${result.shadows.length} Shadow Pokémon → ${path.relative(ROOT, out)}`,
   );
 }

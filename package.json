@@ -72,6 +72,7 @@
     "trainer-pics": "tsx scripts/trainers/build-trainer-pics.ts",
     "town-map": "tsx scripts/town-map/build-town-map.ts",
     "frontier-map": "tsx scripts/frontier-map/build-frontier-map.ts",
+    "shadow-pokemon": "tsx scripts/orre/shadow-pokemon.ts",
     "pickup": "tsx scripts/pickup/build-pickup.ts",
     "apk": "tsx scripts/apk/build-apk.ts"
   },

@@ -30,6 +30,7 @@ import { importFrontier } from "./stages/frontier";
 import { importItemLocations } from "./stages/item-locations";
 import { importLearnsets } from "./stages/learnsets";
 import { importMoveTutors } from "./stages/move-tutors";
+import { importOrre } from "./stages/orre";
 import * as pokemon from "./stages/pokemon";
 import { importStaticEncounters } from "./stages/static-encounters";
 import { importTrainers } from "./stages/trainers";
@@ -102,6 +103,7 @@ function main() {
   time("Town Map areas", () => addMapSections(locations));
   const { trainers, mons } = time("trainers", () => importTrainers(lookups));
   const frontier = time("Battle Frontier", () => importFrontier(lookups));
+  const orre = time("Shadow Pokémon", () => importOrre(lookups));
 
   console.log("Writing database…");
   mkdirSync(path.dirname(DB_PATH), { recursive: true });
@@ -153,9 +155,12 @@ function main() {
     insert(schema.pikeWildMon, frontier.pikeWildMons);
     insert(schema.pyramidWildMon, frontier.pyramidWildMons);
     insert(schema.pyramidFloorRate, frontier.pyramidFloorRates);
+    insert(schema.shadowPokemon, orre.shadows);
+    insert(schema.shadowBattle, orre.battles);
     insert(schema.meta, [
       ...SOURCES.map((s) => ({ key: `source.${s.name}`, value: s.commit })),
-      { key: "schema", value: "gen3-companion/7" },
+      { key: "source.colosseum", value: orre.source },
+      { key: "schema", value: "gen3-companion/8" },
     ]);
   });
 

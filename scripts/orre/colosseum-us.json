@@ -1,0 +1,1662 @@
+{
+  "source": {
+    "version": "GC6E01 (US)",
+    "commonRelSha256": "0c89e679305f5e84eff3c774b542120c727ff350a0841cfc516235b3556df69e"
+  },
+  "shadows": [
+    {
+      "index": 1,
+      "pokemon": "SPECIES_MAKUHITA",
+      "level": 30,
+      "heartGauge": 3000,
+      "catchRate": 255,
+      "battles": [
+        {
+          "trainerId": 15,
+          "trainerClass": "Miror B. Peon",
+          "trainerName": "Trudly",
+          "item": null,
+          "moves": [
+            "MOVE_FORESIGHT",
+            "MOVE_FOCUS_ENERGY",
+            "MOVE_VITAL_THROW",
+            "MOVE_CROSS_CHOP"
+          ]
+        },
+        {
+          "trainerId": 16,
+          "trainerClass": "Miror B. Peon",
+          "trainerName": "Trudly",
+          "item": null,
+          "moves": [
+            "MOVE_FORESIGHT",
+            "MOVE_FOCUS_ENERGY",
+            "MOVE_VITAL_THROW",
+            "MOVE_CROSS_CHOP"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "pokemon": "SPECIES_BAYLEEF",
+      "level": 30,
+      "heartGauge": 3000,
+      "catchRate": 180,
+      "battles": [
+        {
+          "trainerId": 25,
+          "trainerClass": "Mystery Troop",
+          "trainerName": "Verde",
+          "item": "ITEM_MIRACLE_SEED",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SYNTHESIS",
+            "MOVE_RAZOR_LEAF",
+            "MOVE_BODY_SLAM"
+          ]
+        },
+        {
+          "trainerId": 26,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Verde",
+          "item": "ITEM_MIRACLE_SEED",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SYNTHESIS",
+            "MOVE_RAZOR_LEAF",
+            "MOVE_BODY_SLAM"
+          ]
+        },
+        {
+          "trainerId": 816,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Verde",
+          "item": "ITEM_MIRACLE_SEED",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SYNTHESIS",
+            "MOVE_RAZOR_LEAF",
+            "MOVE_BODY_SLAM"
+          ]
+        },
+        {
+          "trainerId": 817,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Verde",
+          "item": "ITEM_MIRACLE_SEED",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SYNTHESIS",
+            "MOVE_RAZOR_LEAF",
+            "MOVE_BODY_SLAM"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "pokemon": "SPECIES_QUILAVA",
+      "level": 30,
+      "heartGauge": 3000,
+      "catchRate": 180,
+      "battles": [
+        {
+          "trainerId": 28,
+          "trainerClass": "Mystery Troop",
+          "trainerName": "Rosso",
+          "item": "ITEM_CHARCOAL",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SMOKESCREEN",
+            "MOVE_DIG",
+            "MOVE_FLAME_WHEEL"
+          ]
+        },
+        {
+          "trainerId": 29,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Rosso",
+          "item": "ITEM_CHARCOAL",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SMOKESCREEN",
+            "MOVE_DIG",
+            "MOVE_FLAME_WHEEL"
+          ]
+        },
+        {
+          "trainerId": 812,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Rosso",
+          "item": "ITEM_CHARCOAL",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SMOKESCREEN",
+            "MOVE_DIG",
+            "MOVE_FLAME_WHEEL"
+          ]
+        },
+        {
+          "trainerId": 813,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Rosso",
+          "item": "ITEM_CHARCOAL",
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_SMOKESCREEN",
+            "MOVE_DIG",
+            "MOVE_FLAME_WHEEL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "pokemon": "SPECIES_CROCONAW",
+      "level": 30,
+      "heartGauge": 3000,
+      "catchRate": 180,
+      "battles": [
+        {
+          "trainerId": 31,
+          "trainerClass": "Mystery Troop",
+          "trainerName": "Bluno",
+          "item": "ITEM_MYSTIC_WATER",
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_SCARY_FACE",
+            "MOVE_BITE",
+            "MOVE_SURF"
+          ]
+        },
+        {
+          "trainerId": 32,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Bluno",
+          "item": "ITEM_MYSTIC_WATER",
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_SCARY_FACE",
+            "MOVE_BITE",
+            "MOVE_SURF"
+          ]
+        },
+        {
+          "trainerId": 814,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Bluno",
+          "item": "ITEM_MYSTIC_WATER",
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_SCARY_FACE",
+            "MOVE_BITE",
+            "MOVE_SURF"
+          ]
+        },
+        {
+          "trainerId": 815,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Bluno",
+          "item": "ITEM_MYSTIC_WATER",
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_SCARY_FACE",
+            "MOVE_BITE",
+            "MOVE_SURF"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "pokemon": "SPECIES_NOCTOWL",
+      "level": 30,
+      "heartGauge": 3000,
+      "catchRate": 90,
+      "battles": [
+        {
+          "trainerId": 57,
+          "trainerClass": "Rider",
+          "trainerName": "Nover",
+          "item": null,
+          "moves": [
+            "MOVE_STEEL_WING",
+            "MOVE_HYPNOSIS",
+            "MOVE_REFLECT",
+            "MOVE_FLY"
+          ]
+        },
+        {
+          "trainerId": 59,
+          "trainerClass": "Rider",
+          "trainerName": "Nover",
+          "item": null,
+          "moves": [
+            "MOVE_STEEL_WING",
+            "MOVE_HYPNOSIS",
+            "MOVE_REFLECT",
+            "MOVE_FLY"
+          ]
+        },
+        {
+          "trainerId": 61,
+          "trainerClass": "Rider",
+          "trainerName": "Nover",
+          "item": null,
+          "moves": [
+            "MOVE_STEEL_WING",
+            "MOVE_HYPNOSIS",
+            "MOVE_REFLECT",
+            "MOVE_FLY"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "pokemon": "SPECIES_FLAAFFY",
+      "level": 30,
+      "heartGauge": 3000,
+      "catchRate": 120,
+      "battles": [
+        {
+          "trainerId": 63,
+          "trainerClass": "St. Performer",
+          "trainerName": "Diogo",
+          "item": null,
+          "moves": [
+            "MOVE_THUNDERBOLT",
+            "MOVE_THUNDER_WAVE",
+            "MOVE_COTTON_SPORE",
+            "MOVE_THUNDER_SHOCK"
+          ]
+        },
+        {
+          "trainerId": 65,
+          "trainerClass": "St. Performer",
+          "trainerName": "Diogo",
+          "item": null,
+          "moves": [
+            "MOVE_THUNDERBOLT",
+            "MOVE_THUNDER_WAVE",
+            "MOVE_COTTON_SPORE",
+            "MOVE_THUNDER_SHOCK"
+          ]
+        },
+        {
+          "trainerId": 67,
+          "trainerClass": "St. Performer",
+          "trainerName": "Diogo",
+          "item": null,
+          "moves": [
+            "MOVE_THUNDERBOLT",
+            "MOVE_THUNDER_WAVE",
+            "MOVE_COTTON_SPORE",
+            "MOVE_THUNDER_SHOCK"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "pokemon": "SPECIES_SKIPLOOM",
+      "level": 30,
+      "heartGauge": 3000,
+      "catchRate": 120,
+      "battles": [
+        {
+          "trainerId": 69,
+          "trainerClass": "Rider",
+          "trainerName": "Leba",
+          "item": null,
+          "moves": [
+            "MOVE_SYNTHESIS",
+            "MOVE_SLEEP_POWDER",
+            "MOVE_COTTON_SPORE",
+            "MOVE_MEGA_DRAIN"
+          ]
+        },
+        {
+          "trainerId": 71,
+          "trainerClass": "Rider",
+          "trainerName": "Leba",
+          "item": null,
+          "moves": [
+            "MOVE_SYNTHESIS",
+            "MOVE_SLEEP_POWDER",
+            "MOVE_COTTON_SPORE",
+            "MOVE_MEGA_DRAIN"
+          ]
+        },
+        {
+          "trainerId": 73,
+          "trainerClass": "Rider",
+          "trainerName": "Leba",
+          "item": null,
+          "moves": [
+            "MOVE_SYNTHESIS",
+            "MOVE_SLEEP_POWDER",
+            "MOVE_COTTON_SPORE",
+            "MOVE_MEGA_DRAIN"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "pokemon": "SPECIES_QUAGSIRE",
+      "level": 30,
+      "heartGauge": 4000,
+      "catchRate": 90,
+      "battles": [
+        {
+          "trainerId": 75,
+          "trainerClass": "Bandana Guy",
+          "trainerName": "Divel",
+          "item": null,
+          "moves": ["MOVE_MUD_SHOT", "MOVE_AMNESIA", "MOVE_SLAM", "MOVE_SURF"]
+        },
+        {
+          "trainerId": 77,
+          "trainerClass": "Bandana Guy",
+          "trainerName": "Divel",
+          "item": null,
+          "moves": ["MOVE_MUD_SHOT", "MOVE_AMNESIA", "MOVE_SLAM", "MOVE_SURF"]
+        },
+        {
+          "trainerId": 79,
+          "trainerClass": "Bandana Guy",
+          "trainerName": "Divel",
+          "item": null,
+          "moves": ["MOVE_MUD_SHOT", "MOVE_AMNESIA", "MOVE_SLAM", "MOVE_SURF"]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "pokemon": "SPECIES_MISDREAVUS",
+      "level": 30,
+      "heartGauge": 4000,
+      "catchRate": 90,
+      "battles": [
+        {
+          "trainerId": 81,
+          "trainerClass": "Rider",
+          "trainerName": "Vant",
+          "item": "ITEM_SPELL_TAG",
+          "moves": [
+            "MOVE_PSYBEAM",
+            "MOVE_CONFUSE_RAY",
+            "MOVE_MEAN_LOOK",
+            "MOVE_SHADOW_BALL"
+          ]
+        },
+        {
+          "trainerId": 83,
+          "trainerClass": "Rider",
+          "trainerName": "Vant",
+          "item": "ITEM_SPELL_TAG",
+          "moves": [
+            "MOVE_PSYBEAM",
+            "MOVE_CONFUSE_RAY",
+            "MOVE_MEAN_LOOK",
+            "MOVE_SHADOW_BALL"
+          ]
+        },
+        {
+          "trainerId": 85,
+          "trainerClass": "Rider",
+          "trainerName": "Vant",
+          "item": "ITEM_SPELL_TAG",
+          "moves": [
+            "MOVE_PSYBEAM",
+            "MOVE_CONFUSE_RAY",
+            "MOVE_MEAN_LOOK",
+            "MOVE_SHADOW_BALL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "pokemon": "SPECIES_YANMA",
+      "level": 33,
+      "heartGauge": 5000,
+      "catchRate": 75,
+      "battles": [
+        {
+          "trainerId": 99,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Nore",
+          "item": null,
+          "moves": [
+            "MOVE_DETECT",
+            "MOVE_SUPERSONIC",
+            "MOVE_SONIC_BOOM",
+            "MOVE_UPROAR"
+          ]
+        },
+        {
+          "trainerId": 100,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Nore",
+          "item": null,
+          "moves": [
+            "MOVE_DETECT",
+            "MOVE_SUPERSONIC",
+            "MOVE_SONIC_BOOM",
+            "MOVE_UPROAR"
+          ]
+        },
+        {
+          "trainerId": 102,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Nore",
+          "item": null,
+          "moves": [
+            "MOVE_DETECT",
+            "MOVE_SUPERSONIC",
+            "MOVE_SONIC_BOOM",
+            "MOVE_UPROAR"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "pokemon": "SPECIES_FURRET",
+      "level": 33,
+      "heartGauge": 5000,
+      "catchRate": 90,
+      "battles": [
+        {
+          "trainerId": 93,
+          "trainerClass": "Rogue",
+          "trainerName": "Cail",
+          "item": null,
+          "moves": [
+            "MOVE_IRON_TAIL",
+            "MOVE_HELPING_HAND",
+            "MOVE_QUICK_ATTACK",
+            "MOVE_STRENGTH"
+          ]
+        },
+        {
+          "trainerId": 95,
+          "trainerClass": "Rogue",
+          "trainerName": "Cail",
+          "item": null,
+          "moves": [
+            "MOVE_IRON_TAIL",
+            "MOVE_HELPING_HAND",
+            "MOVE_QUICK_ATTACK",
+            "MOVE_STRENGTH"
+          ]
+        },
+        {
+          "trainerId": 97,
+          "trainerClass": "Rogue",
+          "trainerName": "Cail",
+          "item": null,
+          "moves": [
+            "MOVE_IRON_TAIL",
+            "MOVE_HELPING_HAND",
+            "MOVE_QUICK_ATTACK",
+            "MOVE_STRENGTH"
+          ]
+        },
+        {
+          "trainerId": 441,
+          "trainerClass": "Rogue",
+          "trainerName": "Cail",
+          "item": null,
+          "moves": [
+            "MOVE_IRON_TAIL",
+            "MOVE_HELPING_HAND",
+            "MOVE_QUICK_ATTACK",
+            "MOVE_STRENGTH"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "pokemon": "SPECIES_SLUGMA",
+      "level": 30,
+      "heartGauge": 4000,
+      "catchRate": 190,
+      "battles": [
+        {
+          "trainerId": 87,
+          "trainerClass": "Roller Boy",
+          "trainerName": "Lon",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_YAWN",
+            "MOVE_ROCK_THROW",
+            "MOVE_FLAMETHROWER"
+          ]
+        },
+        {
+          "trainerId": 89,
+          "trainerClass": "Roller Boy",
+          "trainerName": "Lon",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_YAWN",
+            "MOVE_ROCK_THROW",
+            "MOVE_FLAMETHROWER"
+          ]
+        },
+        {
+          "trainerId": 91,
+          "trainerClass": "Roller Boy",
+          "trainerName": "Lon",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_YAWN",
+            "MOVE_ROCK_THROW",
+            "MOVE_FLAMETHROWER"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "pokemon": "SPECIES_REMORAID",
+      "level": 20,
+      "heartGauge": 4000,
+      "catchRate": 190,
+      "battles": [
+        {
+          "trainerId": 124,
+          "trainerClass": "Miror B. Peon",
+          "trainerName": "Reath",
+          "item": null,
+          "moves": [
+            "MOVE_BUBBLE_BEAM",
+            "MOVE_LOCK_ON",
+            "MOVE_PSYBEAM",
+            "MOVE_AURORA_BEAM"
+          ]
+        },
+        {
+          "trainerId": 125,
+          "trainerClass": "Miror B. Peon",
+          "trainerName": "Reath",
+          "item": null,
+          "moves": [
+            "MOVE_BUBBLE_BEAM",
+            "MOVE_LOCK_ON",
+            "MOVE_PSYBEAM",
+            "MOVE_AURORA_BEAM"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "pokemon": "SPECIES_MANTINE",
+      "level": 33,
+      "heartGauge": 5000,
+      "catchRate": 90,
+      "battles": [
+        {
+          "trainerId": 127,
+          "trainerClass": "Miror B. Peon",
+          "trainerName": "Ferma",
+          "item": null,
+          "moves": [
+            "MOVE_WING_ATTACK",
+            "MOVE_SUPERSONIC",
+            "MOVE_BUBBLE_BEAM",
+            "MOVE_TAKE_DOWN"
+          ]
+        },
+        {
+          "trainerId": 128,
+          "trainerClass": "Miror B. Peon",
+          "trainerName": "Ferma",
+          "item": null,
+          "moves": [
+            "MOVE_WING_ATTACK",
+            "MOVE_SUPERSONIC",
+            "MOVE_BUBBLE_BEAM",
+            "MOVE_TAKE_DOWN"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "pokemon": "SPECIES_QWILFISH",
+      "level": 33,
+      "heartGauge": 5000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 130,
+          "trainerClass": "Hunter",
+          "trainerName": "Doken",
+          "item": "ITEM_POISON_BARB",
+          "moves": [
+            "MOVE_PIN_MISSILE",
+            "MOVE_MINIMIZE",
+            "MOVE_POISON_STING",
+            "MOVE_SURF"
+          ]
+        },
+        {
+          "trainerId": 131,
+          "trainerClass": "Hunter",
+          "trainerName": "Doken",
+          "item": null,
+          "moves": [
+            "MOVE_PIN_MISSILE",
+            "MOVE_MINIMIZE",
+            "MOVE_POISON_STING",
+            "MOVE_SURF"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "pokemon": "SPECIES_MEDITITE",
+      "level": 33,
+      "heartGauge": 5000,
+      "catchRate": 180,
+      "battles": [
+        {
+          "trainerId": 139,
+          "trainerClass": "Rider",
+          "trainerName": "Twan",
+          "item": "ITEM_TWISTED_SPOON",
+          "moves": [
+            "MOVE_DETECT",
+            "MOVE_CALM_MIND",
+            "MOVE_CONFUSION",
+            "MOVE_HI_JUMP_KICK"
+          ]
+        },
+        {
+          "trainerId": 140,
+          "trainerClass": "Rider",
+          "trainerName": "Twan",
+          "item": "ITEM_TWISTED_SPOON",
+          "moves": [
+            "MOVE_DETECT",
+            "MOVE_CALM_MIND",
+            "MOVE_CONFUSION",
+            "MOVE_HI_JUMP_KICK"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "pokemon": "SPECIES_DUNSPARCE",
+      "level": 33,
+      "heartGauge": 5000,
+      "catchRate": 190,
+      "battles": [
+        {
+          "trainerId": 153,
+          "trainerClass": "Rider",
+          "trainerName": "Sosh",
+          "item": null,
+          "moves": ["MOVE_SPITE", "MOVE_GLARE", "MOVE_YAWN", "MOVE_TAKE_DOWN"]
+        },
+        {
+          "trainerId": 154,
+          "trainerClass": "Rider",
+          "trainerName": "Sosh",
+          "item": null,
+          "moves": ["MOVE_SPITE", "MOVE_GLARE", "MOVE_YAWN", "MOVE_TAKE_DOWN"]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "pokemon": "SPECIES_SWABLU",
+      "level": 33,
+      "heartGauge": 5000,
+      "catchRate": 255,
+      "battles": [
+        {
+          "trainerId": 150,
+          "trainerClass": "Hunter",
+          "trainerName": "Zalo",
+          "item": null,
+          "moves": [
+            "MOVE_MIRROR_MOVE",
+            "MOVE_SING",
+            "MOVE_SAFEGUARD",
+            "MOVE_FLY"
+          ]
+        },
+        {
+          "trainerId": 151,
+          "trainerClass": "Hunter",
+          "trainerName": "Zalo",
+          "item": null,
+          "moves": [
+            "MOVE_MIRROR_MOVE",
+            "MOVE_SING",
+            "MOVE_SAFEGUARD",
+            "MOVE_FLY"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "pokemon": "SPECIES_SUDOWOODO",
+      "level": 35,
+      "heartGauge": 10000,
+      "catchRate": 65,
+      "battles": [
+        {
+          "trainerId": 162,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Miror B.",
+          "item": "ITEM_HARD_STONE",
+          "moves": [
+            "MOVE_FLAIL",
+            "MOVE_BLOCK",
+            "MOVE_LOW_KICK",
+            "MOVE_ROCK_SLIDE"
+          ]
+        },
+        {
+          "trainerId": 163,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Miror B.",
+          "item": "ITEM_HARD_STONE",
+          "moves": [
+            "MOVE_FLAIL",
+            "MOVE_BLOCK",
+            "MOVE_LOW_KICK",
+            "MOVE_ROCK_SLIDE"
+          ]
+        },
+        {
+          "trainerId": 165,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Miror B.",
+          "item": "ITEM_HARD_STONE",
+          "moves": [
+            "MOVE_FLAIL",
+            "MOVE_BLOCK",
+            "MOVE_LOW_KICK",
+            "MOVE_ROCK_SLIDE"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "pokemon": "SPECIES_HITMONTOP",
+      "level": 38,
+      "heartGauge": 6000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 196,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Skrub",
+          "item": "ITEM_BLACK_BELT",
+          "moves": [
+            "MOVE_AGILITY",
+            "MOVE_FOCUS_ENERGY",
+            "MOVE_TRIPLE_KICK",
+            "MOVE_RAPID_SPIN"
+          ]
+        },
+        {
+          "trainerId": 197,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Skrub",
+          "item": "ITEM_BLACK_BELT",
+          "moves": [
+            "MOVE_AGILITY",
+            "MOVE_FOCUS_ENERGY",
+            "MOVE_TRIPLE_KICK",
+            "MOVE_RAPID_SPIN"
+          ]
+        },
+        {
+          "trainerId": 199,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Skrub",
+          "item": "ITEM_BLACK_BELT",
+          "moves": [
+            "MOVE_AGILITY",
+            "MOVE_FOCUS_ENERGY",
+            "MOVE_TRIPLE_KICK",
+            "MOVE_RAPID_SPIN"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "pokemon": "SPECIES_ENTEI",
+      "level": 40,
+      "heartGauge": 13000,
+      "catchRate": 15,
+      "battles": [
+        {
+          "trainerId": 211,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Dakim",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_LEER",
+            "MOVE_BITE",
+            "MOVE_FIRE_BLAST"
+          ]
+        },
+        {
+          "trainerId": 212,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Dakim",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_LEER",
+            "MOVE_BITE",
+            "MOVE_FIRE_BLAST"
+          ]
+        },
+        {
+          "trainerId": 214,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Dakim",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_LEER",
+            "MOVE_BITE",
+            "MOVE_FIRE_BLAST"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "pokemon": "SPECIES_LEDIAN",
+      "level": 40,
+      "heartGauge": 6000,
+      "catchRate": 90,
+      "battles": [
+        {
+          "trainerId": 322,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Kloak",
+          "item": null,
+          "moves": [
+            "MOVE_BATON_PASS",
+            "MOVE_SAFEGUARD",
+            "MOVE_SUPERSONIC",
+            "MOVE_COMET_PUNCH"
+          ]
+        },
+        {
+          "trainerId": 323,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Kloak",
+          "item": null,
+          "moves": [
+            "MOVE_BATON_PASS",
+            "MOVE_SAFEGUARD",
+            "MOVE_SUPERSONIC",
+            "MOVE_COMET_PUNCH"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "pokemon": "SPECIES_SUICUNE",
+      "level": 40,
+      "heartGauge": 13000,
+      "catchRate": 15,
+      "battles": [
+        {
+          "trainerId": 326,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Venus",
+          "item": null,
+          "moves": ["MOVE_RAIN_DANCE", "MOVE_LEER", "MOVE_GUST", "MOVE_SURF"]
+        },
+        {
+          "trainerId": 327,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Venus",
+          "item": null,
+          "moves": ["MOVE_RAIN_DANCE", "MOVE_LEER", "MOVE_GUST", "MOVE_SURF"]
+        },
+        {
+          "trainerId": 329,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Venus",
+          "item": null,
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_LEER",
+            "MOVE_GUST",
+            "MOVE_HYDRO_PUMP"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "pokemon": "SPECIES_GLIGAR",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 60,
+      "battles": [
+        {
+          "trainerId": 331,
+          "trainerClass": "Hunter",
+          "trainerName": "Frena",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_SAND_ATTACK",
+            "MOVE_POISON_STING",
+            "MOVE_SLASH"
+          ]
+        },
+        {
+          "trainerId": 332,
+          "trainerClass": "Hunter",
+          "trainerName": "Frena",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_SAND_ATTACK",
+            "MOVE_POISON_STING",
+            "MOVE_SLASH"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "pokemon": "SPECIES_STANTLER",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 334,
+          "trainerClass": "Chaser",
+          "trainerName": "Liaks",
+          "item": null,
+          "moves": [
+            "MOVE_ASTONISH",
+            "MOVE_HYPNOSIS",
+            "MOVE_LEER",
+            "MOVE_TAKE_DOWN"
+          ]
+        },
+        {
+          "trainerId": 335,
+          "trainerClass": "Chaser",
+          "trainerName": "Liaks",
+          "item": null,
+          "moves": [
+            "MOVE_ASTONISH",
+            "MOVE_HYPNOSIS",
+            "MOVE_LEER",
+            "MOVE_TAKE_DOWN"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "pokemon": "SPECIES_PILOSWINE",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 75,
+      "battles": [
+        {
+          "trainerId": 337,
+          "trainerClass": "Bodybuilder",
+          "trainerName": "Lonia",
+          "item": "ITEM_SOFT_SAND",
+          "moves": [
+            "MOVE_ENDURE",
+            "MOVE_ODOR_SLEUTH",
+            "MOVE_DIG",
+            "MOVE_BLIZZARD"
+          ]
+        },
+        {
+          "trainerId": 338,
+          "trainerClass": "Bodybuilder",
+          "trainerName": "Lonia",
+          "item": "ITEM_SOFT_SAND",
+          "moves": [
+            "MOVE_ENDURE",
+            "MOVE_ODOR_SLEUTH",
+            "MOVE_DIG",
+            "MOVE_BLIZZARD"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "pokemon": "SPECIES_SNEASEL",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 60,
+      "battles": [
+        {
+          "trainerId": 340,
+          "trainerClass": "Rider",
+          "trainerName": "Nelis",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_SCREECH",
+            "MOVE_FURY_SWIPES",
+            "MOVE_ICY_WIND"
+          ]
+        },
+        {
+          "trainerId": 341,
+          "trainerClass": "Rider",
+          "trainerName": "Nelis",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_SCREECH",
+            "MOVE_FURY_SWIPES",
+            "MOVE_ICY_WIND"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "pokemon": "SPECIES_AIPOM",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 381,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Cole",
+          "item": null,
+          "moves": [
+            "MOVE_BATON_PASS",
+            "MOVE_TICKLE",
+            "MOVE_FURY_SWIPES",
+            "MOVE_SWIFT"
+          ]
+        },
+        {
+          "trainerId": 382,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Cole",
+          "item": null,
+          "moves": [
+            "MOVE_BATON_PASS",
+            "MOVE_TICKLE",
+            "MOVE_FURY_SWIPES",
+            "MOVE_SWIFT"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "pokemon": "SPECIES_MURKROW",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 30,
+      "battles": [
+        {
+          "trainerId": 384,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Lare",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_MEAN_LOOK",
+            "MOVE_NIGHT_SHADE",
+            "MOVE_FLY"
+          ]
+        },
+        {
+          "trainerId": 385,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Lare",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_MEAN_LOOK",
+            "MOVE_NIGHT_SHADE",
+            "MOVE_FLY"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "pokemon": "SPECIES_FORRETRESS",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 75,
+      "battles": [
+        {
+          "trainerId": 387,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Vana",
+          "item": null,
+          "moves": [
+            "MOVE_EXPLOSION",
+            "MOVE_PROTECT",
+            "MOVE_BIDE",
+            "MOVE_RAPID_SPIN"
+          ]
+        },
+        {
+          "trainerId": 388,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Vana",
+          "item": null,
+          "moves": [
+            "MOVE_EXPLOSION",
+            "MOVE_PROTECT",
+            "MOVE_BIDE",
+            "MOVE_RAPID_SPIN"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "pokemon": "SPECIES_GRANBULL",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 75,
+      "battles": [
+        {
+          "trainerId": 400,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Tanie",
+          "item": null,
+          "moves": [
+            "MOVE_BITE",
+            "MOVE_SCARY_FACE",
+            "MOVE_ROAR",
+            "MOVE_STRENGTH"
+          ]
+        },
+        {
+          "trainerId": 401,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Tanie",
+          "item": null,
+          "moves": [
+            "MOVE_BITE",
+            "MOVE_SCARY_FACE",
+            "MOVE_ROAR",
+            "MOVE_STRENGTH"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "pokemon": "SPECIES_VIBRAVA",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 120,
+      "battles": [
+        {
+          "trainerId": 392,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Remil",
+          "item": "ITEM_DRAGON_FANG",
+          "moves": [
+            "MOVE_CRUNCH",
+            "MOVE_SCREECH",
+            "MOVE_SAND_TOMB",
+            "MOVE_DRAGON_BREATH"
+          ]
+        },
+        {
+          "trainerId": 393,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Remil",
+          "item": "ITEM_DRAGON_FANG",
+          "moves": [
+            "MOVE_CRUNCH",
+            "MOVE_SCREECH",
+            "MOVE_SAND_TOMB",
+            "MOVE_DRAGON_BREATH"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "pokemon": "SPECIES_ARIADOS",
+      "level": 43,
+      "heartGauge": 6000,
+      "catchRate": 90,
+      "battles": [
+        {
+          "trainerId": 396,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Lesar",
+          "item": "ITEM_SILVER_POWDER",
+          "moves": [
+            "MOVE_SPIDER_WEB",
+            "MOVE_SCARY_FACE",
+            "MOVE_LEECH_LIFE",
+            "MOVE_SLUDGE_BOMB"
+          ]
+        },
+        {
+          "trainerId": 397,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Lesar",
+          "item": "ITEM_SILVER_POWDER",
+          "moves": [
+            "MOVE_SPIDER_WEB",
+            "MOVE_SCARY_FACE",
+            "MOVE_LEECH_LIFE",
+            "MOVE_SLUDGE_BOMB"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "pokemon": "SPECIES_RAIKOU",
+      "level": 40,
+      "heartGauge": 13000,
+      "catchRate": 15,
+      "battles": [
+        {
+          "trainerId": 403,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Ein",
+          "item": null,
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_LEER",
+            "MOVE_QUICK_ATTACK",
+            "MOVE_THUNDER"
+          ]
+        },
+        {
+          "trainerId": 404,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Ein",
+          "item": null,
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_LEER",
+            "MOVE_QUICK_ATTACK",
+            "MOVE_THUNDER"
+          ]
+        },
+        {
+          "trainerId": 406,
+          "trainerClass": "Cipher Admin",
+          "trainerName": "Ein",
+          "item": null,
+          "moves": [
+            "MOVE_RAIN_DANCE",
+            "MOVE_LEER",
+            "MOVE_QUICK_ATTACK",
+            "MOVE_THUNDER"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "pokemon": "SPECIES_SUNFLORA",
+      "level": 45,
+      "heartGauge": 7000,
+      "catchRate": 120,
+      "battles": [
+        {
+          "trainerId": 409,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Baila",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_GROWTH",
+            "MOVE_INGRAIN",
+            "MOVE_SOLAR_BEAM"
+          ]
+        },
+        {
+          "trainerId": 410,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Baila",
+          "item": null,
+          "moves": [
+            "MOVE_SUNNY_DAY",
+            "MOVE_GROWTH",
+            "MOVE_INGRAIN",
+            "MOVE_SOLAR_BEAM"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "pokemon": "SPECIES_DELIBIRD",
+      "level": 45,
+      "heartGauge": 7000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 412,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Arton",
+          "item": "ITEM_NEVER_MELT_ICE",
+          "moves": ["MOVE_BLIZZARD", "MOVE_ATTRACT", "MOVE_PRESENT", "MOVE_FLY"]
+        },
+        {
+          "trainerId": 413,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Arton",
+          "item": "ITEM_NEVER_MELT_ICE",
+          "moves": ["MOVE_BLIZZARD", "MOVE_ATTRACT", "MOVE_PRESENT", "MOVE_FLY"]
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "pokemon": "SPECIES_HERACROSS",
+      "level": 45,
+      "heartGauge": 7000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 415,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Dioge",
+          "item": null,
+          "moves": [
+            "MOVE_REVERSAL",
+            "MOVE_ENDURE",
+            "MOVE_COUNTER",
+            "MOVE_BRICK_BREAK"
+          ]
+        },
+        {
+          "trainerId": 416,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Dioge",
+          "item": null,
+          "moves": [
+            "MOVE_REVERSAL",
+            "MOVE_ENDURE",
+            "MOVE_COUNTER",
+            "MOVE_BRICK_BREAK"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "pokemon": "SPECIES_SKARMORY",
+      "level": 47,
+      "heartGauge": 13000,
+      "catchRate": 15,
+      "battles": [
+        {
+          "trainerId": 425,
+          "trainerClass": "Snagem Head",
+          "trainerName": "Gonzap",
+          "item": "ITEM_SHARP_BEAK",
+          "moves": [
+            "MOVE_DRILL_PECK",
+            "MOVE_METAL_SOUND",
+            "MOVE_AIR_CUTTER",
+            "MOVE_STEEL_WING"
+          ]
+        },
+        {
+          "trainerId": 426,
+          "trainerClass": "Snagem Head",
+          "trainerName": "Gonzap",
+          "item": "ITEM_SHARP_BEAK",
+          "moves": [
+            "MOVE_DRILL_PECK",
+            "MOVE_METAL_SOUND",
+            "MOVE_AIR_CUTTER",
+            "MOVE_STEEL_WING"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "pokemon": "SPECIES_MILTANK",
+      "level": 48,
+      "heartGauge": 7000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 429,
+          "trainerClass": "Bodybuilder",
+          "trainerName": "Jomas",
+          "item": null,
+          "moves": [
+            "MOVE_MILK_DRINK",
+            "MOVE_DEFENSE_CURL",
+            "MOVE_ROLLOUT",
+            "MOVE_BODY_SLAM"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "pokemon": "SPECIES_ABSOL",
+      "level": 48,
+      "heartGauge": 7000,
+      "catchRate": 30,
+      "battles": [
+        {
+          "trainerId": 431,
+          "trainerClass": "Rider",
+          "trainerName": "Delan",
+          "item": null,
+          "moves": [
+            "MOVE_PERISH_SONG",
+            "MOVE_SWORDS_DANCE",
+            "MOVE_SLASH",
+            "MOVE_FAINT_ATTACK"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "pokemon": "SPECIES_HOUNDOOM",
+      "level": 48,
+      "heartGauge": 7000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 433,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Nella",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_HOWL",
+            "MOVE_SMOG",
+            "MOVE_FLAMETHROWER"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "pokemon": "SPECIES_TROPIUS",
+      "level": 49,
+      "heartGauge": 7000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 435,
+          "trainerClass": "Cipher Peon",
+          "trainerName": "Ston",
+          "item": null,
+          "moves": [
+            "MOVE_SOLAR_BEAM",
+            "MOVE_SYNTHESIS",
+            "MOVE_MAGICAL_LEAF",
+            "MOVE_FLY"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "pokemon": "SPECIES_METAGROSS",
+      "level": 50,
+      "heartGauge": 15000,
+      "catchRate": 15,
+      "battles": [
+        {
+          "trainerId": 437,
+          "trainerClass": "Cipher",
+          "trainerName": "Nascour",
+          "item": "ITEM_METAL_COAT",
+          "moves": [
+            "MOVE_HYPER_BEAM",
+            "MOVE_IRON_DEFENSE",
+            "MOVE_METAL_CLAW",
+            "MOVE_PSYCHIC"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "pokemon": "SPECIES_TYRANITAR",
+      "level": 55,
+      "heartGauge": 20000,
+      "catchRate": 10,
+      "battles": [
+        {
+          "trainerId": 439,
+          "trainerClass": "Cipher Head",
+          "trainerName": "Evice",
+          "item": "ITEM_NUGGET",
+          "moves": [
+            "MOVE_CRUNCH",
+            "MOVE_THUNDER",
+            "MOVE_ROCK_SLIDE",
+            "MOVE_BLIZZARD"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 55,
+      "pokemon": "SPECIES_SMEARGLE",
+      "level": 45,
+      "heartGauge": 7000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 460,
+          "trainerClass": "Team Snagem",
+          "trainerName": "Biden",
+          "item": null,
+          "moves": [
+            "MOVE_SKETCH",
+            "MOVE_TAIL_WHIP",
+            "MOVE_DOUBLE_SLAP",
+            "MOVE_IRON_TAIL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "pokemon": "SPECIES_URSARING",
+      "level": 45,
+      "heartGauge": 7000,
+      "catchRate": 60,
+      "battles": [
+        {
+          "trainerId": 461,
+          "trainerClass": "Team Snagem",
+          "trainerName": "Agrev",
+          "item": null,
+          "moves": [
+            "MOVE_FAINT_ATTACK",
+            "MOVE_FAKE_TEARS",
+            "MOVE_LICK",
+            "MOVE_SLASH"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 57,
+      "pokemon": "SPECIES_SHUCKLE",
+      "level": 45,
+      "heartGauge": 7000,
+      "catchRate": 190,
+      "battles": [
+        {
+          "trainerId": 378,
+          "trainerClass": "Deep King",
+          "trainerName": "Agnol",
+          "item": null,
+          "moves": ["MOVE_SAFEGUARD", "MOVE_ENCORE", "MOVE_REST", "MOVE_BIDE"]
+        }
+      ]
+    },
+    {
+      "index": 67,
+      "pokemon": "SPECIES_TOGETIC",
+      "level": 20,
+      "heartGauge": 5000,
+      "catchRate": 45,
+      "battles": [
+        {
+          "trainerId": 472,
+          "trainerClass": "Shady Guy",
+          "trainerName": "Fein",
+          "item": null,
+          "moves": [
+            "MOVE_METRONOME",
+            "MOVE_CHARM",
+            "MOVE_SWEET_KISS",
+            "MOVE_YAWN"
+          ]
+        }
+      ]
+    }
+  ]
+}

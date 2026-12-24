@@ -903,6 +903,65 @@ export const frontierTrainerSet = sqliteTable(
 );
 
 // ---------------------------------------------------------------------------
+// GameCube games (Colosseum; XD later)
+// ---------------------------------------------------------------------------
+
+/** Kept apart from GAMES: these have no Pokédex, learnsets or encounters here. */
+export const ORRE_GAMES = ["colosseum"] as const;
+export type OrreGame = (typeof ORRE_GAMES)[number];
+
+/**
+ * Shadow Pokémon, in roughly the story's order. Read from the game's disc
+ * (scripts/orre; which version is in `meta`), except `places`: written by
+ * hand, first place first, separated by "|".
+ */
+export const shadowPokemon = sqliteTable("shadow_pokemon", {
+  id: integer("id").primaryKey(),
+  game: text("game", { enum: ORRE_GAMES }).notNull(),
+  pokemonId: integer("pokemon_id")
+    .notNull()
+    .references(() => pokemon.id),
+  level: integer("level").notNull(),
+  /** The full Heart Gauge; purified when it's empty. */
+  heartGauge: integer("heart_gauge").notNull(),
+  /** Replaces the species' usual catch rate. */
+  catchRate: integer("catch_rate").notNull(),
+  places: text("places").notNull(),
+});
+
+/**
+ * The battles a Shadow Pokémon can be caught in: its trainer brings it back
+ * until it's caught, sometimes with another item or move. Until it's
+ * purified, Shadow Rush takes the place of move 1.
+ */
+export const shadowBattle = sqliteTable(
+  "shadow_battle",
+  {
+    shadowId: integer("shadow_id")
+      .notNull()
+      .references(() => shadowPokemon.id),
+    /** 1 = the first battle. */
+    battle: integer("battle").notNull(),
+    trainerClass: text("trainer_class").notNull(),
+    trainerName: text("trainer_name").notNull(),
+    heldItemId: integer("held_item_id").references(() => item.id),
+    move1Id: integer("move1_id")
+      .notNull()
+      .references(() => move.id),
+    move2Id: integer("move2_id")
+      .notNull()
+      .references(() => move.id),
+    move3Id: integer("move3_id")
+      .notNull()
+      .references(() => move.id),
+    move4Id: integer("move4_id")
+      .notNull()
+      .references(() => move.id),
+  },
+  (t) => [primaryKey({ columns: [t.shadowId, t.battle] })],
+);
+
+// ---------------------------------------------------------------------------
 // Build metadata
 // ---------------------------------------------------------------------------
 
