@@ -4,16 +4,41 @@ import { Pressable, SectionList, Text, View } from "react-native";
 
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
-import { Chevron, SearchField, SectionTitle, TABULAR } from "@/components/ui";
+import {
+  Chevron,
+  SearchField,
+  SectionTitle,
+  Segmented,
+  TABULAR,
+} from "@/components/ui";
 import { useDb } from "@/db";
+import type { OrreGame } from "@/db/schema";
 import { listShadowPokemon, type ShadowListItem } from "@/db/shadow-queries";
-import { groupByFirstPlace, matchesShadow } from "@/lib/shadow";
+import { readPreference, writePreference } from "@/lib/preferences";
+import {
+  groupByFirstPlace,
+  matchesShadow,
+  ORRE_GAME_NAMES,
+} from "@/lib/shadow";
 
-/** Colosseum's Shadow Pokémon, grouped by where each is first battled. */
+const GAME_KEY = "orre.game";
+const GAME_OPTIONS: { value: OrreGame; label: string }[] = [
+  { value: "colosseum", label: "Colosseum" },
+  { value: "xd", label: "XD" },
+];
+
+/** The Shadow Pokémon of Colosseum or XD, grouped by where each is first met. */
 export default function ShadowPokemonScreen() {
   const db = useDb();
   const [query, setQuery] = useState("");
-  const all = useMemo(() => listShadowPokemon(db, "colosseum"), [db]);
+  const [game, setGame] = useState<OrreGame>(() =>
+    readPreference(GAME_KEY) === "xd" ? "xd" : "colosseum",
+  );
+  const chooseGame = (next: OrreGame) => {
+    setGame(next);
+    writePreference(GAME_KEY, next);
+  };
+  const all = useMemo(() => listShadowPokemon(db, game), [db, game]);
   const sections = useMemo(
     () => groupByFirstPlace(all.filter((s) => matchesShadow(s, query))),
     [all, query],
@@ -30,9 +55,15 @@ export default function ShadowPokemonScreen() {
       ListHeaderComponent={
         <View className="gap-3 pt-2">
           <Stack.Screen options={{ title: "Shadow Pokémon" }} />
+          <Segmented
+            options={GAME_OPTIONS}
+            value={game}
+            onChange={chooseGame}
+            fill
+          />
           <Text className="px-1 text-callout text-ink-muted">
-            The {all.length} Pokémon to snag and purify in Pokémon Colosseum, by
-            the first place you battle them.
+            The {all.length} Pokémon to snag and purify in{" "}
+            {ORRE_GAME_NAMES[game]}, by the first place you meet them.
           </Text>
           <SearchField
             value={query}
@@ -49,8 +80,8 @@ export default function ShadowPokemonScreen() {
       }
       ListFooterComponent={
         <Text className="px-1 pt-6 text-caption text-ink-subtle">
-          Data from the US version of Pokémon Colosseum; other versions may
-          differ. Places from Bulbapedia.
+          Data from the US version of {ORRE_GAME_NAMES[game]}; other versions
+          may differ. Places from Bulbapedia.
         </Text>
       }
       renderSectionHeader={({ section }) => (
@@ -98,6 +129,7 @@ function ShadowRow({
             {shadow.type2 && <TypeDot type={shadow.type2} size={16} />}
           </View>
           <Text className="text-caption text-ink-subtle" numberOfLines={1}>
+            {shadow.battleLevel === null && "Gift from "}
             {shadow.trainerClass} {shadow.trainerName}
           </Text>
         </View>

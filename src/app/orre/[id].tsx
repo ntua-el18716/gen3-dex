@@ -18,7 +18,14 @@ import {
 } from "@/components/ui";
 import { useDb } from "@/db";
 import { getShadowPokemon, type ShadowDetail } from "@/db/shadow-queries";
-import { battleChanges, catchRateNote } from "@/lib/shadow";
+import {
+  battleChanges,
+  battleLevelText,
+  catchRateNote,
+  laterBattles,
+  ORRE_GAME_NAMES,
+  shadowMovesNote,
+} from "@/lib/shadow";
 
 /** One Shadow Pokémon: who has it, how hard it is to catch and purify, its moves. */
 export default function ShadowPokemonDetailScreen() {
@@ -46,7 +53,8 @@ function Detail({ shadow }: { shadow: ShadowDetail }) {
   });
   const first = shadow.battles[0]!;
   const changes = battleChanges(shadow.battles);
-  const [firstPlace, ...laterPlaces] = shadow.places;
+  const later = laterBattles(shadow.places, shadow.battles);
+  const isGift = shadow.battleLevel === null;
 
   return (
     <ScrollView contentContainerClassName="gap-6 px-4 pb-12 pt-2">
@@ -62,7 +70,14 @@ function Detail({ shadow }: { shadow: ShadowDetail }) {
         <View className="flex-row items-center gap-4 p-4">
           <Sprite id={shadow.pokemonId} size={112} game="emerald" />
           <View className="flex-1 gap-2">
-            <Text className="text-title font-bold text-ink">{shadow.name}</Text>
+            <View>
+              <Text className="text-title font-bold text-ink">
+                {shadow.name}
+              </Text>
+              <Text className="text-caption text-ink-muted">
+                {ORRE_GAME_NAMES[shadow.game]}
+              </Text>
+            </View>
             <Text
               className="text-callout font-semibold text-ink-muted"
               style={TABULAR}
@@ -83,25 +98,40 @@ function Detail({ shadow }: { shadow: ShadowDetail }) {
           value={shadow.heartGauge.toLocaleString("en-US")}
           note="To purify it, empty the gauge"
         />
-        <Fact
-          label="Catch rate"
-          value={String(shadow.catchRate)}
-          note={catchRateNote(shadow.catchRate, shadow.usualCatchRate)}
-        />
+        {!isGift && (
+          <Fact
+            label="Catch rate"
+            value={String(shadow.catchRate)}
+            note={catchRateNote(shadow.catchRate, shadow.usualCatchRate)}
+          />
+        )}
       </View>
 
       <View className="gap-2">
-        <SectionTitle>Where to snag it</SectionTitle>
+        <SectionTitle>
+          {isGift ? "Where to get it" : "Where to snag it"}
+        </SectionTitle>
         <Card>
-          <Row label="Trainer">
+          <Row label={isGift ? "Gift from" : "Trainer"}>
             {first.trainerClass} {first.trainerName}
           </Row>
           <Divider className="mx-4" />
-          <Row label="First battle">{firstPlace}</Row>
-          {laterPlaces.length > 0 && (
+          <Row label={isGift ? "Place" : "First battle"}>
+            {shadow.places[0]}
+          </Row>
+          {later && (
             <>
               <Divider className="mx-4" />
-              <Row label="If you miss it">{laterPlaces.join(", ")}</Row>
+              <Row label="If you miss it">{later}</Row>
+            </>
+          )}
+          {/* In Colosseum the two levels are always the same. */}
+          {shadow.game === "xd" && shadow.battleLevel !== null && (
+            <>
+              <Divider className="mx-4" />
+              <Row label="In battle">
+                {battleLevelText(shadow.battleLevel, shadow.level)}
+              </Row>
             </>
           )}
           <Divider className="mx-4" />
@@ -118,9 +148,15 @@ function Detail({ shadow }: { shadow: ShadowDetail }) {
       <View className="gap-2">
         <SectionTitle>Moves</SectionTitle>
         <Card className="gap-3 p-4">
+          {shadow.shadowMoves.length > 1 && (
+            <View className="flex-row flex-wrap justify-between gap-y-2">
+              {shadow.shadowMoves.map((name) => (
+                <MoveChip key={name} name={name} wide />
+              ))}
+            </View>
+          )}
           <Text className="text-callout text-ink-muted">
-            Until it’s purified, Shadow Rush takes the place of{" "}
-            {first.moves[0]!.name}.
+            {shadowMovesNote(shadow.shadowMoves, first.moves)}
           </Text>
           <View className="flex-row flex-wrap justify-between gap-y-2">
             {first.moves.map((m) => (

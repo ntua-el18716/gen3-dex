@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   battleChanges,
+  battleLevelText,
   catchRateNote,
   groupByFirstPlace,
+  laterBattles,
   matchesShadow,
+  shadowMovesNote,
 } from "./shadow";
 
 const battle = (n: number, item: string | null, ...moves: string[]) => ({
@@ -40,6 +43,52 @@ describe("catchRateNote", () => {
     expect(catchRateNote(15, 3)).toBe("Easier than usual (3)");
     expect(catchRateNote(10, 45)).toBe("Harder than usual (45)");
     expect(catchRateNote(45, 45)).toBe("Same as usual");
+  });
+});
+
+describe("battleLevelText", () => {
+  it("gives both levels, or says they're the same", () => {
+    expect(battleLevelText(21, 18)).toBe("Lv 21, then Lv 18 once caught");
+    expect(battleLevelText(11, 11)).toBe("Lv 11, the same once caught");
+  });
+});
+
+describe("shadowMovesNote", () => {
+  const moves = ["Dig", "Surf", "Bite", "Roar"].map((name) => ({ name }));
+
+  it("names the move that a single Shadow move replaces", () => {
+    expect(shadowMovesNote(["Shadow Rush"], moves)).toBe(
+      "Until it’s purified, Shadow Rush takes the place of Dig.",
+    );
+  });
+
+  it("counts the moves that several replace", () => {
+    const note = (n: number) =>
+      shadowMovesNote(Array<string>(n).fill("Shadow Mist"), moves);
+    expect(note(2)).toContain("its first two usual moves");
+    expect(note(3)).toContain("its first three usual moves");
+    expect(note(4)).toContain("all its usual moves");
+  });
+});
+
+describe("laterBattles", () => {
+  const by = (n: number) =>
+    Array.from({ length: n }, () => ({ trainerName: "Blusix" }));
+
+  it("lists the other places", () => {
+    expect(laterBattles(["ONBS", "The Under", "Mt. Battle"], by(3))).toBe(
+      "The Under, Mt. Battle",
+    );
+  });
+
+  it("counts later battles when their place isn't listed", () => {
+    expect(laterBattles(["Cipher Lab"], by(3))).toBe(
+      "Blusix has it in 2 later battles",
+    );
+    expect(laterBattles(["Cipher Lab"], by(2))).toBe(
+      "Blusix has it in 1 later battle",
+    );
+    expect(laterBattles(["Cipher Lab"], by(1))).toBeNull();
   });
 });
 

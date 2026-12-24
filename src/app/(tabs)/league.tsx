@@ -376,7 +376,7 @@ function GameCubeLink() {
           web: "sports_esports",
         }}
         title="Shadow Pokémon"
-        subtitle="Pokémon Colosseum: trainers, catch rates and moves"
+        subtitle="Pokémon Colosseum and XD: trainers, catch rates and moves"
       />
     </View>
   );

@@ -13,15 +13,27 @@ import {
 
 const LIST_COLUMNS = {
   id: shadowPokemon.id,
+  game: shadowPokemon.game,
   pokemonId: shadowPokemon.pokemonId,
   name: pokemon.name,
   type1: pokemon.type1,
   type2: pokemon.type2,
   level: shadowPokemon.level,
+  battleLevel: shadowPokemon.battleLevel,
   heartGauge: shadowPokemon.heartGauge,
   catchRate: shadowPokemon.catchRate,
+  shadowMoves: shadowPokemon.shadowMoves,
   places: shadowPokemon.places,
 };
+
+/** Splits the columns that hold several names. */
+const withLists = <T extends { shadowMoves: string; places: string }>(
+  s: T,
+) => ({
+  ...s,
+  shadowMoves: s.shadowMoves.split("|"),
+  places: s.places.split("|"),
+});
 
 /** Every Shadow Pokémon of a GameCube game with its first trainer, in story order. */
 export function listShadowPokemon(db: Db, game: OrreGame) {
@@ -43,7 +55,7 @@ export function listShadowPokemon(db: Db, game: OrreGame) {
     .where(eq(shadowPokemon.game, game))
     .orderBy(asc(shadowPokemon.id))
     .all()
-    .map((s) => ({ ...s, places: s.places.split("|") }));
+    .map(withLists);
 }
 
 export type ShadowListItem = ReturnType<typeof listShadowPokemon>[number];
@@ -92,7 +104,7 @@ export function getShadowPokemon(db: Db, id: number) {
       ...b,
       moves: [move1, move2, move3, move4],
     }));
-  return { ...shadow, places: shadow.places.split("|"), battles };
+  return { ...withLists(shadow), battles };
 }
 
 export type ShadowDetail = NonNullable<ReturnType<typeof getShadowPokemon>>;

@@ -1,4 +1,10 @@
 /** Words and rules for the Shadow Pokémon pages. */
+import type { OrreGame } from "@/db/schema";
+
+export const ORRE_GAME_NAMES: Record<OrreGame, string> = {
+  colosseum: "Pokémon Colosseum",
+  xd: "Pokémon XD",
+};
 
 type Battle = {
   battle: number;
@@ -30,6 +36,43 @@ export function battleChanges(battles: readonly Battle[]): string[] {
 export function catchRateNote(rate: number, usual: number): string {
   if (rate === usual) return "Same as usual";
   return `${rate > usual ? "Easier" : "Harder"} than usual (${usual})`;
+}
+
+/** Its level in battle, next to the level it has once caught. */
+export function battleLevelText(battleLevel: number, level: number): string {
+  if (battleLevel === level) return `Lv ${level}, the same once caught`;
+  return `Lv ${battleLevel}, then Lv ${level} once caught`;
+}
+
+/**
+ * Which moves its Shadow moves stand in for. A single one is named here;
+ * the page lists several above this line, and the usual moves below it.
+ */
+export function shadowMovesNote(
+  shadowMoves: readonly string[],
+  moves: readonly { name: string }[],
+): string {
+  if (shadowMoves.length === 1)
+    return `Until it’s purified, ${shadowMoves[0]} takes the place of ${moves[0]?.name}.`;
+  const which =
+    shadowMoves.length >= moves.length
+      ? "all its usual moves"
+      : `its first ${shadowMoves.length === 2 ? "two" : "three"} usual moves`;
+  return `Until it’s purified, these take the place of ${which}.`;
+}
+
+/**
+ * Where else to get it after the first battle, or null when that's the only
+ * one. Some trainers come back in a place that isn't on our list.
+ */
+export function laterBattles(
+  places: readonly string[],
+  battles: readonly { trainerName: string }[],
+): string | null {
+  if (places.length > 1) return places.slice(1).join(", ");
+  const later = battles.length - 1;
+  if (later < 1) return null;
+  return `${battles[0]?.trainerName} has it in ${later} later ${later === 1 ? "battle" : "battles"}`;
 }
 
 type Listed = {
