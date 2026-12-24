@@ -73,21 +73,22 @@ Release builds are signed with your upload keystore when `GEN3_UPLOAD_STORE_FILE
 
 ## Scripts
 
-| Command                  | What it does                                                      |
-| ------------------------ | ----------------------------------------------------------------- |
-| `npm start`              | Start the Expo dev server                                         |
-| `npm run import`         | Fetch the pinned pret sources and rebuild `assets/db/gen3.db`     |
-| `npm run sprites`        | Rebuild Pokémon sprites from pret's graphics                      |
-| `npm run item-icons`     | Rebuild item icons from pret's graphics                           |
-| `npm run trainer-pics`   | Rebuild League trainer pictures from pret's graphics              |
-| `npm run icons`          | Rebuild the type-icon module from `assets/type-icons/`            |
-| `npm run shadow-pokemon` | Decode Colosseum's Shadow Pokémon from your own `common.fsys`     |
-| `npm run apk`            | Build the release APK into `dist/` (`arm64-v8a` by default)       |
-| `npm test`               | Unit tests (parser, game rules, damage calc, Frontier, DB checks) |
-| `npm run lint`           | ESLint (Expo config + Prettier)                                   |
-| `npm run typecheck`      | TypeScript for the app and scripts                                |
-| `npm run format`         | Format everything with Prettier                                   |
-| `npm run db:generate`    | Regenerate the SQL migration after changing `src/db/schema.ts`    |
+| Command                     | What it does                                                      |
+| --------------------------- | ----------------------------------------------------------------- |
+| `npm start`                 | Start the Expo dev server                                         |
+| `npm run import`            | Fetch the pinned pret sources and rebuild `assets/db/gen3.db`     |
+| `npm run sprites`           | Rebuild Pokémon sprites from pret's graphics                      |
+| `npm run item-icons`        | Rebuild item icons from pret's graphics                           |
+| `npm run trainer-pics`      | Rebuild League trainer pictures from pret's graphics              |
+| `npm run icons`             | Rebuild the type-icon module from `assets/type-icons/`            |
+| `npm run shadow-pokemon`    | Decode Colosseum's Shadow Pokémon from your own `common.fsys`     |
+| `npm run xd-shadow-pokemon` | The same for Pokémon XD (decoded, not shown in the app yet)       |
+| `npm run apk`               | Build the release APK into `dist/` (`arm64-v8a` by default)       |
+| `npm test`                  | Unit tests (parser, game rules, damage calc, Frontier, DB checks) |
+| `npm run lint`              | ESLint (Expo config + Prettier)                                   |
+| `npm run typecheck`         | TypeScript for the app and scripts                                |
+| `npm run format`            | Format everything with Prettier                                   |
+| `npm run db:generate`       | Regenerate the SQL migration after changing `src/db/schema.ts`    |
 
 ## Project structure
 

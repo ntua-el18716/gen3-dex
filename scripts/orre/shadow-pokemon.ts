@@ -118,7 +118,10 @@ export function unpackLzss(packed: Buffer, size: number): Buffer {
 }
 
 /** String tables: id → UTF-16 text; 0xFFFF starts a control code. */
-function readStrings(rel: Buffer, tables: number[]): Map<number, string> {
+export function readStrings(
+  rel: Buffer,
+  tables: number[],
+): Map<number, string> {
   const strings = new Map<number, string>();
   for (const table of tables) {
     const count = rel.readUInt16BE(table + 4);
@@ -138,7 +141,7 @@ function readStrings(rel: Buffer, tables: number[]): Map<number, string> {
 }
 
 /** Keys from gen3.db by the numbers the games use. */
-function readKeys() {
+export function readKeys() {
   const db = new Database(path.join(ROOT, "assets/db/gen3.db"), {
     readonly: true,
   });
@@ -167,7 +170,7 @@ function readKeys() {
   return { species, moves, items };
 }
 
-function must<T>(value: T | undefined, what: string): T {
+export function must<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`Unknown ${what}`);
   return value;
 }
