@@ -17,6 +17,7 @@ Everything runs 100% offline. The active game (**R, S, E, FR, LG**) persists acr
 - **Nuzlocke** _(optional tab in Settings)_: multi-run tracker with Region Map, route encounter picker, Dupes Clause, Hardcore level caps, team/box/graveyard status, and Hall of Fame.
 - **Breeding** _(optional tab in Settings)_: Egg Move planner (direct fathers, Smeargle, and multi-step chains), 31-IV Breeder Box, Breeding Goals tracker, and Gen 3 Everstone/IV inheritance rules.
 - **Reference & Tools**: searchable Moves, Abilities, and Items with Gen 3 Type / Physical–Special–Status / TM / Hold-item / Pocket filters; full overworld, shop, hidden, Game Corner, BP, and Move Tutor locations; interactive **Gen 3 Type Chart** (1–2 type Defending & Attacking), Physical/Special split, 25 Natures table; plus direct shortcuts to **Town Map**, **Wild Pokémon by place**, **EV training spots**, **IV & Hidden Power calculator**, and **Pickup tables**.
+- **Shadow Pokémon** _(GameCube switch in Settings, off by default)_: the 48 Shadow Pokémon of Pokémon Colosseum with their trainer, places, level, Heart Gauge, catch rate, held item, moves and what changes in later battles.
 - **Settings**: Light/Dark/Auto theme, Pokédex sprite side layout, optional tab toggles, and portable JSON **Backup & Restore** with 1-tap Copy and `.json` file export/import.
 
 ## Why not PokeAPI?
@@ -37,6 +38,7 @@ pret/pokeruby ────┘        │
 - **Per-game accuracy.** Each game is read with its own build flags, so Ruby/Sapphire Pokédex text, FireRed/LeafGreen learnsets, item locations, move tutors, and Deoxys's form per game all come out right.
 - **Event scripts, not just data tables.** Gifts, starters, legendaries, roamers, in-game trades, overworld/hidden item balls, Poké Marts, BP exchanges, and Move Tutors live in map scripts. The importer traces each script graph so unreachable scripts drop out automatically.
 - **Battle Frontier rules as tested code.** Facility predictors, guides, and damage formulas are reimplemented as pure TypeScript functions (`src/lib/frontier.ts`, `src/lib/frontier-guides.ts`, `src/lib/damage.ts`) with automated tests cross-checked against `pokeemerald`.
+- **Colosseum's Shadow Pokémon** have no decompilation, so `scripts/orre` decodes them from the game's own data file (FSYS archive, LZSS compression, then the tables inside). Only the resulting facts (`colosseum-us.json`) are in the repository, never game files. They come from the US version; the places are from Bulbapedia.
 - **One schema** (`src/db/schema.ts`) is shared by the importer and the app, so a schema change breaks both at compile time.
 
 What's in `gen3.db`: 386 Pokémon, 354 moves, 77 abilities, 309 items, 2,859 item/TM/HM locations, 66 move tutor entries, 79k learnset entries, 9.3k wild encounter slots and 160 gifts/one-time encounters across 500 locations, 3,452 trainers, and the Battle Frontier (882 sets, 300 trainers, 7 Frontier Brains, Factory/Pike/Pyramid tables).
@@ -71,20 +73,21 @@ Release builds are signed with your upload keystore when `GEN3_UPLOAD_STORE_FILE
 
 ## Scripts
 
-| Command                | What it does                                                      |
-| ---------------------- | ----------------------------------------------------------------- |
-| `npm start`            | Start the Expo dev server                                         |
-| `npm run import`       | Fetch the pinned pret sources and rebuild `assets/db/gen3.db`     |
-| `npm run sprites`      | Rebuild Pokémon sprites from pret's graphics                      |
-| `npm run item-icons`   | Rebuild item icons from pret's graphics                           |
-| `npm run trainer-pics` | Rebuild League trainer pictures from pret's graphics              |
-| `npm run icons`        | Rebuild the type-icon module from `assets/type-icons/`            |
-| `npm run apk`          | Build the release APK into `dist/` (`arm64-v8a` by default)       |
-| `npm test`             | Unit tests (parser, game rules, damage calc, Frontier, DB checks) |
-| `npm run lint`         | ESLint (Expo config + Prettier)                                   |
-| `npm run typecheck`    | TypeScript for the app and scripts                                |
-| `npm run format`       | Format everything with Prettier                                   |
-| `npm run db:generate`  | Regenerate the SQL migration after changing `src/db/schema.ts`    |
+| Command                  | What it does                                                      |
+| ------------------------ | ----------------------------------------------------------------- |
+| `npm start`              | Start the Expo dev server                                         |
+| `npm run import`         | Fetch the pinned pret sources and rebuild `assets/db/gen3.db`     |
+| `npm run sprites`        | Rebuild Pokémon sprites from pret's graphics                      |
+| `npm run item-icons`     | Rebuild item icons from pret's graphics                           |
+| `npm run trainer-pics`   | Rebuild League trainer pictures from pret's graphics              |
+| `npm run icons`          | Rebuild the type-icon module from `assets/type-icons/`            |
+| `npm run shadow-pokemon` | Decode Colosseum's Shadow Pokémon from your own `common.fsys`     |
+| `npm run apk`            | Build the release APK into `dist/` (`arm64-v8a` by default)       |
+| `npm test`               | Unit tests (parser, game rules, damage calc, Frontier, DB checks) |
+| `npm run lint`           | ESLint (Expo config + Prettier)                                   |
+| `npm run typecheck`      | TypeScript for the app and scripts                                |
+| `npm run format`         | Format everything with Prettier                                   |
+| `npm run db:generate`    | Regenerate the SQL migration after changing `src/db/schema.ts`    |
 
 ## Project structure
 
@@ -98,6 +101,7 @@ src/state/        persisted app state providers (current game, teams, dex tracke
 src/theme/        semantic palette, type colours, per-game accents
 src/generated/    generated asset registries (sprites, item icons, trainer pics, maps, pickup); don't edit
 scripts/import/   the pret → SQLite importer
+scripts/orre/     the decoder for Colosseum's Shadow Pokémon
 scripts/apk/      the release APK build script
 plugins/          Expo config plugins (release signing)
 assets/           generated database, sprites, icons, maps, and trainer pics

@@ -62,7 +62,11 @@ export function getShadowPokemon(db: Db, id: number) {
   const m2 = alias(move, "m2");
   const m3 = alias(move, "m3");
   const m4 = alias(move, "m4");
-  const columns = (m: typeof m1) => ({ id: m.id, name: m.name, type: m.type });
+  const columns = <I, N, T>(m: { id: I; name: N; type: T }) => ({
+    id: m.id,
+    name: m.name,
+    type: m.type,
+  });
   const battles = db
     .select({
       battle: shadowBattle.battle,
