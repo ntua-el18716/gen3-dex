@@ -314,7 +314,7 @@ const CHECKS: Check[] = [
     expect: "48 bp",
   },
 
-  // Colosseum's Shadow Pokémon
+  // Shadow Pokémon of Colosseum and XD
   {
     name: "48 Shadow Pokémon in Colosseum",
     sql: "SELECT count(*) FROM shadow_pokemon WHERE game = 'colosseum'",
@@ -324,7 +324,8 @@ const CHECKS: Check[] = [
     name: "Shadow Makuhita: Lv 30, Heart Gauge 3000, catch rate 255, from Trudly",
     sql: `SELECT s.level || '/' || s.heart_gauge || '/' || s.catch_rate || '/' || b.trainer_name
           FROM shadow_pokemon s JOIN shadow_battle b ON b.shadow_id = s.id AND b.battle = 1
-          JOIN pokemon p ON p.id = s.pokemon_id WHERE p.name = 'Makuhita'`,
+          JOIN pokemon p ON p.id = s.pokemon_id
+          WHERE s.game = 'colosseum' AND p.name = 'Makuhita'`,
     expect: "30/3000/255/Trudly",
   },
   {
@@ -333,6 +334,40 @@ const CHECKS: Check[] = [
           JOIN shadow_pokemon s ON s.id = b.shadow_id JOIN pokemon p ON p.id = s.pokemon_id
           WHERE p.name = 'Suicune' ORDER BY b.battle) x JOIN move m ON m.id = x.id`,
     expect: "Surf, Surf, Hydro Pump",
+  },
+  {
+    name: "83 Shadow Pokémon in XD",
+    sql: "SELECT count(*) FROM shadow_pokemon WHERE game = 'xd'",
+    expect: 83,
+  },
+  {
+    name: "Shadow Lugia: Lv 50, battled at 53, Heart Gauge 12000, catch rate 3, from Greevil",
+    sql: `SELECT s.level || '/' || s.battle_level || '/' || s.heart_gauge || '/' || s.catch_rate
+            || '/' || b.trainer_name || '/' || s.shadow_moves
+          FROM shadow_pokemon s JOIN shadow_battle b ON b.shadow_id = s.id AND b.battle = 1
+          JOIN pokemon p ON p.id = s.pokemon_id WHERE p.name = 'Lugia'`,
+    expect:
+      "50/53/12000/3/Greevil/Shadow Blast|Shadow Shed|Shadow Down|Shadow Storm",
+  },
+  {
+    name: "Shadow Tauros is battled 1 level higher than it's caught",
+    sql: `SELECT s.battle_level - s.level FROM shadow_pokemon s
+          JOIN pokemon p ON p.id = s.pokemon_id WHERE p.name = 'Tauros'`,
+    expect: 1,
+  },
+  {
+    name: "Only Togepi is a gift, at Lv 25",
+    sql: `SELECT group_concat(p.name || ' ' || s.level) FROM shadow_pokemon s
+          JOIN pokemon p ON p.id = s.pokemon_id WHERE s.battle_level IS NULL`,
+    expect: "Togepi 25",
+  },
+  {
+    name: "Every Shadow Pokémon has at least one battle and 1-4 Shadow moves",
+    sql: `SELECT count(*) FROM shadow_pokemon s
+          WHERE NOT EXISTS (SELECT 1 FROM shadow_battle b WHERE b.shadow_id = s.id)
+            OR s.shadow_moves NOT LIKE 'Shadow %'
+            OR length(s.shadow_moves) - length(replace(s.shadow_moves, '|', '')) > 3`,
+    expect: 0,
   },
 ];
 

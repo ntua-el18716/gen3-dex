@@ -78,9 +78,10 @@ export const COLOSSEUM_PLACES: Record<string, [string, ...string[]]> = {
 };
 
 /**
- * The same for Pokémon XD, also from Bulbapedia. Not used by the app yet. The
- * battles in xd-us.json start with a map code that fits these, apart from one
- * extra Zangoose record ("M6_001_d_01_event") that isn't at the Key Lair.
+ * The same for Pokémon XD, also from Bulbapedia. The battles in xd-us.json
+ * start with a map code that fits these, apart from one extra Zangoose record
+ * ("M6_001_d_01_event") that isn't at the Key Lair (the importer skips it), and
+ * the second battles with the six at the Cipher Lab that come back ("M1_25…").
  */
 export const XD_PLACES: Record<string, [string, ...string[]]> = {
   SPECIES_TEDDIURSA: ["Pokémon HQ Lab"],

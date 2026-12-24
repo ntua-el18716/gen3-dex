@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "1935ed26-5e5f-4b7d-bc06-dcd19a30395a",
+  "id": "1d570f02-10bd-46a1-bc15-90d62777e450",
   "prevId": "82953a85-41a6-4372-b95a-0744e1475b1d",
   "tables": {
     "ability": {
@@ -2842,6 +2842,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "battle_level": {
+          "name": "battle_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "heart_gauge": {
           "name": "heart_gauge",
           "type": "integer",
@@ -2852,6 +2859,13 @@
         "catch_rate": {
           "name": "catch_rate",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "shadow_moves": {
+          "name": "shadow_moves",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false

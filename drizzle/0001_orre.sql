@@ -22,8 +22,10 @@ CREATE TABLE `shadow_pokemon` (
 	`game` text NOT NULL,
 	`pokemon_id` integer NOT NULL,
 	`level` integer NOT NULL,
+	`battle_level` integer,
 	`heart_gauge` integer NOT NULL,
 	`catch_rate` integer NOT NULL,
+	`shadow_moves` text NOT NULL,
 	`places` text NOT NULL,
 	FOREIGN KEY (`pokemon_id`) REFERENCES `pokemon`(`id`) ON UPDATE no action ON DELETE no action
 );

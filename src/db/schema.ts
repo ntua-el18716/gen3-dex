@@ -903,17 +903,17 @@ export const frontierTrainerSet = sqliteTable(
 );
 
 // ---------------------------------------------------------------------------
-// GameCube games (Colosseum; XD later)
+// GameCube games (Colosseum and XD)
 // ---------------------------------------------------------------------------
 
 /** Kept apart from GAMES: these have no Pokédex, learnsets or encounters here. */
-export const ORRE_GAMES = ["colosseum"] as const;
+export const ORRE_GAMES = ["colosseum", "xd"] as const;
 export type OrreGame = (typeof ORRE_GAMES)[number];
 
 /**
- * Shadow Pokémon, in roughly the story's order. Read from the game's disc
- * (scripts/orre; which version is in `meta`), except `places`: written by
- * hand, first place first, separated by "|".
+ * Shadow Pokémon, in roughly the story's order. Read from the games' discs
+ * (scripts/orre; which versions is in `meta`), except `places`: written by
+ * hand, first place first. `places` and `shadowMoves` are separated by "|".
  */
 export const shadowPokemon = sqliteTable("shadow_pokemon", {
   id: integer("id").primaryKey(),
@@ -921,18 +921,27 @@ export const shadowPokemon = sqliteTable("shadow_pokemon", {
   pokemonId: integer("pokemon_id")
     .notNull()
     .references(() => pokemon.id),
+  /** Once caught. */
   level: integer("level").notNull(),
+  /** In its trainer's party: usually higher in XD. Null for a gift. */
+  battleLevel: integer("battle_level"),
   /** The full Heart Gauge; purified when it's empty. */
   heartGauge: integer("heart_gauge").notNull(),
   /** Replaces the species' usual catch rate. */
   catchRate: integer("catch_rate").notNull(),
+  /**
+   * Until it's purified, these take the place of its first moves: always
+   * Shadow Rush in Colosseum, its own 2-4 in XD. They aren't in `move`, which
+   * holds the GBA games' moves.
+   */
+  shadowMoves: text("shadow_moves").notNull(),
   places: text("places").notNull(),
 });
 
 /**
  * The battles a Shadow Pokémon can be caught in: its trainer brings it back
- * until it's caught, sometimes with another item or move. Until it's
- * purified, Shadow Rush takes the place of move 1.
+ * until it's caught, sometimes with another item or move. A gift has one row,
+ * for whoever gives it. The moves are the ones it has once purified.
  */
 export const shadowBattle = sqliteTable(
   "shadow_battle",

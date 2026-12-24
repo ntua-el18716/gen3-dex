@@ -1,35 +1,100 @@
 /**
- * Colosseum's Shadow Pokémon, from the facts read off the disc
- * (scripts/orre/colosseum-us.json, made by `npm run shadow-pokemon`) and the
- * hand-written places. The disc file itself isn't needed here.
+ * The Shadow Pokémon of Colosseum and XD, from the facts read off the discs
+ * (scripts/orre/*.json, made by `npm run shadow-pokemon` and
+ * `npm run xd-shadow-pokemon`) and the hand-written places. The disc files
+ * themselves aren't needed here.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { COLOSSEUM_PLACES } from "../../orre/places";
+import type { OrreGame } from "../../../src/db/schema";
+import { COLOSSEUM_PLACES, XD_PLACES } from "../../orre/places";
 import type { ShadowFile } from "../../orre/shadow-pokemon";
+import type { XdShadowEntry, XdShadowFile } from "../../orre/xd-shadow-pokemon";
 import type { Lookups } from "../context";
 
-const FACTS = path.resolve("scripts/orre/colosseum-us.json");
+const readFacts = (file: string): unknown =>
+  JSON.parse(readFileSync(path.resolve("scripts/orre", file), "utf8"));
+
+/** One Shadow Pokémon of either game, before its keys are looked up. */
+type Shadow = {
+  game: OrreGame;
+  pokemon: string;
+  level: number;
+  battleLevel: number | null;
+  heartGauge: number;
+  catchRate: number;
+  shadowMoves: string[];
+  places: string[] | undefined;
+  battles: {
+    trainerClass: string;
+    trainerName: string;
+    item: string | null;
+    moves: string[];
+  }[];
+};
+
+export function colosseumShadows(facts: ShadowFile): Shadow[] {
+  return facts.shadows.map((s) => ({
+    ...s,
+    game: "colosseum",
+    battleLevel: s.level,
+    shadowMoves: ["Shadow Rush"],
+    places: COLOSSEUM_PLACES[s.pokemon],
+  }));
+}
+
+export function xdShadows(facts: XdShadowFile): Shadow[] {
+  // Zangoose has an extra record for a scene elsewhere (see XD_PLACES).
+  const battlesOf = (s: XdShadowEntry) =>
+    s.battles.filter((b) => !b.battle.endsWith("_event"));
+  const firstTrainer = (s: XdShadowEntry) =>
+    battlesOf(s)[0]?.trainerId ?? Infinity;
+
+  // Trainers are numbered in roughly the story's order; the Shadow table isn't.
+  return [...facts.shadows]
+    .sort((a, b) => firstTrainer(a) - firstTrainer(b) || a.index - b.index)
+    .map((s) => {
+      // "haihu" (handing out) marks a gift: only Hordel's Togepi. The disc
+      // has it at Lv 30 in the Shadow table but 25 in the story deck. We show
+      // 25, as Bulbapedia does; still to be checked in the game.
+      const gift = s.battles.some((b) => b.battle.startsWith("haihu"));
+      return {
+        ...s,
+        game: "xd",
+        level: gift ? s.battleLevel : s.level,
+        battleLevel: gift ? null : s.battleLevel,
+        places: XD_PLACES[s.pokemon],
+        battles: battlesOf(s).map((b) => ({
+          ...b,
+          item: s.item,
+          moves: s.moves,
+        })),
+      };
+    });
+}
 
 export function importOrre(lookups: Lookups) {
-  const facts = JSON.parse(readFileSync(FACTS, "utf8")) as ShadowFile;
+  const colosseum = readFacts("colosseum-us.json") as ShadowFile;
+  const xd = readFacts("xd-us.json") as XdShadowFile;
+  const all = [...colosseumShadows(colosseum), ...xdShadows(xd)];
 
-  const shadows = facts.shadows.map((s, i) => {
-    const places = COLOSSEUM_PLACES[s.pokemon];
-    if (!places) throw new Error(`No place for Shadow ${s.pokemon}`);
+  const shadows = all.map((s, i) => {
+    if (!s.places) throw new Error(`No place for Shadow ${s.pokemon}`);
     return {
       id: i + 1,
-      game: "colosseum" as const,
+      game: s.game,
       pokemonId: lookups.pokemon(s.pokemon),
       level: s.level,
+      battleLevel: s.battleLevel,
       heartGauge: s.heartGauge,
       catchRate: s.catchRate,
-      places: places.join("|"),
+      shadowMoves: s.shadowMoves.join("|"),
+      places: s.places.join("|"),
     };
   });
 
-  const battles = facts.shadows.flatMap((s, i) =>
+  const battles = all.flatMap((s, i) =>
     s.battles.map((b, j) => {
       const [move1Id, move2Id, move3Id, move4Id] = b.moves.map((m) =>
         lookups.move(m),
@@ -48,9 +113,22 @@ export function importOrre(lookups: Lookups) {
     }),
   );
 
-  const { version, commonRelSha256 } = facts.source;
+  const xdHashes = [
+    `common_rel sha256 ${xd.source.commonRelSha256}`,
+    `DeckData_Story sha256 ${xd.source.storyDeckSha256}`,
+    `DeckData_DarkPokemon sha256 ${xd.source.shadowDeckSha256}`,
+  ];
   return {
-    source: `${version}, common_rel sha256 ${commonRelSha256}`,
+    sources: [
+      {
+        key: "source.colosseum",
+        value: `${colosseum.source.version}, common_rel sha256 ${colosseum.source.commonRelSha256}`,
+      },
+      {
+        key: "source.xd",
+        value: [xd.source.version, ...xdHashes].join(", "),
+      },
+    ],
     shadows,
     battles,
   };
