@@ -8,3 +8,4 @@ drizzle/meta
 src/generated
 assets/sprites
 docs/design/mockup.html
+scripts/orre/*-teams.json

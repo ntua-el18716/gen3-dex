@@ -21,7 +21,7 @@ import {
 } from "./shadow-pokemon";
 
 /** Where the tables sit in the US version's common_rel. */
-const US_LAYOUT = {
+export const US_LAYOUT = {
   version: "GXXE01 (US)",
   relSize: 704448,
   strings: [0x4e274],
@@ -29,15 +29,15 @@ const US_LAYOUT = {
   moveNames: 0xa276a,
 };
 const MOVE_SIZE = 0x38;
-const SHADOW_SIZE = 24;
-const TRAINER_SIZE = 56;
-const MEMBER_SIZE = 32;
+export const SHADOW_SIZE = 24;
+export const TRAINER_SIZE = 56;
+export const MEMBER_SIZE = 32;
 
 /**
  * Trainer classes by number, from Bulbapedia: the files read here only have
  * the numbers. (European versions use other numbers for some trainers.)
  */
-const CLASS_NAMES: Record<number, string> = {
+export const CLASS_NAMES: Record<number, string> = {
   4: "Grand Master",
   6: "Cipher Admin",
   7: "Thug",

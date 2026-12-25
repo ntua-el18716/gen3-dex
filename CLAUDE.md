@@ -261,6 +261,7 @@ All behind the same switch. Checked on web only — **not seen on Android.**
   - The formula was read from search excerpts of Bulbapedia's "Purify Chamber" (the site refuses automated readers, so the page itself wasn't read). How two types combine is **inferred** from one Smogon example: one super effective pair is enough. Check it against the flow meter in the game.
 - **Poké Spots** (`/orre/spots`): hand-written in `src/lib/poke-spots.ts`, from the same kind of excerpts. Serebii gives other odds (60/30/10 instead of 50/35/15); the disc can settle it.
 - **Not built: boss and Mt. Battle teams.** The web sources are partial and disagree on levels, so they should come from the discs, which are only on the laptop: XD's trainers are in `DeckData_Story` (already read by `npm run xd-shadow-pokemon`; Mt. Battle probably has its own deck), Colosseum's in `common.fsys`.
+  - **Next step, on the laptop:** `npm run orre-teams` (`scripts/orre/teams.ts`, tested on made-up data only, **not yet run on the discs**) writes every trainer's team to `scripts/orre/{colosseum,xd}-us-teams.json`. It writes nothing if a Shadow Pokémon in the committed facts doesn't turn up in its trainer's team. `pokeSpotRows` in XD's file holds possible Poké Spot rows, to settle the odds. Commit the two JSON files; then pick the bosses and Mt. Battle, import them and build the page.
 
 ## Cleanup 2026-11-16 (by Claude at his request, after an audit)
 

@@ -83,6 +83,7 @@ Release builds are signed with your upload keystore when `GEN3_UPLOAD_STORE_FILE
 | `npm run icons`             | Rebuild the type-icon module from `assets/type-icons/`            |
 | `npm run shadow-pokemon`    | Decode Colosseum's Shadow Pokémon from your own `common.fsys`     |
 | `npm run xd-shadow-pokemon` | The same for XD, from a folder with its two `.fsys` files         |
+| `npm run orre-teams`        | Decode every trainer's team in both games                         |
 | `npm run apk`               | Build the release APK into `dist/` (`arm64-v8a` by default)       |
 | `npm test`                  | Unit tests (parser, game rules, damage calc, Frontier, DB checks) |
 | `npm run lint`              | ESLint (Expo config + Prettier)                                   |

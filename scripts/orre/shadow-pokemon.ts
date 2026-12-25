@@ -17,7 +17,7 @@ import Database from "better-sqlite3";
 const ROOT = path.resolve(__dirname, "../..");
 
 /** Where the tables sit in the US version's common_rel. Other regions differ. */
-const US_LAYOUT = {
+export const US_LAYOUT = {
   version: "GC6E01 (US)",
   relSize: 1369520,
   strings: [0x59890, 0x66000, 0x784e0],
@@ -30,10 +30,10 @@ const US_LAYOUT = {
   shadows: 0x14525c,
   shadowCount: 71,
 };
-const TRAINER_SIZE = 0x34;
-const PARTY_SIZE = 0x50;
+export const TRAINER_SIZE = 0x34;
+export const PARTY_SIZE = 0x50;
 const SHADOW_SIZE = 0x38;
-const CLASS_SIZE = 0x0c;
+export const CLASS_SIZE = 0x0c;
 
 /**
  * The disc names this trainer with a placeholder that the game fills in; the
@@ -65,23 +65,34 @@ export type ShadowFile = {
   shadows: ShadowEntry[];
 };
 
-/** Finds a file in an FSYS archive by name and decompresses it. */
-export function readFsys(archive: Buffer, wanted: string): Buffer {
+/** The files in an FSYS archive: name and where its entry is. */
+function fsysEntries(archive: Buffer): { name: string; entry: number }[] {
   if (archive.toString("latin1", 0, 4) !== "FSYS")
     throw new Error("Not an FSYS archive");
   const count = archive.readUInt32BE(0x0c);
   const table = archive.readUInt32BE(0x40);
-  for (let i = 0; i < count; i++) {
+  return Array.from({ length: count }, (_, i) => {
     const entry = archive.readUInt32BE(table + i * 4);
     const nameAt = archive.readUInt32BE(entry + 0x24);
-    const name = archive.toString("latin1", nameAt, archive.indexOf(0, nameAt));
-    if (name !== wanted) continue;
-    const start = archive.readUInt32BE(entry + 0x04);
-    const size = archive.readUInt32BE(entry + 0x08);
-    const packed = archive.readUInt32BE(entry + 0x14);
-    return unpackLzss(archive.subarray(start, start + packed), size);
-  }
-  throw new Error(`${wanted} is not in the archive`);
+    return {
+      name: archive.toString("latin1", nameAt, archive.indexOf(0, nameAt)),
+      entry,
+    };
+  });
+}
+
+export function listFsys(archive: Buffer): string[] {
+  return fsysEntries(archive).map((f) => f.name);
+}
+
+/** Finds a file in an FSYS archive by name and decompresses it. */
+export function readFsys(archive: Buffer, wanted: string): Buffer {
+  const entry = fsysEntries(archive).find((f) => f.name === wanted)?.entry;
+  if (entry === undefined) throw new Error(`${wanted} is not in the archive`);
+  const start = archive.readUInt32BE(entry + 0x04);
+  const size = archive.readUInt32BE(entry + 0x08);
+  const packed = archive.readUInt32BE(entry + 0x14);
+  return unpackLzss(archive.subarray(start, start + packed), size);
 }
 
 /** LZSS with a 4 KB window: a flag bit per item, literal byte or (offset, length). */
