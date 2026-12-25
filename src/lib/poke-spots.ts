@@ -1,8 +1,8 @@
 /**
  * Pokémon XD's three Poké Spots, its only wild Pokémon, and Duking's trades
- * for the rarest of each. Hand-written: levels and rates from Bulbapedia (the
- * Cave's from guides that agree with it), trades from Bulbapedia and Serebii.
- * Serebii gives other rates (60/30/10); the disc could settle it.
+ * for the rarest of each. Species, levels and rates are the US disc's (a test
+ * compares them with `pokeSpots` in scripts/orre/xd-us-teams.json). Serebii's
+ * 60/30/10 is wrong. Trades are hand-written from Bulbapedia and Serebii.
  */
 export type PokeSpot = {
   name: string;

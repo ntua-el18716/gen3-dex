@@ -64,8 +64,8 @@ export default function PokeSpotsScreen() {
         );
       })}
       <Text className="px-1 pt-3 text-caption text-ink-subtle">
-        Levels and odds from Bulbapedia, not read from the game itself. Serebii
-        gives other odds: 60%, 30% and 10%.
+        Levels and odds from the US version of Pokémon XD; other versions may
+        differ. Duking’s trades are from Bulbapedia and Serebii.
       </Text>
     </ScrollView>
   );

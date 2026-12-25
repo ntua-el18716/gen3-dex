@@ -1,7 +1,9 @@
 import Database from "better-sqlite3";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
+import type { PokeSpotFacts } from "../../scripts/orre/teams";
 import { POKE_SPOT_SPECIES, POKE_SPOTS, pokeSpotSource } from "./poke-spots";
 
 describe("Poké Spots", () => {
@@ -10,7 +12,10 @@ describe("Poké Spots", () => {
   });
   afterAll(() => sqlite.close());
   const nameOf = (id: number) =>
-    sqlite.prepare("SELECT name FROM pokemon WHERE id = ?").pluck().get(id);
+    sqlite
+      .prepare<[number], string>("SELECT name FROM pokemon WHERE id = ?")
+      .pluck()
+      .get(id) as string | undefined;
 
   it("have the right species behind their numbers", () => {
     expect(
@@ -27,6 +32,23 @@ describe("Poké Spots", () => {
       ["Surskit", "Shuckle"],
       ["Wooper", "Larvitar"],
     ]);
+  });
+
+  it("have the disc's species, levels and odds", () => {
+    const facts = JSON.parse(
+      readFileSync(path.resolve("scripts/orre/xd-us-teams.json"), "utf8"),
+    ) as { pokeSpots: PokeSpotFacts[] };
+    expect(
+      POKE_SPOTS.map((s) => ({
+        spot: s.name,
+        wild: s.wild.map(({ pokemonId, ...w }) => ({
+          pokemon: `SPECIES_${nameOf(pokemonId)?.toUpperCase()}`,
+          ...w,
+        })),
+      })),
+    ).toEqual(
+      facts.pokeSpots.map((s) => ({ ...s, spot: `${s.spot} Poké Spot` })),
+    );
   });
 
   it("add up to 100%, and Duking wants the rarest", () => {
