@@ -92,6 +92,7 @@ function ThemedStack() {
       <Stack.Protected guard={showGameCube}>
         <Stack.Screen name="orre/index" />
         <Stack.Screen name="orre/[id]" />
+        <Stack.Screen name="orre/teams" />
         <Stack.Screen name="orre/spots" />
         <Stack.Screen name="orre/chamber/index" />
         <Stack.Screen name="orre/chamber/[set]" />

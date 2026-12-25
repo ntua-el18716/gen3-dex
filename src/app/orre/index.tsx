@@ -97,7 +97,7 @@ export default function ShadowPokemonScreen() {
             {ORRE_GAME_NAMES[game]}, by the first place you meet them.
           </Text>
           <Progress {...progress} />
-          {game === "xd" && <XdLinks />}
+          <GameLinks game={game} />
           <Segmented
             options={FILTER_OPTIONS}
             value={filter}
@@ -144,6 +144,10 @@ export default function ShadowPokemonScreen() {
   );
 }
 
+const TEAMS_LINK = {
+  title: "Bosses and Mt. Battle",
+  note: "Their full teams",
+};
 const XD_LINKS = [
   {
     href: "/orre/chamber",
@@ -157,10 +161,14 @@ const XD_LINKS = [
   },
 ] as const;
 
-function XdLinks() {
+function GameLinks({ game }: { game: OrreGame }) {
+  const links = [
+    { ...TEAMS_LINK, href: `/orre/teams?game=${game}` as const },
+    ...(game === "xd" ? XD_LINKS : []),
+  ];
   return (
     <Card>
-      {XD_LINKS.map((l, i) => (
+      {links.map((l, i) => (
         <View key={l.href}>
           {i > 0 && <Divider className="mx-4" />}
           <Link href={l.href} asChild>
