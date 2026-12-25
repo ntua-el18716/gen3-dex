@@ -36,19 +36,38 @@ export const MEMBER_SIZE = 32;
 /**
  * Trainer classes by number, from Bulbapedia: the files read here only have
  * the numbers. (European versions use other numbers for some trainers.)
+ * Bulbapedia's names for all 100 Mt. Battle trainers fit these numbers
+ * without exception, so 30 is Researcher for Hordel too.
  */
 export const CLASS_NAMES: Record<number, string> = {
   4: "Grand Master",
   6: "Cipher Admin",
   7: "Thug",
+  9: "Snagem Head",
   11: "Wanderer",
+  12: "Myth Trainer",
+  13: "PreGymLeader",
   16: "Cipher Peon",
   17: "Cipher Peon",
+  18: "Supertrainer",
+  19: "Area Leader",
+  20: "Cooltrainer",
+  21: "Fun Old Man",
+  22: "Curmudgeon",
+  23: "Matron",
   24: "Casual Guy",
   26: "Chaser",
-  30: "Pokémon Trainer",
+  27: "Hunter",
+  28: "Rider",
+  29: "Worker",
+  30: "Researcher",
   31: "Navigator",
+  32: "Sailor",
+  33: "Casual Dude",
+  34: "Beauty",
   35: "Bodybuilder",
+  37: "Mt. Btlmaster",
+  38: "Newscaster",
   40: "Cipher Cmdr",
   41: "Cipher R&D",
 };

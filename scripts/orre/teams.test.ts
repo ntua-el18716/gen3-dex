@@ -4,7 +4,7 @@ import { PARTY_SIZE, TRAINER_SIZE, US_LAYOUT } from "./shadow-pokemon";
 import {
   decodeColosseumTeams,
   decodeXdDeck,
-  findRows,
+  decodePokeSpots,
   formatTeams,
   missingShadows,
 } from "./teams";
@@ -150,16 +150,35 @@ describe("the checks before writing", () => {
   });
 });
 
-describe("findRows", () => {
-  it("finds three species at equal distances", () => {
-    const rel = Buffer.alloc(64);
-    [27, 207, 332].forEach((s, i) => {
-      rel.writeUInt8(10, 10 + i * 12);
-      rel.writeUInt16BE(s, 12 + i * 12);
+describe("decodePokeSpots", () => {
+  const keys = new Map([[27, "A"]]);
+  const spots = (rates: number[]) => {
+    const rel = Buffer.alloc(4 + 9 * 12);
+    rates.forEach((rate, i) => {
+      const at = 4 + i * 12;
+      rel.writeUInt8(10, at);
+      rel.writeUInt8(23, at + 1);
+      rel.writeUInt16BE(27, at + 2);
+      rel.writeUInt8(rate, at + 7);
     });
-    const found = findRows(rel, [27, 207, 332]);
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ at: 12, stride: 12 });
-    expect(found[0]?.rows[0]?.slice(2, 6)).toEqual([10, 0, 0, 27]);
+    return rel;
+  };
+  const rates = [50, 35, 15, 50, 35, 15, 50, 35, 15];
+
+  it("reads three Pokémon for each spot", () => {
+    const found = decodePokeSpots(spots(rates), keys, 4);
+    expect(found.map((s) => s.spot)).toEqual(["Rock", "Oasis", "Cave"]);
+    expect(found[0]?.wild[1]).toEqual({
+      pokemon: "A",
+      minLevel: 10,
+      maxLevel: 23,
+      rate: 35,
+    });
+  });
+
+  it("refuses odds that don't add up", () => {
+    expect(() => decodePokeSpots(spots(rates.with(4, 30)), keys, 4)).toThrow(
+      "Oasis Poké Spot's odds add up to 95",
+    );
   });
 });

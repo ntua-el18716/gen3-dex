@@ -211,30 +211,40 @@ export function decodeXdDeck(
   }).filter((t) => t.team.length > 0);
 }
 
-/**
- * Where three species stand at equal distances, as in a Poké Spot's table,
- * with the bytes of each row from four before the species. For finding the
- * odds, whose place in the file isn't known yet.
- */
-export function findRows(rel: Buffer, species: readonly number[]) {
-  const [first = 0, ...rest] = species;
-  const found: { at: number; stride: number; rows: number[][] }[] = [];
-  for (let at = 4; at + 2 <= rel.length; at += 2) {
-    if (rel.readUInt16BE(at) !== first) continue;
-    for (let stride = 8; stride <= 32; stride += 2) {
-      const end = at + stride * species.length;
-      if (end > rel.length) break;
-      if (rest.every((s, i) => rel.readUInt16BE(at + stride * (i + 1)) === s))
-        found.push({
-          at,
-          stride,
-          rows: species.map((_, i) => [
-            ...rel.subarray(at - 4 + stride * i, at - 4 + stride * (i + 1)),
-          ]),
-        });
-    }
-  }
-  return found;
+/** Where the US common_rel has XD's wild Pokémon: 3 for each Poké Spot. */
+const POKE_SPOTS_AT = 0x2fac;
+const POKE_SPOT_NAMES = ["Rock", "Oasis", "Cave"];
+const WILD_SIZE = 12;
+
+export type PokeSpotFacts = {
+  spot: string;
+  wild: { pokemon: string; minLevel: number; maxLevel: number; rate: number }[];
+};
+
+/** The Poké Spots' wild Pokémon, with their levels and odds. */
+export function decodePokeSpots(
+  rel: Buffer,
+  species: ReadonlyMap<number, string>,
+  at = POKE_SPOTS_AT,
+): PokeSpotFacts[] {
+  return POKE_SPOT_NAMES.map((spot, s) => {
+    const wild = [0, 1, 2].map((i) => {
+      const start = at + (s * 3 + i) * WILD_SIZE;
+      return {
+        pokemon: must(
+          species.get(rel.readUInt16BE(start + 2)),
+          `${spot} Poké Spot's species ${i + 1}`,
+        ),
+        minLevel: rel.readUInt8(start),
+        maxLevel: rel.readUInt8(start + 1),
+        rate: rel.readUInt8(start + 7),
+      };
+    });
+    const total = wild.reduce((sum, w) => sum + w.rate, 0);
+    if (total !== 100)
+      throw new Error(`${spot} Poké Spot's odds add up to ${total}, not 100`);
+    return { spot, wild };
+  });
 }
 
 type KnownShadow = {
@@ -346,21 +356,13 @@ function main() {
       return [];
     }
   });
-  const number = (key: string) =>
-    must(
-      [...keys.species].find(([, k]) => k === key)?.[0],
-      `species number of ${key}`,
-    );
   save(
     "xd-us-teams.json",
     {
       version: XD_LAYOUT.version,
       files: names,
       skipped,
-      pokeSpotRows: findRows(
-        rel,
-        ["SPECIES_SANDSHREW", "SPECIES_GLIGAR", "SPECIES_TRAPINCH"].map(number),
-      ),
+      pokeSpots: decodePokeSpots(rel, keys.species),
       trainers,
     },
     missingShadows(

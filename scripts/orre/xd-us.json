@@ -2012,7 +2012,7 @@
       "battles": [
         {
           "trainerId": 1,
-          "trainerClass": "Pokémon Trainer",
+          "trainerClass": "Researcher",
           "trainerName": "Hordel",
           "battle": "haihu_01"
         }
