@@ -279,7 +279,7 @@ All behind the same switch. Checked on web and on the Android emulator.
 All GameCube pages opened and used on the Pixel 3a emulator (API 34), in **Expo Go from the dev server** — not a release APK and not a real phone. Light and dark, the list and teams also with system text at 1.3. Nothing in the GameCube code needed fixing; the tracker and the Purify Chamber survive a restart.
 
 - **The emulator draws properly with `-gpu host`:** `emulator -avd <name> -gpu host -no-snapshot-load`.
-- **Found, not fixed (shared with gen4-dex, same on `main`):** `className` on expo-router's `<Link>` does nothing on Android. "Who learns it" (`pokemon/moves-page.tsx`) is black, **nearly invisible in dark mode**; `reference/item-link.tsx` loses its underline and weight. Both still work when tapped. Likely fix, untested: `<Link asChild><Text className="…">`.
+- **Found and fixed on this branch (not on `main`):** `className` on expo-router's `<Link>` does nothing on Android, so "Who learns it" (`pokemon/moves-page.tsx`) was black, nearly invisible in dark mode, and `reference/item-link.tsx` had no underline or weight. Use `<Link asChild><Text className="…">`. Seen on the emulator and on web, light and dark. **Both files are shared with gen4-dex, which still needs the same change.**
 - A deep link sent while the app is still starting is dropped ("NAVIGATE … was not handled", dev-only message). Wait for the first screen.
 - Seen once, only through deep links: turning the switch off with GameCube pages open _underneath_ Settings, then opening `/orre`, showed an empty "orre/index" page until a restart. Settings opens only from the tabs, so taps can't get there.
 

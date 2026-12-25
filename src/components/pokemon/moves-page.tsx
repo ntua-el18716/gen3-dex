@@ -181,11 +181,14 @@ function MoveRow({
                 {move.makesContact && <Tag>Contact</Tag>}
                 <MoveExtraTags move={move} />
                 <View className="flex-1" />
+                {/* The classes go on the Text: on Android a Link ignores `className`. */}
                 <Link
                   href={{ pathname: "/move/[id]", params: { id: move.moveId } }}
-                  className="text-callout font-semibold text-accent"
+                  asChild
                 >
-                  Who learns it
+                  <Text className="text-callout font-semibold text-accent">
+                    Who learns it
+                  </Text>
                 </Link>
               </View>
             </View>

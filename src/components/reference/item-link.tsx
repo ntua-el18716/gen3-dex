@@ -6,11 +6,11 @@ export function ItemLink({ id, name }: { id: number | null; name: string }) {
   if (id === null)
     return <Text className="font-semibold text-ink">{name}</Text>;
   return (
-    <Link
-      href={{ pathname: "/item/[id]", params: { id } }}
-      className="font-semibold text-ink underline decoration-ink-subtle"
-    >
-      {name}
+    // The classes go on the Text: on Android a Link ignores `className`.
+    <Link href={{ pathname: "/item/[id]", params: { id } }} asChild>
+      <Text className="font-semibold text-ink underline decoration-ink-subtle">
+        {name}
+      </Text>
     </Link>
   );
 }
