@@ -250,6 +250,18 @@ Branch `orre-shadow-pokemon`. Checked on web only (headless Chrome, light + dark
   - **Togepi** (the gift from Hordel) — **still to be checked in the game:** Lv 30 in the Shadow table but 25 in the story deck, and its first two and last two moves are in the opposite order from Bulbapedia. The app shows Lv 25 (as Bulbapedia does) and the disc's move order, so which two moves the Shadow moves replace is unsure too.
 - XD's US disc also holds the European decks: identical Shadow table and Pokémon, only the class numbers of 43 trainers differ. Still to be confirmed on his European disc.
 
+### Tracker, snag chances, Purify Chamber and Poké Spots (built 2026-12-25)
+
+All behind the same switch. Checked on web only — **not seen on Android.**
+
+- **Tracker:** `src/lib/shadow-tracker.ts` + `src/state/shadow-tracker.tsx` (preference `shadow-tracker`): snagged / purified by game and National Dex number (the database's ids can change on a rebuild). A button on each row of the list, a filter and a progress bar; in the app backup.
+- **Snag chances:** `src/lib/shadow-catch.ts` on top of `captureChance`. Dragonfly Cave reports that the GameCube games use the GBA formula, except Colosseum's tutorial Makuhita, which is always caught (`alwaysCaught`). Not checked against the disc. Assumes average HP.
+- **Where tab:** `components/orre/shadow-where.tsx`, passed in through a generic `more` prop of `locations-page.tsx`. gen4-dex's `shared-design.json` wasn't available in that session: **check whether `locations-page.tsx` or `app/pokemon/[id].tsx` is on its list.**
+- **Purify Chamber** (`/orre/chamber`, `/orre/chamber/[set]`, `/orre/chamber/pick`): rules in `src/lib/purify-chamber.ts` (tested), saved by `src/state/purify-chamber.tsx` (preference `purify-chamber`), in the app backup. `suggestRing` finds the fastest ring for a Shadow Pokémon; all 83 can get a full loop from XD's own Pokémon.
+  - The formula was read from search excerpts of Bulbapedia's "Purify Chamber" (the site refuses automated readers, so the page itself wasn't read). How two types combine is **inferred** from one Smogon example: one super effective pair is enough. Check it against the flow meter in the game.
+- **Poké Spots** (`/orre/spots`): hand-written in `src/lib/poke-spots.ts`, from the same kind of excerpts. Serebii gives other odds (60/30/10 instead of 50/35/15); the disc can settle it.
+- **Not built: boss and Mt. Battle teams.** The web sources are partial and disagree on levels, so they should come from the discs, which are only on the laptop: XD's trainers are in `DeckData_Story` (already read by `npm run xd-shadow-pokemon`; Mt. Battle probably has its own deck), Colosseum's in `common.fsys`.
+
 ## Cleanup 2026-11-16 (by Claude at his request, after an audit)
 
 Behaviour-preserving: all 40 screenshots of the web walkthroughs were pixel-identical before and after.
