@@ -13,6 +13,7 @@ import { GameCubeProvider, useGameCube } from "@/state/gamecube";
 import { FrontierSymbolsProvider } from "@/state/frontier-symbols";
 import { NuzlockeProvider } from "@/state/nuzlocke";
 import { OakChallengeProvider } from "@/state/oak-challenge";
+import { ShadowTrackerProvider } from "@/state/shadow-tracker";
 import { TeamsProvider } from "@/state/teams";
 import { AppThemeProvider, useColors } from "@/theme/theme";
 
@@ -33,7 +34,9 @@ export default function RootLayout() {
                         <OakChallengeProvider>
                           <TeamsProvider>
                             <GameCubeProvider>
-                              <ThemedStack />
+                              <ShadowTrackerProvider>
+                                <ThemedStack />
+                              </ShadowTrackerProvider>
                             </GameCubeProvider>
                           </TeamsProvider>
                         </OakChallengeProvider>

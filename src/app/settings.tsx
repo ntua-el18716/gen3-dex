@@ -38,6 +38,7 @@ import { confirmAction } from "@/lib/confirm";
 import { livingDexSets } from "@/lib/dex-tracker";
 import { frontierSymbolSummary } from "@/lib/frontier-symbols";
 import { totalOakChecked } from "@/lib/oak-state";
+import { totalShadowsCaught } from "@/lib/shadow-tracker";
 import { useAppSettings } from "@/state/app-settings";
 import { useBreedingGoals } from "@/state/breeding-goals";
 import { useDexTracker } from "@/state/dex-tracker";
@@ -45,6 +46,7 @@ import { useFrontierSymbols } from "@/state/frontier-symbols";
 import { useListLayout, type ListLayout } from "@/state/list-layout";
 import { useNuzlocke } from "@/state/nuzlocke";
 import { useOakChallenge } from "@/state/oak-challenge";
+import { useShadowTracker } from "@/state/shadow-tracker";
 import { useTeams } from "@/state/teams";
 import {
   useColors,
@@ -96,6 +98,8 @@ export default function SettingsScreen() {
     replaceBreeders: replaceSavedBreeders,
   } = useBreedingGoals();
   const { state: oakState, replaceState: replaceOakState } = useOakChallenge();
+  const { state: shadowState, replaceState: replaceShadowState } =
+    useShadowTracker();
 
   const [exportOpen, setExportOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -109,6 +113,7 @@ export default function SettingsScreen() {
     [symbols],
   );
   const oakChecked = useMemo(() => totalOakChecked(oakState), [oakState]);
+  const shadowsCaught = totalShadowsCaught(shadowState);
 
   const backupJson = useMemo(() => {
     if (!exportOpen) return "";
@@ -120,6 +125,7 @@ export default function SettingsScreen() {
       breedingGoals,
       savedBreeders,
       oakChallenge: oakState,
+      shadowTracker: shadowState,
     });
   }, [
     exportOpen,
@@ -130,6 +136,7 @@ export default function SettingsScreen() {
     breedingGoals,
     savedBreeders,
     oakState,
+    shadowState,
   ]);
 
   const handleCopyBackup = async () => {
@@ -155,7 +162,7 @@ export default function SettingsScreen() {
     confirmAction({
       title: "Restore backup?",
       message:
-        "This replaces your current teams, Pokédex tracker, Nuzlocke runs, Frontier symbols, Breeding data, and Oak Challenge progress.",
+        "This replaces your current teams, Pokédex tracker, Nuzlocke runs, Frontier symbols, Breeding data, Oak Challenge progress, and Shadow Pokémon.",
       confirmLabel: "Restore",
       onConfirm: () => {
         replaceTeams(data.teams);
@@ -165,6 +172,7 @@ export default function SettingsScreen() {
         if (data.breedingGoals) replaceBreedingGoals(data.breedingGoals);
         if (data.savedBreeders) replaceSavedBreeders(data.savedBreeders);
         if (data.oakChallenge) replaceOakState(data.oakChallenge);
+        if (data.shadowTracker) replaceShadowState(data.shadowTracker);
         setRestoreOpen(false);
         setStatusMessage("Backup restored successfully.");
       },
@@ -330,6 +338,7 @@ export default function SettingsScreen() {
               {savedBreeders.length}{" "}
               {savedBreeders.length === 1 ? "breeder" : "breeders"}
               {oakChecked > 0 ? ` · ${oakChecked} Oak` : ""}
+              {shadowsCaught > 0 ? ` · ${shadowsCaught} Shadow` : ""}
             </Text>
           </View>
 
