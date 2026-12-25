@@ -157,7 +157,7 @@ Built from his reference screenshots (two Pokédex apps) over several mockup rou
 
 ## Built 2026-11-02 (overnight, by Claude at his request)
 
-Checked with lint/typecheck/tests (142 passing) and headless-Chrome walkthroughs (puppeteer-core, kept out of the repo). **Not yet seen on Android** except the Pokémon page on his phone (Expo Go); the emulator rendered white under software GPU, so it wasn't usable.
+Checked with lint/typecheck/tests (142 passing) and headless-Chrome walkthroughs (puppeteer-core, kept out of the repo). **Not yet seen on Android** except the Pokémon page on his phone (Expo Go); the emulator rendered white under software GPU, so it wasn't usable (`-gpu host` fixes that, see the GameCube "Android check").
 
 - **Foundations:** the selected game's colour is the theme accent (`src/theme/colors.ts` GAME_ACCENTS, light/dark; `usePalette()` in theme.tsx; `CurrentGameProvider` now wraps `AppThemeProvider`). Type colours live in `src/theme/type-colors.json` (shared with tailwind.config.js). `react-native-svg` + `expo-linear-gradient` added (both in Expo Go). Type icons: `assets/type-icons/*.svg` → `npm run icons` → `src/generated/type-icons.ts` (fills → currentColor); `TypeBadge` (fixed width, icon left, name centred), `TypeIcon`, `TypeDot` in `components/type-badge.tsx`. Sprites are stored at 4× (`upscale()` in build-sprites.ts, nearest-neighbour, tested) so Android only downscales them (crisp).
 - **Pokédex list:** tinted cards (`pokemon-row.tsx`, `useTypeGradient`), layout setting sprite-right/left (`state/list-layout.ts`, header button ⇄ on the Pokédex tab; `ScreenHeader` got an `actions` slot).
@@ -167,7 +167,7 @@ Checked with lint/typecheck/tests (142 passing) and headless-Chrome walkthroughs
 - **Trainer pictures on the League page** (added 2026-11-22, at his request): `npm run trainer-pics` (`scripts/trainers/build-trainer-pics.ts`, parsers tested) reads each game's own repo — trainer key → `.trainerPic` in the trainers file → picture table (`TRAINER_SPRITE(...)` in pokeemerald/pokefirered; pokeruby has none, its symbols follow the constant's name) → the PNG behind the graphics symbol — for every key `leagueFor(game)` lists, stores them at 4× in `assets/trainer-pics/<repo>/` (45 files, ~200 KB) and writes `src/generated/trainer-pics.ts` ("game:KEY" → image). Sparse paths now include `graphics/trainers/…` in all three repos. `components/trainer-pic.tsx`; `TrainerCard` shows the picture (80px, on a disc in the card's tint) with the type dot (or person/crown) as a badge; the place line wraps to two lines. Emerald's and R/S's rival cards list Brendan's keys, so they show Brendan only, even though the card says "Brendan / May".
 - **Frontier** (`app/(tabs)/frontier.tsx` home, `app/frontier/[facility].tsx`, `components/frontier/{controls,set-card}.tsx`, `src/lib/frontier-facilities.ts`): per facility kind — Tower/Palace/Arena (battle number → trainers, species grid → sets), Dome (tournaments won), Factory (battle + your Tower Lv 50 wins for the IV bug), Pike (rooms cleared), Pyramid (floors cleared + floor). Set cards show real stats at the level for each possible IV (`frontierStats`). Brain card with schedule and both teams; on a Brain battle it opens and replaces the regular list. Open Level is shown at Lv 60 (the minimum).
 - **Later the same night:** move types everywhere moves are listed (`moveTypes` next to `moves` in `getSetDetails`, `getFrontierBrain`, `getTrainerTeams`; `components/move-chip.tsx`); **FR/LG sprites** — pokefirered's `/graphics/pokemon/` added to its sparse paths; `npm run sprites` writes `frlg-front(-shiny)` only for the 146 species FR/LG draw differently (`differs()`, tested), and `Sprite` uses them when FR/LG is the current game (`game` prop overrides it; Frontier screens pin `"emerald"`); Frontier Open Level takes "your highest level" (opponents = max(that, 60)); set-card sprites link to the Pokémon page; Brain teams render as set cards with real stats (`getFrontierBrain` now returns `baseStats`, `evs`, nature effects). The snapping on the Pokémon page was removed at his request (felt abrupt).
-- **Ideas not done:** Dome seeding; an emulator that renders (try `-gpu host`).
+- **Ideas not done:** Dome seeding.
 
 ## Design system (polish pass 2026-11-14, by Claude at his request)
 
@@ -234,7 +234,7 @@ Checked on web only (headless Chrome) — **not yet seen on Android**.
 
 ## Shadow Pokémon from Colosseum and XD (built 2026-12-25, by Claude at his request)
 
-Branch `orre-shadow-pokemon`. Checked on web only (headless Chrome, light + dark, phone size) — **not seen on Android.**
+Branch `orre-shadow-pokemon`. Checked on web (headless Chrome, light + dark, phone size) and on the Android emulator (see "Android check" below).
 
 - **Switch:** Settings → "GameCube games", off by default; `src/state/gamecube.tsx`. While it's off, `Stack.Protected` in the root layout makes `/orre` unreachable. While it's on, links show in Settings and under League → Tools. Pages: `src/app/orre/`; the list's Colosseum/XD choice is remembered (`orre.game` preference).
 - **Keep GameCube code out of the files shared with gen4-dex** (its `shared-design.json`). That's why there's no tab (`(tabs)/_layout.tsx` is shared) and why the switch isn't in `app-settings.tsx`.
@@ -252,7 +252,7 @@ Branch `orre-shadow-pokemon`. Checked on web only (headless Chrome, light + dark
 
 ### Tracker, snag chances, Purify Chamber and Poké Spots (built 2026-12-25)
 
-All behind the same switch. Checked on web only — **not seen on Android.**
+All behind the same switch. Checked on web and on the Android emulator.
 
 - **Tracker:** `src/lib/shadow-tracker.ts` + `src/state/shadow-tracker.tsx` (preference `shadow-tracker`): snagged / purified by game and National Dex number (the database's ids can change on a rebuild). A button on each row of the list, a filter and a progress bar; in the app backup.
 - **Snag chances:** `src/lib/shadow-catch.ts` on top of `captureChance`. Dragonfly Cave reports that the GameCube games use the GBA formula, except Colosseum's tutorial Makuhita, which is always caught (`alwaysCaught`). Not checked against the disc. Assumes average HP.
@@ -263,7 +263,7 @@ All behind the same switch. Checked on web only — **not seen on Android.**
 
 ### Bosses and Mt. Battle (built 2026-12-25)
 
-`/orre/teams?game=colosseum|xd`, linked from the Shadow Pokémon list, behind the same switch. Checked on web only (light + dark, phone size) — **not seen on Android.**
+`/orre/teams?game=colosseum|xd`, linked from the Shadow Pokémon list, behind the same switch. Checked on web (light + dark, phone size) and on the Android emulator.
 
 - **Data:** `npm run orre-teams` (`scripts/orre/teams.ts`) reads every trainer's team from the discs → `scripts/orre/{colosseum,xd}-us-teams.json` (committed facts; it writes nothing if a known Shadow Pokémon is missing) → `scripts/orre/bosses.ts` picks which to show → the `orre.ts` import stage → tables `orre_trainer`, `orre_trainer_mon` (`gen3-companion/10`, migration `0002_orre_teams.sql`). Page: `src/app/orre/teams.tsx`, `components/orre/team-card.tsx`, `db/orre-queries.ts`, `lib/orre-teams.ts`.
 - **Where they are:** Colosseum's Mt. Battle (story mode) is trainers 218–317; 575–774 are its separate Lv 50 sets, not shown. XD's is the deck `Hundred`, 1–100; bosses are in `Story`.
@@ -273,6 +273,15 @@ All behind the same switch. Checked on web only — **not seen on Android.**
   - Mt. Battle levels: Colosseum's Keto (battle 82) Camerupt 56, not 55; XD's Dibsin (9) Baltoy 11, not 12; Petil (34) Corsola 30, not 29; Crex (53) Vibrava 44, not 43. XD's 70th trainer is spelled "Nocon", not "Nocom".
   - Venus at Realgam Tower: Bellossom 47, not 48.
 - "Unknown" species, moves or items turn up only in 12 leftover Colosseum records (1–8, 52, 776, 777, 887), none of them used. "Skipped" lists only `DeckData_DarkPokemon_EU.bin`, a table without trainers.
+
+### Android check (2026-12-25)
+
+All GameCube pages opened and used on the Pixel 3a emulator (API 34), in **Expo Go from the dev server** — not a release APK and not a real phone. Light and dark, the list and teams also with system text at 1.3. Nothing in the GameCube code needed fixing; the tracker and the Purify Chamber survive a restart.
+
+- **The emulator draws properly with `-gpu host`:** `emulator -avd <name> -gpu host -no-snapshot-load`.
+- **Found, not fixed (shared with gen4-dex, same on `main`):** `className` on expo-router's `<Link>` does nothing on Android. "Who learns it" (`pokemon/moves-page.tsx`) is black, **nearly invisible in dark mode**; `reference/item-link.tsx` loses its underline and weight. Both still work when tapped. Likely fix, untested: `<Link asChild><Text className="…">`.
+- A deep link sent while the app is still starting is dropped ("NAVIGATE … was not handled", dev-only message). Wait for the first screen.
+- Seen once, only through deep links: turning the switch off with GameCube pages open _underneath_ Settings, then opening `/orre`, showed an empty "orre/index" page until a restart. Settings opens only from the tabs, so taps can't get there.
 
 ## Cleanup 2026-11-16 (by Claude at his request, after an audit)
 
