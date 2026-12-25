@@ -970,6 +970,61 @@ export const shadowBattle = sqliteTable(
   (t) => [primaryKey({ columns: [t.shadowId, t.battle] })],
 );
 
+/** Headings of the GameCube teams page, in its order. */
+export const ORRE_SECTIONS = [
+  "story",
+  "after",
+  "poke-spots",
+  "other",
+  "mt-battle",
+] as const;
+export type OrreSection = (typeof ORRE_SECTIONS)[number];
+
+/**
+ * Bosses and Mt. Battle trainers of Colosseum and XD, read from the discs.
+ * Which of the discs' trainers are here, and `section`, `variant`, `place`
+ * and `note`, is hand-written (scripts/orre/bosses.ts).
+ */
+export const orreTrainer = sqliteTable("orre_trainer", {
+  id: integer("id").primaryKey(),
+  game: text("game", { enum: ORRE_GAMES }).notNull(),
+  section: text("section", { enum: ORRE_SECTIONS }).notNull(),
+  /** Its number within the section. Teams of the same battle share it. */
+  battle: integer("battle").notNull(),
+  /** When a battle has several teams, when you face this one. */
+  variant: text("variant"),
+  trainerClass: text("trainer_class").notNull(),
+  trainerName: text("trainer_name").notNull(),
+  /** Null for Mt. Battle. */
+  place: text("place"),
+  note: text("note"),
+});
+
+export const orreTrainerMon = sqliteTable(
+  "orre_trainer_mon",
+  {
+    trainerId: integer("trainer_id")
+      .notNull()
+      .references(() => orreTrainer.id),
+    slot: integer("slot").notNull(),
+    pokemonId: integer("pokemon_id")
+      .notNull()
+      .references(() => pokemon.id),
+    /** In battle: XD's Shadow Pokémon are a lower level once caught. */
+    level: integer("level").notNull(),
+    heldItemId: integer("held_item_id").references(() => item.id),
+    /** A Shadow Pokémon's are the ones it has once purified. */
+    move1Id: integer("move1_id")
+      .notNull()
+      .references(() => move.id),
+    move2Id: integer("move2_id").references(() => move.id),
+    move3Id: integer("move3_id").references(() => move.id),
+    move4Id: integer("move4_id").references(() => move.id),
+    shadowId: integer("shadow_id").references(() => shadowPokemon.id),
+  },
+  (t) => [primaryKey({ columns: [t.trainerId, t.slot] })],
+);
+
 // ---------------------------------------------------------------------------
 // Build metadata
 // ---------------------------------------------------------------------------

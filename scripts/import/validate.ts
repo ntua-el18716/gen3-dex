@@ -369,6 +369,42 @@ const CHECKS: Check[] = [
             OR length(s.shadow_moves) - length(replace(s.shadow_moves, '|', '')) > 3`,
     expect: 0,
   },
+
+  // Bosses and Mt. Battle of Colosseum and XD
+  {
+    name: "Mt. Battle has battles 1-100 in both games",
+    sql: `SELECT group_concat(n, '/') FROM (SELECT count(DISTINCT t.battle) AS n
+          FROM orre_trainer t WHERE t.section = 'mt-battle' GROUP BY t.game)`,
+    expect: "100/100",
+  },
+  {
+    name: "Every GameCube trainer has 1-6 Pokémon",
+    sql: `SELECT count(*) FROM orre_trainer t WHERE
+          (SELECT count(*) FROM orre_trainer_mon m WHERE m.trainer_id = t.id) NOT BETWEEN 1 AND 6`,
+    expect: 0,
+  },
+  {
+    name: "Evice: Shadow Tyranitar gives way to Aggron once it's snagged",
+    sql: `SELECT group_concat(x.t, ' / ') FROM (SELECT p.name || ' ' || m.level AS t
+          FROM orre_trainer t JOIN orre_trainer_mon m ON m.trainer_id = t.id
+          JOIN pokemon p ON p.id = m.pokemon_id
+          WHERE t.trainer_name = 'Evice' AND m.slot = 1 ORDER BY t.id) x`,
+    expect: "Tyranitar 55 / Aggron 62",
+  },
+  {
+    name: "Battlus, the 100th of XD's Mt. Battle, has six Pokémon at Lv 70",
+    sql: `SELECT t.trainer_class || ' ' || t.trainer_name || ' ' || count(*) || ' ' || min(m.level)
+          FROM orre_trainer t JOIN orre_trainer_mon m ON m.trainer_id = t.id
+          WHERE t.game = 'xd' AND t.section = 'mt-battle' AND t.battle = 100`,
+    expect: "Mt. Btlmaster Battlus 6 70",
+  },
+  {
+    name: "Shadow Pokémon in these teams have the level they're battled at",
+    sql: `SELECT count(*) FROM orre_trainer_mon m JOIN shadow_pokemon s ON s.id = m.shadow_id
+          JOIN orre_trainer t ON t.id = m.trainer_id
+          WHERE s.pokemon_id <> m.pokemon_id OR s.game <> t.game OR s.battle_level <> m.level`,
+    expect: 0,
+  },
 ];
 
 export function validate(db: Database.Database): string[] {

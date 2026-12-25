@@ -1,15 +1,18 @@
 /**
- * The Shadow Pokémon of Colosseum and XD, from the facts read off the discs
- * (scripts/orre/*.json, made by `npm run shadow-pokemon` and
- * `npm run xd-shadow-pokemon`) and the hand-written places. The disc files
- * themselves aren't needed here.
+ * The Shadow Pokémon, bosses and Mt. Battle of Colosseum and XD, from the
+ * facts read off the discs (scripts/orre/*.json, made by
+ * `npm run shadow-pokemon`, `npm run xd-shadow-pokemon` and
+ * `npm run orre-teams`) and the hand-written places and list of bosses. The
+ * disc files themselves aren't needed here.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { OrreGame } from "../../../src/db/schema";
+import { pickTeams } from "../../orre/bosses";
 import { COLOSSEUM_PLACES, XD_PLACES } from "../../orre/places";
 import type { ShadowFile } from "../../orre/shadow-pokemon";
+import type { TeamsFile } from "../../orre/teams";
 import type { XdShadowEntry, XdShadowFile } from "../../orre/xd-shadow-pokemon";
 import type { Lookups } from "../context";
 
@@ -113,6 +116,8 @@ export function importOrre(lookups: Lookups) {
     }),
   );
 
+  const { trainers, trainerMons } = importTeams(lookups, shadows);
+
   const xdHashes = [
     `common_rel sha256 ${xd.source.commonRelSha256}`,
     `DeckData_Story sha256 ${xd.source.storyDeckSha256}`,
@@ -131,5 +136,50 @@ export function importOrre(lookups: Lookups) {
     ],
     shadows,
     battles,
+    trainers,
+    trainerMons,
   };
+}
+
+/** The bosses and Mt. Battle trainers picked in scripts/orre/bosses.ts. */
+function importTeams(
+  lookups: Lookups,
+  shadows: readonly { id: number; game: OrreGame; pokemonId: number }[],
+) {
+  const teams = {
+    colosseum: readFacts("colosseum-us-teams.json") as TeamsFile,
+    xd: readFacts("xd-us-teams.json") as TeamsFile,
+  };
+  const picked = [
+    ...pickTeams("colosseum", teams.colosseum.trainers),
+    ...pickTeams("xd", teams.xd.trainers),
+  ];
+  const trainers = picked.map(({ team: _, ...t }, i) => ({ id: i + 1, ...t }));
+  const trainerMons = picked.flatMap((t, i) =>
+    t.team.map((m, slot) => {
+      const pokemonId = lookups.pokemon(m.pokemon);
+      const [move1Id, move2Id, move3Id, move4Id] = m.moves.map((key) =>
+        lookups.move(key),
+      );
+      // A species is a Shadow Pokémon at most once in each game.
+      const shadow = shadows.find(
+        (s) => s.game === t.game && s.pokemonId === pokemonId,
+      );
+      if (m.shadow !== undefined && !shadow)
+        throw new Error(`${t.trainerName}: unknown Shadow ${m.pokemon}`);
+      return {
+        trainerId: i + 1,
+        slot: slot + 1,
+        pokemonId,
+        level: m.level,
+        heldItemId: m.item === null ? null : lookups.item(m.item),
+        move1Id,
+        move2Id,
+        move3Id,
+        move4Id,
+        shadowId: m.shadow === undefined ? null : shadow?.id,
+      };
+    }),
+  );
+  return { trainers, trainerMons };
 }

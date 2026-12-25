@@ -103,7 +103,7 @@ function main() {
   time("Town Map areas", () => addMapSections(locations));
   const { trainers, mons } = time("trainers", () => importTrainers(lookups));
   const frontier = time("Battle Frontier", () => importFrontier(lookups));
-  const orre = time("Shadow Pokémon", () => importOrre(lookups));
+  const orre = time("Colosseum and XD", () => importOrre(lookups));
 
   console.log("Writing database…");
   mkdirSync(path.dirname(DB_PATH), { recursive: true });
@@ -157,10 +157,12 @@ function main() {
     insert(schema.pyramidFloorRate, frontier.pyramidFloorRates);
     insert(schema.shadowPokemon, orre.shadows);
     insert(schema.shadowBattle, orre.battles);
+    insert(schema.orreTrainer, orre.trainers);
+    insert(schema.orreTrainerMon, orre.trainerMons);
     insert(schema.meta, [
       ...SOURCES.map((s) => ({ key: `source.${s.name}`, value: s.commit })),
       ...orre.sources,
-      { key: "schema", value: "gen3-companion/9" },
+      { key: "schema", value: "gen3-companion/10" },
     ]);
   });
 

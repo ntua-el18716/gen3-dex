@@ -15,6 +15,13 @@
       "when": 1798155556649,
       "tag": "0001_orre",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798201501782,
+      "tag": "0002_orre_teams",
+      "breakpoints": true
     }
   ]
 }
