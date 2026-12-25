@@ -32,8 +32,9 @@ export function GameCubeSetting() {
                 GameCube games
               </Text>
               <Text className="text-caption text-ink-subtle">
-                Shadow Pokémon from Pokémon Colosseum and XD. Also shown under
-                Tools on the League tab.
+                Shadow Pokémon from Pokémon Colosseum and XD, and XD’s Purify
+                Chamber and Poké Spots. Also shown under Tools on the League
+                tab.
               </Text>
             </View>
           </View>

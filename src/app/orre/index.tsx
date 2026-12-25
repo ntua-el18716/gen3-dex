@@ -6,7 +6,9 @@ import { StatusButton } from "@/components/orre/status-button";
 import { Sprite } from "@/components/sprite";
 import { TypeDot } from "@/components/type-badge";
 import {
+  Card,
   Chevron,
+  Divider,
   SearchField,
   SectionTitle,
   Segmented,
@@ -95,6 +97,7 @@ export default function ShadowPokemonScreen() {
             {ORRE_GAME_NAMES[game]}, by the first place you meet them.
           </Text>
           <Progress {...progress} />
+          {game === "xd" && <XdLinks />}
           <Segmented
             options={FILTER_OPTIONS}
             value={filter}
@@ -138,6 +141,42 @@ export default function ShadowPokemonScreen() {
         />
       )}
     />
+  );
+}
+
+const XD_LINKS = [
+  {
+    href: "/orre/chamber",
+    title: "Purify Chamber",
+    note: "Plan the nine Sets",
+  },
+  {
+    href: "/orre/spots",
+    title: "Poké Spots",
+    note: "Wild Pokémon and Duking’s trades",
+  },
+] as const;
+
+function XdLinks() {
+  return (
+    <Card>
+      {XD_LINKS.map((l, i) => (
+        <View key={l.href}>
+          {i > 0 && <Divider className="mx-4" />}
+          <Link href={l.href} asChild>
+            <Pressable className="flex-row items-center gap-3 px-4 py-3 active:bg-sunken">
+              <View className="flex-1 gap-0.5">
+                <Text className="text-body font-semibold text-ink">
+                  {l.title}
+                </Text>
+                <Text className="text-caption text-ink-subtle">{l.note}</Text>
+              </View>
+              <Chevron />
+            </Pressable>
+          </Link>
+        </View>
+      ))}
+    </Card>
   );
 }
 

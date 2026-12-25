@@ -46,6 +46,7 @@ import { useFrontierSymbols } from "@/state/frontier-symbols";
 import { useListLayout, type ListLayout } from "@/state/list-layout";
 import { useNuzlocke } from "@/state/nuzlocke";
 import { useOakChallenge } from "@/state/oak-challenge";
+import { usePurifyChamber } from "@/state/purify-chamber";
 import { useShadowTracker } from "@/state/shadow-tracker";
 import { useTeams } from "@/state/teams";
 import {
@@ -100,6 +101,8 @@ export default function SettingsScreen() {
   const { state: oakState, replaceState: replaceOakState } = useOakChallenge();
   const { state: shadowState, replaceState: replaceShadowState } =
     useShadowTracker();
+  const { sets: chamberSets, replaceSets: replaceChamberSets } =
+    usePurifyChamber();
 
   const [exportOpen, setExportOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -126,6 +129,7 @@ export default function SettingsScreen() {
       savedBreeders,
       oakChallenge: oakState,
       shadowTracker: shadowState,
+      purifyChamber: chamberSets,
     });
   }, [
     exportOpen,
@@ -137,6 +141,7 @@ export default function SettingsScreen() {
     savedBreeders,
     oakState,
     shadowState,
+    chamberSets,
   ]);
 
   const handleCopyBackup = async () => {
@@ -162,7 +167,7 @@ export default function SettingsScreen() {
     confirmAction({
       title: "Restore backup?",
       message:
-        "This replaces your current teams, Pokédex tracker, Nuzlocke runs, Frontier symbols, Breeding data, Oak Challenge progress, and Shadow Pokémon.",
+        "This replaces your current teams, Pokédex tracker, Nuzlocke runs, Frontier symbols, Breeding data, Oak Challenge progress, Shadow Pokémon, and Purify Chamber.",
       confirmLabel: "Restore",
       onConfirm: () => {
         replaceTeams(data.teams);
@@ -173,6 +178,7 @@ export default function SettingsScreen() {
         if (data.savedBreeders) replaceSavedBreeders(data.savedBreeders);
         if (data.oakChallenge) replaceOakState(data.oakChallenge);
         if (data.shadowTracker) replaceShadowState(data.shadowTracker);
+        if (data.purifyChamber) replaceChamberSets(data.purifyChamber);
         setRestoreOpen(false);
         setStatusMessage("Backup restored successfully.");
       },

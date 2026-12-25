@@ -13,6 +13,7 @@ import { GameCubeProvider, useGameCube } from "@/state/gamecube";
 import { FrontierSymbolsProvider } from "@/state/frontier-symbols";
 import { NuzlockeProvider } from "@/state/nuzlocke";
 import { OakChallengeProvider } from "@/state/oak-challenge";
+import { PurifyChamberProvider } from "@/state/purify-chamber";
 import { ShadowTrackerProvider } from "@/state/shadow-tracker";
 import { TeamsProvider } from "@/state/teams";
 import { AppThemeProvider, useColors } from "@/theme/theme";
@@ -35,7 +36,9 @@ export default function RootLayout() {
                           <TeamsProvider>
                             <GameCubeProvider>
                               <ShadowTrackerProvider>
-                                <ThemedStack />
+                                <PurifyChamberProvider>
+                                  <ThemedStack />
+                                </PurifyChamberProvider>
                               </ShadowTrackerProvider>
                             </GameCubeProvider>
                           </TeamsProvider>
@@ -89,6 +92,13 @@ function ThemedStack() {
       <Stack.Protected guard={showGameCube}>
         <Stack.Screen name="orre/index" />
         <Stack.Screen name="orre/[id]" />
+        <Stack.Screen name="orre/spots" />
+        <Stack.Screen name="orre/chamber/index" />
+        <Stack.Screen name="orre/chamber/[set]" />
+        <Stack.Screen
+          name="orre/chamber/pick"
+          options={{ presentation: "modal" }}
+        />
       </Stack.Protected>
     </Stack>
   );

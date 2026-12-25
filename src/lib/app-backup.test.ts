@@ -4,6 +4,7 @@ import { parseAppBackup, serializeAppBackup } from "./app-backup";
 import { emptyDexTracker, toggleShinyInState } from "./dex-tracker";
 import { EMPTY_FRONTIER_SYMBOLS } from "./frontier-symbols";
 import { createRun, upsertEncounter } from "./nuzlocke";
+import { emptyChamber, withSet } from "./purify-chamber";
 import { emptyShadowTracker, withShadowStatus } from "./shadow-tracker";
 import { newMember, newTeam } from "./teams";
 
@@ -44,6 +45,7 @@ describe("app-backup", () => {
         249,
         "purified",
       ),
+      purifyChamber: withSet(emptyChamber(), 0, { shadowId: 249 }),
     });
     const restored = parseAppBackup(json);
     expect(restored).not.toBeNull();
@@ -55,6 +57,7 @@ describe("app-backup", () => {
     expect(restored!.frontierSymbols.tower).toBe("gold");
     expect(restored!.frontierSymbols.pike).toBe("silver");
     expect(restored!.shadowTracker?.xd).toEqual({ 249: "purified" });
+    expect(restored!.purifyChamber?.[0]?.shadowId).toBe(249);
   });
 
   it("preserves undefined for omitted breeding fields in older v1 backups", () => {
@@ -72,6 +75,7 @@ describe("app-backup", () => {
     expect(restored!.breedingGoals).toBeUndefined();
     expect(restored!.savedBreeders).toBeUndefined();
     expect(restored!.shadowTracker).toBeUndefined();
+    expect(restored!.purifyChamber).toBeUndefined();
   });
 
   it("rejects non-backup JSON or garbage text", () => {

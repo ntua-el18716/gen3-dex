@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 
 import type { Db } from "./queries";
 import {
+  evolution,
   item,
   move,
   ORRE_GAMES,
@@ -119,4 +120,20 @@ export function getShadowsOf(db: Db, pokemonId: number) {
   return ORRE_GAMES.flatMap((game) =>
     listShadowPokemon(db, game).filter((s) => s.pokemonId === pokemonId),
   );
+}
+
+/** These species and everything they can evolve into. */
+export function withEvolutions(
+  db: Db,
+  pokemonIds: readonly number[],
+): Set<number> {
+  const steps = db
+    .select({ from: evolution.fromPokemonId, to: evolution.toPokemonId })
+    .from(evolution)
+    .all();
+  // A set also visits what's added while it's being read.
+  const found = new Set(pokemonIds);
+  for (const id of found)
+    for (const s of steps) if (s.from === id) found.add(s.to);
+  return found;
 }

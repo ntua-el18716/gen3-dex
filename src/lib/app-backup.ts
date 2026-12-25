@@ -31,6 +31,11 @@ import {
   serializeShadowTracker,
   type ShadowTrackerState,
 } from "./shadow-tracker";
+import {
+  parseChamber,
+  serializeChamber,
+  type ChamberState,
+} from "./purify-chamber";
 import { parseTeams, serializeTeams, type Team } from "./teams";
 
 export type AppBackupData = {
@@ -42,6 +47,7 @@ export type AppBackupData = {
   savedBreeders?: SavedBreeder[];
   oakChallenge?: OakChallengeState;
   shadowTracker?: ShadowTrackerState;
+  purifyChamber?: ChamberState;
 };
 
 type BackupEnvelope = {
@@ -56,9 +62,10 @@ type BackupEnvelope = {
   savedBreeders?: unknown;
   oakChallenge?: unknown;
   shadowTracker?: unknown;
+  purifyChamber?: unknown;
 };
 
-/** Serializes all user progress (teams, caught/shiny dex, Nuzlocke runs, Frontier symbols, breeding goals & box, Oak Challenge, Shadow Pokémon) as one JSON backup. */
+/** Serializes all user progress (teams, caught/shiny dex, Nuzlocke runs, Frontier symbols, breeding goals & box, Oak Challenge, Shadow Pokémon, Purify Chamber) as one JSON backup. */
 export function serializeAppBackup(
   data: AppBackupData,
   now = new Date(),
@@ -80,6 +87,9 @@ export function serializeAppBackup(
       ? {
           shadowTracker: JSON.parse(serializeShadowTracker(data.shadowTracker)),
         }
+      : {}),
+    ...(data.purifyChamber
+      ? { purifyChamber: JSON.parse(serializeChamber(data.purifyChamber)) }
       : {}),
   };
   return JSON.stringify(envelope, null, 2);
@@ -132,6 +142,10 @@ export function parseAppBackup(raw: string): AppBackupData | null {
       shadowTracker:
         parsed.shadowTracker !== undefined
           ? parseShadowTracker(JSON.stringify(parsed.shadowTracker))
+          : undefined,
+      purifyChamber:
+        parsed.purifyChamber !== undefined
+          ? parseChamber(JSON.stringify(parsed.purifyChamber))
           : undefined,
     };
   } catch {

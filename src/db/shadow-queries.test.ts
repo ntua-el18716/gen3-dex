@@ -11,6 +11,7 @@ import {
   getShadowPokemon,
   getShadowsOf,
   listShadowPokemon,
+  withEvolutions,
 } from "./shadow-queries";
 
 const DB_PATH = path.resolve("assets/db/gen3.db");
@@ -131,6 +132,12 @@ describe.skipIf(!existsSync(DB_PATH))("Shadow Pokémon", () => {
     expect(games(296)).toEqual(["colosseum", "xd"]); // Makuhita
     expect(games(249)).toEqual(["xd"]); // Lugia
     expect(games(1)).toEqual([]);
+  });
+
+  it("adds every later stage of a species", () => {
+    expect([...withEvolutions(db, [246])]).toEqual([246, 247, 248]);
+    expect(withEvolutions(db, [133]).size).toBe(6); // Eevee and its five
+    expect([...withEvolutions(db, [249])]).toEqual([249]);
   });
 
   it("returns undefined for an unknown id", () => {
