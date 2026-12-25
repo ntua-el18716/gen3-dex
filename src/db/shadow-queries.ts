@@ -5,6 +5,7 @@ import type { Db } from "./queries";
 import {
   item,
   move,
+  ORRE_GAMES,
   pokemon,
   shadowBattle,
   shadowPokemon,
@@ -63,7 +64,11 @@ export type ShadowListItem = ReturnType<typeof listShadowPokemon>[number];
 /** One Shadow Pokémon with all its battles, or undefined. */
 export function getShadowPokemon(db: Db, id: number) {
   const shadow = db
-    .select({ ...LIST_COLUMNS, usualCatchRate: pokemon.catchRate })
+    .select({
+      ...LIST_COLUMNS,
+      usualCatchRate: pokemon.catchRate,
+      baseHp: pokemon.hp,
+    })
     .from(shadowPokemon)
     .innerJoin(pokemon, eq(pokemon.id, shadowPokemon.pokemonId))
     .where(eq(shadowPokemon.id, id))
@@ -108,3 +113,10 @@ export function getShadowPokemon(db: Db, id: number) {
 }
 
 export type ShadowDetail = NonNullable<ReturnType<typeof getShadowPokemon>>;
+
+/** The games in which a species is a Shadow Pokémon, with where. */
+export function getShadowsOf(db: Db, pokemonId: number) {
+  return ORRE_GAMES.flatMap((game) =>
+    listShadowPokemon(db, game).filter((s) => s.pokemonId === pokemonId),
+  );
+}

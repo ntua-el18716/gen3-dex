@@ -1,5 +1,6 @@
 import { Link } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import type { LocationEntry, StaticEncounterEntry } from "@/db/queries";
@@ -37,6 +38,7 @@ export function LocationsPage({
   oneTime,
   game,
   foundIn,
+  more,
 }: {
   pokemonId: number;
   places: LocationEntry[];
@@ -44,6 +46,8 @@ export function LocationsPage({
   game: Game;
   /** Games where it can be caught or received at all. */
   foundIn: Game[];
+  /** Shown after everything else. */
+  more?: ReactNode;
 }) {
   const colors = useColors();
   const gameName = GAME_INFO[game].name;
@@ -155,6 +159,7 @@ export function LocationsPage({
           Not found in the wild in {gameName}.
         </Text>
       ) : null}
+      {more}
     </View>
   );
 }

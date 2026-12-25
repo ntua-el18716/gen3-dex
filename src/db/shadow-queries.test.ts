@@ -7,7 +7,11 @@ import { afterAll, describe, expect, it } from "vitest";
 import { battleChanges } from "@/lib/shadow";
 
 import * as schema from "./schema";
-import { getShadowPokemon, listShadowPokemon } from "./shadow-queries";
+import {
+  getShadowPokemon,
+  getShadowsOf,
+  listShadowPokemon,
+} from "./shadow-queries";
 
 const DB_PATH = path.resolve("assets/db/gen3.db");
 
@@ -120,6 +124,13 @@ describe.skipIf(!existsSync(DB_PATH))("Shadow Pokémon", () => {
       expect(battleChanges(getShadowPokemon(db, id)!.battles), name).toEqual(
         [],
       );
+  });
+
+  it("finds the games in which a species is a Shadow Pokémon", () => {
+    const games = (id: number) => getShadowsOf(db, id).map((s) => s.game);
+    expect(games(296)).toEqual(["colosseum", "xd"]); // Makuhita
+    expect(games(249)).toEqual(["xd"]); // Lugia
+    expect(games(1)).toEqual([]);
   });
 
   it("returns undefined for an unknown id", () => {

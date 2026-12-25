@@ -38,6 +38,17 @@ export function catchRateNote(rate: number, usual: number): string {
   return `${rate > usual ? "Easier" : "Harder"} than usual (${usual})`;
 }
 
+/**
+ * Colosseum's first Makuhita is the tutorial: the ball never fails (reported
+ * by Dragonfly Cave).
+ */
+export function alwaysCaught(shadow: {
+  game: OrreGame;
+  name: string;
+}): boolean {
+  return shadow.game === "colosseum" && shadow.name === "Makuhita";
+}
+
 /** Its level in battle, next to the level it has once caught. */
 export function battleLevelText(battleLevel: number, level: number): string {
   if (battleLevel === level) return `Lv ${level}, the same once caught`;

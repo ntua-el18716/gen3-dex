@@ -4,6 +4,7 @@ import { Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CollapsiblePager } from "@/components/collapsible-pager";
+import { ShadowWhere } from "@/components/orre/shadow-where";
 import { EvolutionPage } from "@/components/pokemon/evolution-page";
 import { heroMetrics, HeroHeader } from "@/components/pokemon/hero-header";
 import { LocationsPage } from "@/components/pokemon/locations-page";
@@ -179,6 +180,7 @@ export default function PokemonScreen() {
                 oneTime={oneTime}
                 game={game}
                 foundIn={foundIn}
+                more={<ShadowWhere pokemonId={pokemon.id} />}
               />
             ),
           },

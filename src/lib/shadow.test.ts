@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  alwaysCaught,
   battleChanges,
   battleLevelText,
   catchRateNote,
@@ -43,6 +44,14 @@ describe("catchRateNote", () => {
     expect(catchRateNote(15, 3)).toBe("Easier than usual (3)");
     expect(catchRateNote(10, 45)).toBe("Harder than usual (45)");
     expect(catchRateNote(45, 45)).toBe("Same as usual");
+  });
+});
+
+describe("alwaysCaught", () => {
+  it("is only Colosseum's tutorial Makuhita", () => {
+    const makuhita = { name: "Makuhita" };
+    expect(alwaysCaught({ ...makuhita, game: "colosseum" })).toBe(true);
+    expect(alwaysCaught({ ...makuhita, game: "xd" })).toBe(false);
   });
 });
 

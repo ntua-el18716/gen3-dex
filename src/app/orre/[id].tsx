@@ -3,6 +3,7 @@ import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { CatchChance } from "@/components/orre/catch-chance";
 import { MoveChip } from "@/components/move-chip";
 import { useTypeGradient } from "@/components/pokemon-row";
 import { ItemLink } from "@/components/reference/item-link";
@@ -14,6 +15,7 @@ import {
   Divider,
   Label,
   SectionTitle,
+  Segmented,
   TABULAR,
 } from "@/components/ui";
 import { useDb } from "@/db";
@@ -26,6 +28,14 @@ import {
   ORRE_GAME_NAMES,
   shadowMovesNote,
 } from "@/lib/shadow";
+import { shadowStatus, type ShadowStatus } from "@/lib/shadow-tracker";
+import { useShadowTracker } from "@/state/shadow-tracker";
+
+const STATUS_OPTIONS: { value: ShadowStatus; label: string }[] = [
+  { value: "missing", label: "Not caught" },
+  { value: "snagged", label: "Snagged" },
+  { value: "purified", label: "Purified" },
+];
 
 /** One Shadow Pokémon: who has it, how hard it is to catch and purify, its moves. */
 export default function ShadowPokemonDetailScreen() {
@@ -55,6 +65,7 @@ function Detail({ shadow }: { shadow: ShadowDetail }) {
   const changes = battleChanges(shadow.battles);
   const later = laterBattles(shadow.places, shadow.battles);
   const isGift = shadow.battleLevel === null;
+  const { state: tracker, setStatus } = useShadowTracker();
 
   return (
     <ScrollView contentContainerClassName="gap-6 px-4 pb-12 pt-2">
@@ -91,6 +102,14 @@ function Detail({ shadow }: { shadow: ShadowDetail }) {
           </View>
         </View>
       </View>
+
+      <Segmented
+        options={STATUS_OPTIONS}
+        value={shadowStatus(tracker, shadow.game, shadow.pokemonId)}
+        onChange={(s) => setStatus(shadow.game, shadow.pokemonId, s)}
+        tone="accent"
+        fill
+      />
 
       <View className="flex-row gap-3">
         <Fact
@@ -144,6 +163,8 @@ function Detail({ shadow }: { shadow: ShadowDetail }) {
           </Row>
         </Card>
       </View>
+
+      <CatchChance shadow={shadow} />
 
       <View className="gap-2">
         <SectionTitle>Moves</SectionTitle>
